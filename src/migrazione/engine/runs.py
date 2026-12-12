@@ -167,6 +167,7 @@ class ExportRequest:
     inventory: Inventory | None = None
     job_id: str = ""
     overwrite_other_system: bool = False
+    writer: CopyWriter | None = None  # an already connected destination (direct transfer to another computer)
 
 
 def _writer(ctx: RunContext, req: ExportRequest, backend: str, copy_dir: str, extra_excludes: list[str]) -> CopyWriter:
@@ -259,7 +260,14 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
     target = req.target
     details: dict[str, Any] = {}
     with ev.step("prepare", _("Preparing the destination")):
-        if target.remote:
+        if req.writer is not None:
+            writer = req.writer
+            previous = writer.open()
+            backend = "network"
+            ctx.state["skip_secrets"] = req.secrets == "skip"
+            details.update({"backend": backend, "copy": writer.target.display.lstrip("/")})
+            ev.ok(_("Sending to {host}").format(host=details["copy"]))
+        elif target.remote:
             ok, reason = test_ssh(ctx.runner, target)
             if not ok:
                 if ctx.unattended:
@@ -274,28 +282,29 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
                 raise RunError(_("The destination folder does not exist: {path}").format(path=target.path))
             if fs_type(ctx.runner, target.path) in FAT_FS:
                 raise RunError(_("The disk is formatted FAT32 and cannot hold files over 4 GB. Use ext4, btrfs, NTFS or exFAT."))
-        restic_ok = restic_for(ctx) is not None
-        backend = choose_backend(req.backend, target, ctx.runner, restic_ok)
-        copy_dir = copy_name(ctx.system.host)
-        excludes = [] if target.remote else _inside_home_excludes(ctx, target.path)
-        ctx.state["skip_secrets"] = req.secrets == "skip"
-        if req.secrets == "encrypt" and backend == "mirror":
-            if not req.password:
-                raise RunError(_("Choose a password to encrypt keys and passwords, or save them without encryption."))
-            ctx.state["password"] = req.password
-        writer = _writer(ctx, req, backend, copy_dir, excludes)
-        previous = writer.open()
-        if previous and (previous.get("source") or {}).get("distro_id") not in (None, ctx.system.distro_id) and not req.overwrite_other_system:
-            if ctx.unattended:
-                details["postponed"] = _("The destination holds the copy of another system: open the program to decide.")
-                return None, details
-            copy_dir = f"{copy_dir}-{ctx.stamp}"
+        if req.writer is None:
+            restic_ok = restic_for(ctx) is not None
+            backend = choose_backend(req.backend, target, ctx.runner, restic_ok)
+            copy_dir = copy_name(ctx.system.host)
+            excludes = [] if target.remote else _inside_home_excludes(ctx, target.path)
+            ctx.state["skip_secrets"] = req.secrets == "skip"
+            if req.secrets == "encrypt" and backend == "mirror":
+                if not req.password:
+                    raise RunError(_("Choose a password to encrypt keys and passwords, or save them without encryption."))
+                ctx.state["password"] = req.password
             writer = _writer(ctx, req, backend, copy_dir, excludes)
             previous = writer.open()
-            ev.info(_("The destination holds the copy of another system: this one goes to {name}").format(name=copy_dir))
-        details.update({"backend": backend, "copy": f"{target.display.rstrip('/')}/{copy_dir}"})
-        ev.ok(_("Destination: {where} ({kind})").format(
-            where=details["copy"], kind=_("encrypted repository") if backend == "restic" else _("mirror copy")))
+            if previous and (previous.get("source") or {}).get("distro_id") not in (None, ctx.system.distro_id) and not req.overwrite_other_system:
+                if ctx.unattended:
+                    details["postponed"] = _("The destination holds the copy of another system: open the program to decide.")
+                    return None, details
+                copy_dir = f"{copy_dir}-{ctx.stamp}"
+                writer = _writer(ctx, req, backend, copy_dir, excludes)
+                previous = writer.open()
+                ev.info(_("The destination holds the copy of another system: this one goes to {name}").format(name=copy_dir))
+            details.update({"backend": backend, "copy": f"{target.display.rstrip('/')}/{copy_dir}"})
+            ev.ok(_("Destination: {where} ({kind})").format(
+                where=details["copy"], kind=_("encrypted repository") if backend == "restic" else _("mirror copy")))
 
     inventory = req.inventory
     if inventory is None:
