@@ -73,13 +73,14 @@ class _Rsync:
         # differ between computers (a restore would fail to apply them).
         args = ["rsync", "-rlptHS"]
         if xattrs:
-            args.append("-X")
+            args += ["-A", "-X"]
         if self.remote is not None and self.remote.remote:
             args += ["-e", self.remote.rsync_shell()]
         return args
 
-    def run(self, args: list[str], on_progress: ProgressFn | None, items: list[str] | None = None,
-            mutate: bool = True) -> tuple[int, str]:
+    def run(
+        self, args: list[str], on_progress: ProgressFn | None, items: list[str] | None = None, mutate: bool = True
+    ) -> tuple[int, str]:
         lines: list[str] = []
 
         def on_line(line: str) -> None:
@@ -112,8 +113,14 @@ def _result(rc: int, output: str) -> TreeResult:
 class MirrorWriter(CopyWriter):
     backend = "mirror"
 
-    def __init__(self, target: Target, copy_dir: str, runner: Runner, keep_versions: int = 3,
-                 extra_excludes: list[str] | None = None):
+    def __init__(
+        self,
+        target: Target,
+        copy_dir: str,
+        runner: Runner,
+        keep_versions: int = 3,
+        extra_excludes: list[str] | None = None,
+    ):
         self.target = target
         self.root = target.join(copy_dir)
         self.runner = runner
@@ -138,8 +145,16 @@ class MirrorWriter(CopyWriter):
 
     def open(self) -> dict[str, Any] | None:
         if self.root.remote:
-            res = self.root.ssh(self.runner, ["sh", "-c", 'mkdir -p "$1" && chmod 700 "$1" && cat "$1/manifest.json" 2>/dev/null || true',
-                                              "sh", self.root.path])
+            res = self.root.ssh(
+                self.runner,
+                [
+                    "sh",
+                    "-c",
+                    'mkdir -p "$1" && chmod 700 "$1" && cat "$1/manifest.json" 2>/dev/null || true',
+                    "sh",
+                    self.root.path,
+                ],
+            )
             if not res.ok:
                 raise OSError(res.err.strip() or f"cannot write to {self.root.display}")
             text = res.out
@@ -159,11 +174,23 @@ class MirrorWriter(CopyWriter):
 
     def _tree_args(self, category: str, source_root: Path, rules: Path) -> list[str]:
         dest = self.root.rsync_path(f"data/{category}") + "/"
-        return [*self.rsync.base(self.xattrs), "--delete", "--delete-excluded", f"--filter=merge {rules}",
-                f"{source_root}/", dest]
+        return [
+            *self.rsync.base(self.xattrs),
+            "--delete",
+            "--delete-excluded",
+            f"--filter=merge {rules}",
+            f"{source_root}/",
+            dest,
+        ]
 
-    def put_tree(self, category: str, source_root: Path, roots: list[str], excludes: list[str],
-                 on_progress: ProgressFn | None = None) -> TreeResult:
+    def put_tree(
+        self,
+        category: str,
+        source_root: Path,
+        roots: list[str],
+        excludes: list[str],
+        on_progress: ProgressFn | None = None,
+    ) -> TreeResult:
         if not self.root.remote:
             Path(self._sub(f"data/{category}")).mkdir(parents=True, exist_ok=True)
         else:
@@ -171,8 +198,12 @@ class MirrorWriter(CopyWriter):
         rules = self._rules_file(roots, excludes)
         try:
             args = self._tree_args(category, source_root, rules)
-            args[-2:-2] = ["--info=progress2", "--no-inc-recursive", "--backup",
-                           f"--backup-dir={self._sub(f'versions/{self.stamp}/{category}')}"]
+            args[-2:-2] = [
+                "--info=progress2",
+                "--no-inc-recursive",
+                "--backup",
+                f"--backup-dir={self._sub(f'versions/{self.stamp}/{category}')}",
+            ]
             rc, out = self.rsync.run(args, on_progress)
         finally:
             rules.unlink(missing_ok=True)
@@ -232,7 +263,9 @@ class MirrorWriter(CopyWriter):
         dest = self._sub(relpath)
         if self.root.remote:
             self.root.ssh(self.runner, ["mkdir", "-p", dest.rsplit("/", 1)[0]])
-            remote = f"cat > {shlex.quote(dest + '.partial')} && mv -f {shlex.quote(dest + '.partial')} {shlex.quote(dest)}"
+            remote = (
+                f"cat > {shlex.quote(dest + '.partial')} && mv -f {shlex.quote(dest + '.partial')} {shlex.quote(dest)}"
+            )
             script = f"{shlex.join(command)} | {shlex.join([*self.root.ssh_args(), self.root.ssh_host, remote])}"
             return runner.stream(["sh", "-o", "pipefail", "-c", script]) == 0
         Path(dest).parent.mkdir(parents=True, exist_ok=True)
@@ -257,8 +290,17 @@ class MirrorWriter(CopyWriter):
     def commit(self, manifest: dict[str, Any]) -> None:
         text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
         if self.root.remote:
-            res = self.root.ssh(self.runner, ["sh", "-c", 'cat > "$1/.manifest.json.new" && mv -f "$1/.manifest.json.new" "$1/manifest.json"',
-                                              "sh", self.root.path], input=text)
+            res = self.root.ssh(
+                self.runner,
+                [
+                    "sh",
+                    "-c",
+                    'cat > "$1/.manifest.json.new" && mv -f "$1/.manifest.json.new" "$1/manifest.json"',
+                    "sh",
+                    self.root.path,
+                ],
+                input=text,
+            )
             if not res.ok:
                 raise OSError(res.err.strip() or "cannot write the manifest")
         else:
@@ -267,14 +309,16 @@ class MirrorWriter(CopyWriter):
 
     def _prune_versions(self) -> None:
         if self.root.remote:
-            script = ('cd "$1/versions" 2>/dev/null || exit 0; ls -1 | sort -r | tail -n +"$(($2 + 1))" | '
-                      'while read -r d; do rm -rf -- "$d"; done')
+            script = (
+                'cd "$1/versions" 2>/dev/null || exit 0; ls -1 | sort -r | tail -n +"$(($2 + 1))" | '
+                'while read -r d; do rm -rf -- "$d"; done'
+            )
             self.root.ssh(self.runner, ["sh", "-c", script, "sh", self.root.path, str(self.keep_versions)])
             return
         versions = Path(self._sub("versions"))
         if not versions.is_dir():
             return
-        for old in sorted((p for p in versions.iterdir() if p.is_dir()), reverse=True)[self.keep_versions:]:
+        for old in sorted((p for p in versions.iterdir() if p.is_dir()), reverse=True)[self.keep_versions :]:
             shutil.rmtree(old, ignore_errors=True)
 
     def free_space(self) -> int | None:
@@ -323,8 +367,16 @@ class MirrorReader(CopyReader):
     def secure(self) -> Path:
         return self._secure
 
-    def get_tree(self, category: str, roots: list[str] | None, home: Path, excludes: list[str],
-                 backup_dir: Path, dry_run: bool, on_progress: ProgressFn | None = None) -> TreeResult:
+    def get_tree(
+        self,
+        category: str,
+        roots: list[str] | None,
+        home: Path,
+        excludes: list[str],
+        backup_dir: Path,
+        dry_run: bool,
+        on_progress: ProgressFn | None = None,
+    ) -> TreeResult:
         src_path = f"{self.target.path}/data/{category}"
         if not self.runner.which("rsync"):
             if self.target.remote:
@@ -334,8 +386,15 @@ class MirrorReader(CopyReader):
                 if on_progress:
                     on_progress(None, size, 0, 0.0)
 
-            return merge_tree(Path(src_path), home, roots, backup_dir=backup_dir, excludes=Matcher(excludes),
-                              dry_run=dry_run, on_progress=progress)
+            return merge_tree(
+                Path(src_path),
+                home,
+                roots,
+                backup_dir=backup_dir,
+                excludes=Matcher(excludes),
+                dry_run=dry_run,
+                on_progress=progress,
+            )
         roots = roots or self.roots(category) or [""]
         fd, name = tempfile.mkstemp(prefix="migrazione-rules-", suffix=".txt")
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
@@ -345,7 +404,13 @@ class MirrorReader(CopyReader):
                 fh.write("\n".join(rsync_rules(roots, excludes)) + "\n")
         items: list[str] = []
         try:
-            args = [*self.rsync.base(False), "-i", f"--filter=merge {name}", "--backup", f"--backup-dir={backup_dir}"]
+            args = [
+                *self.rsync.base(supports_xattrs(home)),
+                "-i",
+                f"--filter=merge {name}",
+                "--backup",
+                f"--backup-dir={backup_dir}",
+            ]
             if dry_run:
                 args.append("-n")
             else:

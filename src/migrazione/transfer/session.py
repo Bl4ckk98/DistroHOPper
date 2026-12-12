@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -23,22 +24,44 @@ def connect(host: str, port: int, code: str) -> Connection:
     return Connection(host, port, code)
 
 
-def send(ctx: RunContext, connection: Connection, plan: Plan, inventory: Inventory | None, secrets: bool = True) -> Outcome:
+def send(
+    ctx: RunContext, connection: Connection, plan: Plan, inventory: Inventory | None, secrets: bool = True
+) -> Outcome:
     from migrazione.modules.secure import machine_fingerprint
 
     source = {**ctx.system.to_dict(), "machine": machine_fingerprint()}
     writer = NetworkWriter(connection, copy_name(ctx.system.host), source, ctx.own_excludes())
-    req = ExportRequest(target=Target("/" + connection.peer_host), plan=plan, inventory=inventory,
-                        secrets="encrypt" if secrets else "skip", snapshot="auto", writer=writer)
+    req = ExportRequest(
+        target=Target("/" + connection.peer_host),
+        plan=plan,
+        inventory=inventory,
+        secrets="encrypt" if secrets else "skip",
+        snapshot="auto",
+        writer=writer,
+    )
+    done = threading.Event()
+
+    def watch() -> None:
+        while not done.wait(0.1):
+            if ctx.events.cancel_event.is_set():
+                connection.close()
+                return
+
+    threading.Thread(target=watch, daemon=True).start()
     try:
         out = run_export(ctx, req)
     finally:
+        done.set()
         connection.close()
     return out
 
 
-def receive(ctx: RunContext, into: Path | None = None, port: int = protocol.PORT,
-            on_ready: Callable[[Receiver], None] | None = None) -> tuple[Outcome, FoundCopy | None]:
+def receive(
+    ctx: RunContext,
+    into: Path | None = None,
+    port: int = protocol.PORT,
+    on_ready: Callable[[Receiver], None] | None = None,
+) -> tuple[Outcome, FoundCopy | None]:
     """Wait for a sender. ``on_ready`` gets the receiver as soon as its code can be shown."""
     from migrazione.engine.runs import Outcome as _Outcome
 
@@ -48,17 +71,22 @@ def receive(ctx: RunContext, into: Path | None = None, port: int = protocol.PORT
     record = history.start("receive", _("Copy received over the network"), str(into))
     receiver = Receiver(ctx.events, into, ctx.system.host, ctx.system.distro_name, port)
     stop = ctx.events.cancel_event
+    done = threading.Event()
 
     def watch() -> None:
-        stop.wait()
-        receiver.stop()
-
-    import threading
+        while not done.wait(0.1):
+            if stop.is_set():
+                receiver.stop()
+                return
 
     threading.Thread(target=watch, daemon=True).start()
-    if on_ready:
-        on_ready(receiver)
-    session = receiver.serve()
+    try:
+        if on_ready:
+            on_ready(receiver)
+        session = receiver.serve()
+    finally:
+        done.set()
+        receiver.stop()
     found = None
     if session.finished and session.copy_path is not None:
         from migrazione.storage import scan_folder

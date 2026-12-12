@@ -6,8 +6,8 @@ import threading
 import time
 
 import pytest
-from conftest import needs
 
+from conftest import needs
 from migrazione.core.model import Plan
 from migrazione.engine import runs
 from migrazione.transfer import protocol, session
@@ -36,12 +36,15 @@ def _home(root, files):
 
 @needs("openssl", "tar")
 def test_send_receive_restore(tmp_path, make_context):
-    sender_home = _home(tmp_path / "a" / "anna", {
-        ".config/editor/settings.ini": "theme=dark\n",
-        ".ssh/id_ed25519": "KEY",
-        "Pictures/holiday.jpg": "JPEG",
-        "Pictures/Cache/thumb": "x",
-    })
+    sender_home = _home(
+        tmp_path / "a" / "anna",
+        {
+            ".config/editor/settings.ini": "theme=dark\n",
+            ".ssh/id_ed25519": "KEY",
+            "Pictures/holiday.jpg": "JPEG",
+            "Pictures/Cache/thumb": "x",
+        },
+    )
     receiver_home = _home(tmp_path / "b" / "anna", {".config/keep.conf": "keep"})
     rctx = make_context(receiver_home, host="new-pc")
     holder: dict = {}
@@ -52,7 +55,9 @@ def test_send_receive_restore(tmp_path, make_context):
         ready.set()
 
     result: dict = {}
-    t = threading.Thread(target=lambda: result.update(zip(("out", "found"), session.receive(rctx, port=0, on_ready=on_ready))))
+    t = threading.Thread(
+        target=lambda: result.update(zip(("out", "found"), session.receive(rctx, port=0, on_ready=on_ready)))
+    )
     t.start()
     assert ready.wait(10)
     receiver: Receiver = holder["receiver"]

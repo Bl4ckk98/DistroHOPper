@@ -20,6 +20,7 @@ import shutil
 import signal
 import subprocess
 import threading
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,7 +67,9 @@ class Runner:
     # ------------------------------------------------------------ helpers
 
     def child(self, *, dry_run: bool | None = None) -> Runner:
-        r = Runner(dry_run=self.dry_run if dry_run is None else dry_run, env=self.env, cancel=self.cancel, on_log=self.on_log)
+        r = Runner(
+            dry_run=self.dry_run if dry_run is None else dry_run, env=self.env, cancel=self.cancel, on_log=self.on_log
+        )
         r._which = self._which
         return r
 
@@ -111,25 +114,39 @@ class Runner:
         log.debug("query: %s", quote(args))
         text_mode = not isinstance(input, bytes)
         try:
-            proc = subprocess.run(
+            proc = subprocess.Popen(
                 [str(a) for a in args],
-                input=input,
-                capture_output=True,
+                stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=text_mode,
                 errors="replace" if text_mode else None,
-                timeout=timeout,
                 env=self._env(env),
                 cwd=cwd,
+                start_new_session=True,
             )
+            deadline = time.monotonic() + timeout if timeout is not None else None
+            while True:
+                if self.cancel.is_set():
+                    _terminate(proc)
+                    proc.communicate()
+                    raise Cancelled()
+                remaining = deadline - time.monotonic() if deadline is not None else 0.2
+                if remaining <= 0:
+                    _terminate(proc)
+                    proc.communicate()
+                    return Result(124, "", "timeout")
+                try:
+                    stdout, stderr = proc.communicate(input=input, timeout=min(0.2, remaining))
+                    break
+                except subprocess.TimeoutExpired:
+                    input = None
         except FileNotFoundError:
             return Result(127, "", f"{args[0]}: command not found")
-        except subprocess.TimeoutExpired:
-            log.warning("timeout: %s", quote(args))
-            return Result(124, "", "timeout")
         except OSError as exc:
             return Result(126, "", str(exc))
-        out = proc.stdout if text_mode else proc.stdout.decode("utf-8", "replace")
-        err = proc.stderr if text_mode else proc.stderr.decode("utf-8", "replace")
+        out = stdout if text_mode else stdout.decode("utf-8", "replace")
+        err = stderr if text_mode else stderr.decode("utf-8", "replace")
         return Result(proc.returncode, out, err)
 
     def run(
@@ -227,17 +244,21 @@ def _feed(proc: subprocess.Popen[bytes], data: bytes) -> None:
 def _watch_cancel(proc: subprocess.Popen[bytes], cancel: threading.Event) -> None:
     while proc.poll() is None:
         if cancel.wait(0.2):
-            for sig in (signal.SIGTERM, signal.SIGKILL):
-                try:
-                    os.killpg(proc.pid, sig)
-                except (ProcessLookupError, PermissionError):
-                    return
-                try:
-                    proc.wait(timeout=5)
-                    return
-                except subprocess.TimeoutExpired:
-                    continue
+            _terminate(proc)
             return
+
+
+def _terminate(proc: subprocess.Popen) -> None:
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            return
+        try:
+            proc.wait(timeout=1)
+            return
+        except subprocess.TimeoutExpired:
+            continue
 
 
 def read_text(path: str | Path, default: str = "") -> str:

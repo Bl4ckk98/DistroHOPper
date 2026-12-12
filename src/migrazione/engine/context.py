@@ -43,6 +43,7 @@ class RunContext:
     copy: CopyReader | None = None  # restore: the copy being restored
     stamp: str = field(default_factory=lambda: f"{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:4]}")
     state: dict[str, Any] = field(default_factory=dict)  # shared between modules during one run
+    cleanup: list[Any] = field(default_factory=list)
 
     @classmethod
     def create(
@@ -83,7 +84,19 @@ class RunContext:
 
     def close(self) -> None:
         self.helper.close()
+        for cleanup in reversed(self.cleanup):
+            cleanup()
+        self.cleanup.clear()
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def bind_reader(self, copy: CopyReader) -> None:
+        """Use this run's preview mode, cancellation and log for an already opened copy."""
+        copy.runner = self.runner
+        for name in ("rsync", "restic"):
+            backend = getattr(copy, name, None)
+            if backend is not None:
+                backend.runner = self.runner
+        self.copy = copy
 
     # ------------------------------------------------------------ shortcuts
 

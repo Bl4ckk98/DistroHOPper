@@ -228,7 +228,9 @@ class Emitter:
     def log(self, text: str) -> None:
         self.emit(LogLine(text))
 
-    def progress(self, fraction: float | None, done: int = 0, total: int = 0, rate: float = 0.0, detail: str = "") -> None:
+    def progress(
+        self, fraction: float | None, done: int = 0, total: int = 0, rate: float = 0.0, detail: str = ""
+    ) -> None:
         self.emit(Progress(fraction, done, total, rate, detail))
 
     def payload(self, kind: str, data: Any) -> None:

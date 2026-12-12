@@ -19,6 +19,9 @@ def unit_files(runner: Runner, user: bool = False) -> dict[str, str]:
     return out
 
 
-def enabled(runner: Runner, user: bool = False, types: tuple[str, ...] = ("service", "socket", "timer", "path")) -> list[str]:
-    return sorted(u for u, state in unit_files(runner, user).items()
-                  if state == "enabled" and u.rsplit(".", 1)[-1] in types)
+def enabled(
+    runner: Runner, user: bool = False, types: tuple[str, ...] = ("service", "socket", "timer", "path")
+) -> list[str]:
+    return sorted(
+        u for u, state in unit_files(runner, user).items() if state == "enabled" and u.rsplit(".", 1)[-1] in types
+    )

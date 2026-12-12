@@ -56,7 +56,9 @@ class Module:
         pass
 
 
-def record(manifest: dict[str, Any], category: str, roots: list[str], items: list[dict[str, Any]], **extra: Any) -> None:
+def record(
+    manifest: dict[str, Any], category: str, roots: list[str], items: list[dict[str, Any]], **extra: Any
+) -> None:
     """Note in the manifest what a category saved in this run."""
     import time
 
@@ -69,11 +71,18 @@ def report_tree(ctx: RunContext, title: str, res: TreeResult, restore: bool = Fa
     from migrazione.core.i18n import _
 
     if not res.ok:
-        ctx.events.warning(_("{what}: not completed ({error})").format(what=title, error=res.message.splitlines()[-1] if res.message else "?"))
+        ctx.events.error(
+            _("{what}: not completed ({error})").format(
+                what=title, error=res.message.splitlines()[-1] if res.message else "?"
+            )
+        )
     elif res.partial:
         ctx.events.warning(_("{what}: some files could not be read or written, see the log").format(what=title))
     elif restore and ctx.dry_run:
-        ctx.events.ok(_("{what}: {files} files ({size}), {replaced} of them replace files that exist here").format(
-            what=title, files=res.files, size=fmt.size(res.bytes), replaced=res.replaced))
+        ctx.events.ok(
+            _("{what}: {files} files ({size}), {replaced} of them replace files that exist here").format(
+                what=title, files=res.files, size=fmt.size(res.bytes), replaced=res.replaced
+            )
+        )
     else:
         ctx.events.ok(title)

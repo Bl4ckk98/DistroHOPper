@@ -11,12 +11,41 @@ from migrazione.core.runner import Runner
 
 # File systems that keep Linux permissions, links and owners: a browsable
 # mirror works there. Everything else gets a restic repository.
-POSIX_FS = {"ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs", "bcachefs", "zfs", "jfs", "reiserfs",
-            "nilfs2", "nfs", "nfs4", "tmpfs", "overlay", "fuse.sshfs"}
+POSIX_FS = {
+    "ext2",
+    "ext3",
+    "ext4",
+    "btrfs",
+    "xfs",
+    "f2fs",
+    "bcachefs",
+    "zfs",
+    "jfs",
+    "reiserfs",
+    "nilfs2",
+    "nfs",
+    "nfs4",
+    "tmpfs",
+    "overlay",
+    "fuse.sshfs",
+}
 FAT_FS = {"vfat", "msdos", "fat"}
 
-_SKIP_TARGETS = ("/boot", "/efi", "/sysroot", "/run/credentials", "/var/lib/", "/snap/", "/proc", "/sys",
-                 "/dev", "/run/user", "/var/lib/containers", "/usr", "/etc")
+_SKIP_TARGETS = (
+    "/boot",
+    "/efi",
+    "/sysroot",
+    "/run/credentials",
+    "/var/lib/",
+    "/snap/",
+    "/proc",
+    "/sys",
+    "/dev",
+    "/run/user",
+    "/var/lib/containers",
+    "/usr",
+    "/etc",
+)
 
 
 @dataclass
@@ -110,16 +139,18 @@ def list_disks(runner: Runner, home: str) -> list[Disk]:
         seen.add(src)
         free, size = free_space(target)
         parent = _parent_disk(runner, src)
-        disks.append(Disk(
-            mountpoint=target,
-            fstype=r.get("fstype") or "",
-            source=src,
-            label=r.get("label") or os.path.basename(target) or target,
-            free=free,
-            size=size,
-            removable=src in removable or any(src.startswith(d) for d in removable if d),
-            same_disk_as_home=bool(home_disk) and parent == home_disk,
-        ))
+        disks.append(
+            Disk(
+                mountpoint=target,
+                fstype=r.get("fstype") or "",
+                source=src,
+                label=r.get("label") or os.path.basename(target) or target,
+                free=free,
+                size=size,
+                removable=src in removable or any(src.startswith(d) for d in removable if d),
+                same_disk_as_home=bool(home_disk) and parent == home_disk,
+            )
+        )
     return disks
 
 

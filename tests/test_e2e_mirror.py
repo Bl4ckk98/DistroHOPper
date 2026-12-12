@@ -8,7 +8,6 @@ import time
 from pathlib import Path
 
 from conftest import needs
-
 from migrazione.core.events import Notice
 from migrazione.core.history import History
 from migrazione.core.model import Plan
@@ -26,17 +25,20 @@ def _files(home: Path, files: dict[str, str]) -> None:
 
 def _old_source(tmp_path: Path) -> Path:
     home = tmp_path / "old" / "bob"
-    _files(home, {
-        ".config/app/settings.conf": f"path={home}/Documents\nother=/x/{home.name}by/keep\nquoted=\"{home}\"\nlonger={home}by/x\n",
-        ".config/app/Cache/junk": "junk",
-        ".bashrc": "# old bashrc\nalias ll='ls -l'\n",
-        ".ssh/id_ed25519": "PRIVATE",
-        ".ssh/id_ed25519.pub": "PUBLIC",
-        "Documents/report.txt": "report",
-        "notes.txt": "loose file",
-        ".var/app/org.example.App/config/a.conf": "flatpak data",
-        ".var/app/org.example.App/cache/big": "cache",
-    })
+    _files(
+        home,
+        {
+            ".config/app/settings.conf": f'path={home}/Documents\nother=/x/{home.name}by/keep\nquoted="{home}"\nlonger={home}by/x\n',
+            ".config/app/Cache/junk": "junk",
+            ".bashrc": "# old bashrc\nalias ll='ls -l'\n",
+            ".ssh/id_ed25519": "PRIVATE",
+            ".ssh/id_ed25519.pub": "PUBLIC",
+            "Documents/report.txt": "report",
+            "notes.txt": "loose file",
+            ".var/app/org.example.App/config/a.conf": "flatpak data",
+            ".var/app/org.example.App/cache/big": "cache",
+        },
+    )
     os.chmod(home / ".ssh", 0o700)
     return home
 
@@ -54,7 +56,9 @@ def test_mirror_backup_restore_and_undo(tmp_path, make_context):
     assert plan.has("config", "_rest") and plan.has("secrets", ".ssh") and plan.has("folders", "Documents")
     assert not plan.has("flatpak", "org.example.App")  # data of an app that is not installed: off by default
     plan.select("flatpak", "org.example.App")
-    req = runs.ExportRequest(target=Target(str(disk)), plan=plan, backend="mirror", password="segreto123", inventory=inv)
+    req = runs.ExportRequest(
+        target=Target(str(disk)), plan=plan, backend="mirror", password="segreto123", inventory=inv
+    )
     out = runs.run_export(ctx, req)
     assert out.status in ("ok", "warning"), [n.text for n in out.report.errors + out.report.warnings]
     copy_dir = disk / "migrazione-linux-bob-pc"
@@ -72,8 +76,16 @@ def test_mirror_backup_restore_and_undo(tmp_path, make_context):
     time.sleep(1.1)
     plan.select("folders", "Documents", False)
     ctx2 = make_context(old_home, host="bob-pc")
-    out2 = runs.run_export(ctx2, runs.ExportRequest(target=Target(str(disk)), plan=plan, backend="mirror",
-                                                    password="segreto123", inventory=runs.export_inventory(ctx2)))
+    out2 = runs.run_export(
+        ctx2,
+        runs.ExportRequest(
+            target=Target(str(disk)),
+            plan=plan,
+            backend="mirror",
+            password="segreto123",
+            inventory=runs.export_inventory(ctx2),
+        ),
+    )
     assert out2.status in ("ok", "warning")
     assert not (copy_dir / "data/folders/Documents").exists()
     assert list((copy_dir / "versions").glob("*/folders/Documents/report.txt"))
@@ -110,7 +122,7 @@ def test_mirror_backup_restore_and_undo(tmp_path, make_context):
     assert out3.status in ("ok", "warning"), [n.text for n in out3.report.errors]
     conf = (new_home / ".config/app/settings.conf").read_text()
     assert f"path={new_home}/Documents" in conf
-    assert f"quoted=\"{new_home}\"" in conf
+    assert f'quoted="{new_home}"' in conf
     assert f"longer={old_home}by/x" in conf  # /home/bob is not a prefix of /home/bobby
     assert (new_home / ".ssh/id_ed25519").read_text() == "PRIVATE"
     assert oct((new_home / ".ssh").stat().st_mode & 0o777) == "0o700"
@@ -134,8 +146,12 @@ def test_copy_without_password_keeps_secrets_private(tmp_path, make_context):
     disk.mkdir()
     ctx = make_context(home)
     inv = runs.export_inventory(ctx)
-    out = runs.run_export(ctx, runs.ExportRequest(target=Target(str(disk)), plan=Plan.from_inventory(inv), backend="mirror",
-                                                  secrets="plain", inventory=inv))
+    out = runs.run_export(
+        ctx,
+        runs.ExportRequest(
+            target=Target(str(disk)), plan=Plan.from_inventory(inv), backend="mirror", secrets="plain", inventory=inv
+        ),
+    )
     assert out.status in ("ok", "warning")
     tar = disk / "migrazione-linux-pc/secure/secrets.tar"
     assert tar.is_file() and oct(tar.stat().st_mode & 0o777) == "0o600"
@@ -151,5 +167,41 @@ def test_fat_disks_are_refused(tmp_path, make_context):
     ctx = make_context(home)
     write_stubs(tmp_path / "stubs", {"findmnt": "#!/bin/sh\necho vfat\n"})
     ctx.runner.forget()
-    out = runs.run_export(ctx, runs.ExportRequest(target=Target(str(disk)), plan=Plan("export"), backend="mirror", secrets="plain"))
+    out = runs.run_export(
+        ctx, runs.ExportRequest(target=Target(str(disk)), plan=Plan("export"), backend="mirror", secrets="plain")
+    )
     assert out.status == "error" and "FAT32" in out.message
+
+
+@needs("rsync")
+def test_mirror_round_trip_preserves_user_attributes_and_hardlinks(tmp_path):
+    import pytest
+
+    from migrazione.core.runner import Runner
+    from migrazione.storage.base import new_manifest
+    from migrazione.storage.mirror import MirrorReader, MirrorWriter
+
+    home = tmp_path / "old"
+    (home / "Documents").mkdir(parents=True)
+    original = home / "Documents/note.txt"
+    original.write_text("note")
+    try:
+        os.setxattr(original, "user.migrazione-test", b"fake-tag")
+    except OSError:
+        pytest.skip("file system has no user extended attributes")
+    os.link(original, home / "Documents/second-name.txt")
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    writer = MirrorWriter(Target(str(disk)), "migrazione-linux-pc", Runner())
+    writer.open()
+    assert writer.put_tree("folders", home, ["Documents"], []).ok
+    writer.commit(new_manifest({"host": "pc"}, "mirror"))
+    new_home = tmp_path / "new"
+    new_home.mkdir()
+    reader = MirrorReader(writer.root, Runner())
+    reader.load(tmp_path / "staging")
+    result = reader.get_tree("folders", ["Documents"], new_home, [], tmp_path / "replaced", False)
+    assert result.ok
+    restored = new_home / "Documents/note.txt"
+    assert os.getxattr(restored, "user.migrazione-test") == b"fake-tag"
+    assert restored.stat().st_ino == (new_home / "Documents/second-name.txt").stat().st_ino

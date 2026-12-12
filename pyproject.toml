@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 gui = ["PySide6-Essentials>=6.6"]
 dev = ["pytest>=8", "ruff>=0.6"]
+bundle = ["pyinstaller>=6.16", "PySide6-Essentials>=6.6"]
 
 [project.scripts]
 migrazione-linux = "migrazione.cli.main:main"
@@ -38,7 +39,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003", "SIM102", "SIM105", "SIM108", "B905"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "SIM102", "SIM105", "SIM108", "B905"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

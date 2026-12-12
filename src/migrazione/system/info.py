@@ -166,7 +166,25 @@ def detect(runner: Runner, root: Path = Path("/"), env: dict[str, str] | None = 
         if res.ok and res.out.strip():
             info.python = res.out.strip()
     info.nvidia = has_nvidia(root)
-    for tool in ("rsync", "restic", "gpg", "zstd", "flatpak", "snap", "brew", "podman", "docker", "distrobox",
-                 "btrfs", "pkexec", "systemctl", "nmcli", "bluetoothctl", "secret-tool", "ssh", "openssl"):
+    for tool in (
+        "rsync",
+        "restic",
+        "gpg",
+        "zstd",
+        "flatpak",
+        "snap",
+        "brew",
+        "podman",
+        "docker",
+        "distrobox",
+        "btrfs",
+        "pkexec",
+        "systemctl",
+        "nmcli",
+        "bluetoothctl",
+        "secret-tool",
+        "ssh",
+        "openssl",
+    ):
         info.tools[tool] = bool(runner.which(tool))
     return info

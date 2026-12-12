@@ -102,8 +102,11 @@ def add_brew_to_shell(ctx: RunContext) -> None:
         if "brew shellenv" in read_text(f):
             continue
         f.parent.mkdir(parents=True, exist_ok=True)
-        line = (f"test -x {brew}; and {brew} shellenv | source" if f.suffix == ".fish"
-                else f'[ -x {brew} ] && eval "$({brew} shellenv)"')
+        line = (
+            f"test -x {brew}; and {brew} shellenv | source"
+            if f.suffix == ".fish"
+            else f'[ -x {brew} ] && eval "$({brew} shellenv)"'
+        )
         with open(f, "a", encoding="utf-8") as fh:
             fh.write(f"\n# Homebrew (added by Migrazione Linux)\n{line}\n")
 
@@ -117,16 +120,21 @@ class ShellModule(Module):
         return _("Terminal and shell")
 
     def description(self) -> str:
-        return _(".bashrc and similar files, aliases and terminal tools. Merging keeps the defaults of this "
-                 "distribution and adds your own lines.")
+        return _(
+            ".bashrc and similar files, aliases and terminal tools. Merging keeps the defaults of this "
+            "distribution and adds your own lines."
+        )
 
     def _old_file(self, ctx: RunContext, copy: CopyReader, rel: str) -> str | None:
         dest = ctx.user_tmp("shell") / rel.replace("/", "_")
         return read_text(dest) if copy.get_file("config", rel, dest) else None
 
     def _user_text(self, ctx: RunContext, copy: CopyReader) -> str:
-        return "\n".join(t for rel in (".bashrc", ".bash_aliases", ".bash_profile", ".profile")
-                         if (t := self._old_file(ctx, copy, rel)))
+        return "\n".join(
+            t
+            for rel in (".bashrc", ".bash_aliases", ".bash_profile", ".profile")
+            if (t := self._old_file(ctx, copy, rel))
+        )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         section = self.section()
@@ -142,8 +150,15 @@ class ShellModule(Module):
                     continue
                 base = read_text(ctx.lists / "skel" / rel) or read_text(here)
                 n = sum(1 for line in added_lines(base, old) if line.strip())
-                section.add(Item(f"merge:{rel}", _("~/{file}: keep the one of this system and add your {n} lines").format(file=rel, n=n),
-                                 None, Default.ON, _("Without this item the file is replaced with the one of the old system.")))
+                section.add(
+                    Item(
+                        f"merge:{rel}",
+                        _("~/{file}: keep the one of this system and add your {n} lines").format(file=rel, n=n),
+                        None,
+                        Default.ON,
+                        _("Without this item the file is replaced with the one of the old system."),
+                    )
+                )
         snapshot = read_text(ctx.lists / "shell.txt")
         if snapshot:
             mine = self._user_text(ctx, copy)
@@ -157,15 +172,29 @@ class ShellModule(Module):
                     continue
                 if not self._alias_works(ctx, value):
                     continue
-                section.add(Item(f"alias:{name}", _("Alias {name} that the old system gave you").format(name=name), None,
-                                 Default.ON, line))
+                section.add(
+                    Item(
+                        f"alias:{name}",
+                        _("Alias {name} that the old system gave you").format(name=name),
+                        None,
+                        Default.ON,
+                        line,
+                    )
+                )
             tools_old = {line[4:] for line in snapshot.splitlines() if line.startswith("@@S ")}
             tools_now = {line[4:] for line in now.splitlines() if line.startswith("@@S ")}
             for tool in sorted(tools_old - tools_now):
                 if re.search(rf"{tool} (init|hook)|{tool} --bash", mine):
                     continue
-                section.add(Item(f"init:{tool}", _("Turn on {tool} in the terminal, as on the old system").format(tool=tool), None,
-                                 Default.ON, _("It was enabled by the distribution, not by your files.")))
+                section.add(
+                    Item(
+                        f"init:{tool}",
+                        _("Turn on {tool} in the terminal, as on the old system").format(tool=tool),
+                        None,
+                        Default.ON,
+                        _("It was enabled by the distribution, not by your files."),
+                    )
+                )
         return section if section.items else None
 
     def _alias_works(self, ctx: RunContext, value: str) -> bool:
@@ -235,17 +264,25 @@ class ShellModule(Module):
             additions = drop_missing_sources(strip_block(old.splitlines()))
             text = "\n".join(additions)
             if not _bash_ok(ctx, text):
-                ctx.events.warning(_("~/{file}: the files could not be merged, your complete version stays").format(file=rel))
+                ctx.events.warning(
+                    _("~/{file}: the files could not be merged, your complete version stays").format(file=rel)
+                )
                 return
         count = sum(1 for line in additions if line.strip())
         if ctx.dry_run:
-            ctx.events.ok(_("~/{file}: keep the one of {distro} and add {n} of your lines").format(
-                file=rel, distro=ctx.system.distro_name, n=count))
+            ctx.events.ok(
+                _("~/{file}: keep the one of {distro} and add {n} of your lines").format(
+                    file=rel, distro=ctx.system.distro_name, n=count
+                )
+            )
             return
         here.write_text(new, encoding="utf-8")
         write_block(here, "\n".join([*additions, *extra]), origin)
-        ctx.events.ok(_("~/{file}: the one of {distro} with your lines at the end (your complete version is in the copy)").format(
-            file=rel, distro=ctx.system.distro_name))
+        ctx.events.ok(
+            _("~/{file}: the one of {distro} with your lines at the end (your complete version is in the copy)").format(
+                file=rel, distro=ctx.system.distro_name
+            )
+        )
 
     def _port_to_fish(self, ctx: RunContext, copy: CopyReader, extra_fish: list[str]) -> None:
         src = copy.manifest.get("source") or {}
@@ -258,7 +295,9 @@ class ShellModule(Module):
         for rel in (".bashrc", ".bash_aliases"):
             for line in (self._old_file(ctx, copy, rel) or "").splitlines():
                 s = line.strip()
-                if re.match(r"^(alias [A-Za-z0-9_.-]+=|export [A-Za-z_][A-Za-z0-9_]*=)", s) and not re.search(r"\$\{|`|&&|\|\||\[\[", s):
+                if re.match(r"^(alias [A-Za-z0-9_.-]+=|export [A-Za-z_][A-Za-z0-9_]*=)", s) and not re.search(
+                    r"\$\{|`|&&|\|\||\[\[", s
+                ):
                     lines.append(s)
         lines += extra_fish
         if not lines:
@@ -266,8 +305,12 @@ class ShellModule(Module):
         if not ctx.dry_run:
             dest = ctx.home / ".config/fish/conf.d/migrazione-linux.fish"
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text("# Aliases and variables brought from bash on the old system (Migrazione Linux).\n"
-                            + "\n".join(lines) + "\n", encoding="utf-8")
+            dest.write_text(
+                "# Aliases and variables brought from bash on the old system (Migrazione Linux).\n"
+                + "\n".join(lines)
+                + "\n",
+                encoding="utf-8",
+            )
         ctx.events.ok(_("Bash aliases and variables copied for fish (~/.config/fish/conf.d/migrazione-linux.fish)"))
 
 

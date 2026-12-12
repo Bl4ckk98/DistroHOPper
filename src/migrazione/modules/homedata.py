@@ -79,13 +79,16 @@ class TreeModule(Module):
             return
         if not ctx.dry_run:
             self.before_restore(ctx, items)
-        res = copy.get_tree(self.id, roots, ctx.home, self.restore_excludes(ctx), ctx.backup_dir, ctx.dry_run, progress(ctx))
+        res = copy.get_tree(
+            self.id, roots, ctx.home, self.restore_excludes(ctx), ctx.backup_dir, ctx.dry_run, progress(ctx)
+        )
         report_tree(ctx, self.title(), res, restore=True)
         if res.replaced and not ctx.dry_run:
             ctx.state["replaced_any"] = True
 
 
 # ---------------------------------------------------------------- settings
+
 
 def config_roots(ctx: RunContext, home: Path) -> list[str]:
     """Top-level places that hold settings: .config, .local and the other hidden items of the home."""
@@ -143,8 +146,10 @@ class ConfigModule(TreeModule):
         return _("Desktop and app settings")
 
     def description(self) -> str:
-        return _("Files in ~/.config, ~/.local and the hidden files of the home: desktop layout, themes, "
-                 "shortcuts, terminal and the settings of every program. Caches are left out.")
+        return _(
+            "Files in ~/.config, ~/.local and the hidden files of the home: desktop layout, themes, "
+            "shortcuts, terminal and the settings of every program. Caches are left out."
+        )
 
     def excludes(self, ctx: RunContext) -> list[str]:
         return [*ctx.kb.excludes("config"), *super().excludes(ctx)]
@@ -162,28 +167,51 @@ class ConfigModule(TreeModule):
                     big.append((rel, n))
                 else:
                     rest += n
-        section.add(Item("_rest", _("All the other settings (desktop, terminal, programs)"), rest if sizes_wanted else None,
-                         note=_("Settings of KDE, GNOME or any other desktop, of the terminal and of the programs, "
-                                "plus the hidden files of the home.")))
+        section.add(
+            Item(
+                "_rest",
+                _("All the other settings (desktop, terminal, programs)"),
+                rest if sizes_wanted else None,
+                note=_(
+                    "Settings of KDE, GNOME or any other desktop, of the terminal and of the programs, "
+                    "plus the hidden files of the home."
+                ),
+            )
+        )
         for rel, n in sorted(big, key=lambda x: -x[1]):
-            section.add(Item(rel, f"~/{rel}", n, note=_("A large item inside the settings ({size}). Leave it out if "
-                                                         "you do not need it on the new system.").format(size=fmt.size(n))))
+            section.add(
+                Item(
+                    rel,
+                    f"~/{rel}",
+                    n,
+                    note=_(
+                        "A large item inside the settings ({size}). Leave it out if "
+                        "you do not need it on the new system."
+                    ).format(size=fmt.size(n)),
+                )
+            )
         return section
 
     def roots_for(self, ctx: RunContext, items: list[str]) -> tuple[list[str], list[str]]:
         if "_rest" in items:
             inv = ctx.state.get("export_inventory")
             section = inv.section(self.id) if inv else None
-            dropped = [f"/{i.id}/" if (ctx.source_root / i.id).is_dir() else f"/{i.id}"
-                       for i in (section.items if section else []) if i.id != "_rest" and i.id not in items]
+            dropped = [
+                f"/{i.id}/" if (ctx.source_root / i.id).is_dir() else f"/{i.id}"
+                for i in (section.items if section else [])
+                if i.id != "_rest" and i.id not in items
+            ]
             return config_roots(ctx, ctx.source_root), dropped
         return [i for i in items if i != "_rest"], []
 
     def extra_record(self, ctx: RunContext) -> dict[str, Any]:
         """Which multi-packaging apps had a native or Snap profile (see the profiles module)."""
         home = ctx.source_root
-        found = [p.name for p in ctx.kb.profiles
-                 if os.path.lexists(home / p.native) or (p.snap and os.path.lexists(home / p.snap))]
+        found = [
+            p.name
+            for p in ctx.kb.profiles
+            if os.path.lexists(home / p.native) or (p.snap and os.path.lexists(home / p.snap))
+        ]
         return {"profiles": found}
 
     # ------------------------------------------------------------ restore
@@ -193,10 +221,18 @@ class ConfigModule(TreeModule):
             return None
         section = self.section()
         roots = copy.roots(self.id)
-        base_size = sum(x.get("size") or 0 for x in copy.categories()[self.id].get("items") or [] if x.get("id") == "_rest")
+        base_size = sum(
+            x.get("size") or 0 for x in copy.categories()[self.id].get("items") or [] if x.get("id") == "_rest"
+        )
         if ".config" in roots or ".local" in roots:
-            section.add(Item("_base", _("Desktop and app settings (~/.config, ~/.local)"), base_size or None,
-                             note=_("Some desktop settings apply at the next login: restart when the restore is done.")))
+            section.add(
+                Item(
+                    "_base",
+                    _("Desktop and app settings (~/.config, ~/.local)"),
+                    base_size or None,
+                    note=_("Some desktop settings apply at the next login: restart when the restore is done."),
+                )
+            )
         for root in roots:
             if root in (".config", ".local"):
                 continue
@@ -227,15 +263,14 @@ class ConfigModule(TreeModule):
         super().restore_run(ctx, items, copy)
         dconf = ctx.lists / "dconf.ini"
         if dconf.is_file() and ctx.runner.which("dconf") and "_base" in items:
-            if ctx.dry_run:
-                ctx.events.ok(_("GNOME and GTK app settings (dconf)"))
-            elif ctx.runner.run(["dconf", "load", "/"], input=dconf.read_text(encoding="utf-8")).ok:
+            if ctx.dry_run or ctx.runner.run(["dconf", "load", "/"], input=dconf.read_text(encoding="utf-8")).ok:
                 ctx.events.ok(_("GNOME and GTK app settings (dconf)"))
             else:
                 ctx.events.warning(_("GNOME and GTK app settings (dconf) were not loaded"))
 
 
 # ---------------------------------------------------------------- Flatpak app data
+
 
 class FlatpakDataModule(TreeModule):
     id = "flatpak"
@@ -246,8 +281,10 @@ class FlatpakDataModule(TreeModule):
         return _("Flatpak app data (browsers included)")
 
     def description(self) -> str:
-        return _("The content of ~/.var/app: for browsers this means tabs, sessions, extensions and logins. "
-                 "Caches are left out.")
+        return _(
+            "The content of ~/.var/app: for browsers this means tabs, sessions, extensions and logins. "
+            "Caches are left out."
+        )
 
     def excludes(self, ctx: RunContext) -> list[str]:
         return ["/.var/app/*/cache/", *ctx.kb.excludes("steam"), *super().excludes(ctx)]
@@ -267,9 +304,18 @@ class FlatpakDataModule(TreeModule):
                 if steam_common.is_dir():
                     size -= sizes([steam_common]).get(steam_common, 0)
             on = app_id in installed or not ctx.runner.which("flatpak")
-            note = app_id if on else _("{app}: the app is no longer installed, only its data is left.").format(app=app_id)
-            section.add(Item(app_id, flatpak.app_name(app_id, ctx.home), max(size, 0) if size is not None else None,
-                             Default.ON if on else Default.OFF, note))
+            note = (
+                app_id if on else _("{app}: the app is no longer installed, only its data is left.").format(app=app_id)
+            )
+            section.add(
+                Item(
+                    app_id,
+                    flatpak.app_name(app_id, ctx.home),
+                    max(size, 0) if size is not None else None,
+                    Default.ON if on else Default.OFF,
+                    note,
+                )
+            )
         return section if section.items else None
 
     def roots_for(self, ctx: RunContext, items: list[str]) -> tuple[list[str], list[str]]:
@@ -284,6 +330,7 @@ class FlatpakDataModule(TreeModule):
 
 # ---------------------------------------------------------------- games
 
+
 class GamesModule(TreeModule):
     id = "games"
     export_order = 50
@@ -293,8 +340,10 @@ class GamesModule(TreeModule):
         return _("Games: saves and settings")
 
     def description(self) -> str:
-        return _("Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. "
-                 "Installed Steam games are a separate section.")
+        return _(
+            "Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. "
+            "Installed Steam games are a separate section."
+        )
 
     def excludes(self, ctx: RunContext) -> list[str]:
         return [*ctx.kb.excludes("steam"), *super().excludes(ctx)]
@@ -308,10 +357,22 @@ class GamesModule(TreeModule):
                 total = sizes([home / d])[home / d]
                 heavy = [home / d / "steamapps" / x for x in ("common", "shadercache", "workshop")]
                 size = max(0, total - sum(sizes([p for p in heavy if p.is_dir()]).values()))
-            section.add(Item(d, _("Steam: settings, saves, Proton prefixes (~/{path})").format(path=d), size,
-                             note=_("Without the installed games, which are a separate section.")))
-        others = [".local/share/lutris", ".local/share/heroic", ".local/share/wineprefixes", ".local/share/umu", ".wine",
-                  ".config/heroic"]
+            section.add(
+                Item(
+                    d,
+                    _("Steam: settings, saves, Proton prefixes (~/{path})").format(path=d),
+                    size,
+                    note=_("Without the installed games, which are a separate section."),
+                )
+            )
+        others = [
+            ".local/share/lutris",
+            ".local/share/heroic",
+            ".local/share/wineprefixes",
+            ".local/share/umu",
+            ".wine",
+            ".config/heroic",
+        ]
         present = [o for o in others if (home / o).exists()]
         measured = sizes(home / o for o in present) if sizes_wanted else {}
         for o in present:
@@ -348,9 +409,20 @@ class SteamGamesModule(TreeModule):
             common = home / d / "steamapps/common"
             if not common.is_dir():
                 continue
-            size = sum(sizes([p for p in (common, home / d / "steamapps/workshop") if p.is_dir()]).values()) if sizes_wanted else None
-            section.add(Item(f"{d}/steamapps", _("Games installed in ~/{path}").format(path=d), size, Default.OFF,
-                             _("Saves downloading them again, but takes a lot of space.")))
+            size = (
+                sum(sizes([p for p in (common, home / d / "steamapps/workshop") if p.is_dir()]).values())
+                if sizes_wanted
+                else None
+            )
+            section.add(
+                Item(
+                    f"{d}/steamapps",
+                    _("Games installed in ~/{path}").format(path=d),
+                    size,
+                    Default.OFF,
+                    _("Saves downloading them again, but takes a lot of space."),
+                )
+            )
         return section if section.items else None
 
     def before_restore(self, ctx: RunContext, items: list[str]) -> None:
@@ -358,6 +430,7 @@ class SteamGamesModule(TreeModule):
 
 
 # ---------------------------------------------------------------- folders
+
 
 class FoldersModule(TreeModule):
     id = "folders"
@@ -393,7 +466,11 @@ class FoldersModule(TreeModule):
                 loose += 1
         measured = sizes((home / f for f in folders), frozenset()) if sizes_wanted else {}
         for f in folders:
-            note = _("Probably synchronised online already: you can also download it again.") if matches_any(f, cloud) else ""
+            note = (
+                _("Probably synchronised online already: you can also download it again.")
+                if matches_any(f, cloud)
+                else ""
+            )
             section.add(Item(f, f, measured.get(home / f), note=note))
         if loose:
             section.add(Item("_loose", _("Loose files in the home ({n})").format(n=loose), None))
@@ -403,8 +480,11 @@ class FoldersModule(TreeModule):
         roots = [i for i in items if i != "_loose"]
         if "_loose" in items:
             try:
-                roots += sorted(e.name for e in os.scandir(ctx.source_root)
-                                if not e.name.startswith(".") and not e.is_dir(follow_symlinks=False))
+                roots += sorted(
+                    e.name
+                    for e in os.scandir(ctx.source_root)
+                    if not e.name.startswith(".") and not e.is_dir(follow_symlinks=False)
+                )
             except OSError:
                 pass
         return roots, []

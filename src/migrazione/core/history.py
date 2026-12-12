@@ -45,8 +45,14 @@ class History:
 
     def start(self, kind: str, title: str, target: str = "", job_id: str = "") -> RunRecord:
         stamp = time.strftime("%Y%m%d-%H%M%S")
-        rec = RunRecord(id=f"{stamp}-{uuid.uuid4().hex[:4]}", kind=kind, title=title, started=time.time(),
-                        target=target, job_id=job_id)
+        rec = RunRecord(
+            id=f"{stamp}-{uuid.uuid4().hex[:4]}",
+            kind=kind,
+            title=title,
+            started=time.time(),
+            target=target,
+            job_id=job_id,
+        )
         rec.log = str(self.logs / f"{rec.id}.log")
         self.save(rec)
         return rec
@@ -79,7 +85,11 @@ class History:
 
     def last(self, kind: str | None = None, job_id: str | None = None) -> RunRecord | None:
         for rec in self.all():
-            if (kind is None or rec.kind == kind) and (job_id is None or rec.job_id == job_id) and rec.status != "running":
+            if (
+                (kind is None or rec.kind == kind)
+                and (job_id is None or rec.job_id == job_id)
+                and rec.status != "running"
+            ):
                 return rec
         return None
 

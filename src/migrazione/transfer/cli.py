@@ -17,12 +17,18 @@ def receive(args: argparse.Namespace) -> int:
 
     ctx = _context(args)
     try:
+
         def ready(receiver) -> None:
             print(_("This computer is ready to receive."))
             print(_("On the other computer choose Send, or run: migrazione-linux send"))
             print()
             print("    " + _("Code: {code}").format(code=receiver.code))
-            print("    " + _("Address: {addr}").format(addr=", ".join(f"{a}:{receiver.port}" for a in receiver.addresses()) or "?"))
+            print(
+                "    "
+                + _("Address: {addr}").format(
+                    addr=", ".join(f"{a}:{receiver.port}" for a in receiver.addresses()) or "?"
+                )
+            )
             print()
 
         out, found = session.receive(ctx, Path(args.into) if args.into else None, args.port or protocol.PORT, ready)
@@ -50,12 +56,17 @@ def send(args: argparse.Namespace) -> int:
             print(_("Looking for the receiving computer on the network..."))
             found = client.discover(4)
             if not found:
-                print(_("No computer is waiting. Start Receive on the other computer, or give its address with --to."),
-                      file=sys.stderr)
+                print(
+                    _("No computer is waiting. Start Receive on the other computer, or give its address with --to."),
+                    file=sys.stderr,
+                )
                 return 2
             chosen = found[0]
-            print(_("Found {host} ({distro}) at {addr}").format(host=chosen["host"], distro=chosen.get("distro", ""),
-                                                                addr=chosen["address"]))
+            print(
+                _("Found {host} ({distro}) at {addr}").format(
+                    host=chosen["host"], distro=chosen.get("distro", ""), addr=chosen["address"]
+                )
+            )
             peer = (chosen["address"], chosen["port"])
         code = args.code or input(_("Code shown on the other computer: "))
         try:
@@ -64,8 +75,12 @@ def send(args: argparse.Namespace) -> int:
             print(_("The code is wrong."), file=sys.stderr)
             return 3
         except OSError as exc:
-            print(_("Cannot reach {host}: {error}. A firewall on the other computer may block port {port}.").format(
-                host=peer[0], error=exc, port=peer[1]), file=sys.stderr)
+            print(
+                _("Cannot reach {host}: {error}. A firewall on the other computer may block port {port}.").format(
+                    host=peer[0], error=exc, port=peer[1]
+                ),
+                file=sys.stderr,
+            )
             return 2
         inv = runs.export_inventory(ctx)
         plan = Plan.from_inventory(inv)

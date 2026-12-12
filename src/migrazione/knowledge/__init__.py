@@ -79,8 +79,16 @@ class KnowledgeBase:
         out = []
         for p in self.data["profiles"].get("profile", []):
             try:
-                out.append(Profile(p["name"], list(p.get("commands", [])), p["flatpak"], p["native"],
-                                   p["flatpak_path"], p.get("snap", "")))
+                out.append(
+                    Profile(
+                        p["name"],
+                        list(p.get("commands", [])),
+                        p["flatpak"],
+                        p["native"],
+                        p["flatpak_path"],
+                        p.get("snap", ""),
+                    )
+                )
             except KeyError:
                 continue
         return out

@@ -16,6 +16,7 @@ import platform
 import re
 import urllib.request
 from collections.abc import Callable
+from importlib import resources
 from pathlib import Path
 
 from migrazione.core.files import write_atomic
@@ -24,8 +25,15 @@ from migrazione.core.runner import Runner
 
 MIN_VERSION = (0, 16, 0)
 RELEASES = "https://api.github.com/repos/restic/restic/releases/latest"
-_ARCH = {"x86_64": "amd64", "aarch64": "arm64", "armv7l": "arm", "i686": "386", "riscv64": "riscv64",
-         "ppc64le": "ppc64le", "s390x": "s390x"}
+_ARCH = {
+    "x86_64": "amd64",
+    "aarch64": "arm64",
+    "armv7l": "arm",
+    "i686": "386",
+    "riscv64": "riscv64",
+    "ppc64le": "ppc64le",
+    "s390x": "s390x",
+}
 
 
 def version(runner: Runner, binary: str) -> tuple[int, int, int] | None:
@@ -40,6 +48,7 @@ def find(runner: Runner, paths: AppPaths, configured: str = "", extra: list[Path
     if found:
         candidates.append(found)
     candidates.append(str(paths.bin / "restic"))
+    candidates.append(str(resources.files("migrazione.data") / "bin" / "restic"))
     candidates += [str(p) for p in extra or []]
     for c in candidates:
         if c and os.access(c, os.X_OK):

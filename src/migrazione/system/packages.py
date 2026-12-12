@@ -123,7 +123,11 @@ class PackageManager:
             res = r.query(["dpkg-query", "-W", "-f", "${Package}\t${db:Status-Abbrev}\n"], timeout=300)
             return {p for p, _, s in (line.partition("\t") for line in res.lines()) if s.startswith("ii")}
         if self.id == "xbps":
-            return {_strip_version(line.split()[1]) for line in r.query(["xbps-query", "-l"]).lines() if len(line.split()) > 1}
+            return {
+                _strip_version(line.split()[1])
+                for line in r.query(["xbps-query", "-l"]).lines()
+                if len(line.split()) > 1
+            }
         if self.id == "apk":
             return set(r.query(["apk", "info", "-q"]).lines())
         if self.id == "eopkg":
@@ -155,7 +159,9 @@ class PackageManager:
             return names if res.ok else None
         if self.id == "xbps":
             res = r.query(["xbps-query", "-Rs", "."], timeout=300)
-            return {_strip_version(line.split()[1]) for line in res.lines() if len(line.split()) > 1} if res.ok else None
+            return (
+                {_strip_version(line.split()[1]) for line in res.lines() if len(line.split()) > 1} if res.ok else None
+            )
         if self.id == "apk":
             res = r.query(["apk", "search", "-q"], timeout=300)
             return {_strip_version(x) for x in res.lines()} if res.ok else None
@@ -195,7 +201,9 @@ def aur_available(names: list[str], timeout: float = 20) -> set[str] | None:
     return found
 
 
-def install_commands(manager: str, names: list[str], which: dict[str, str | None]) -> list[tuple[list[str], dict[str, str]]]:
+def install_commands(
+    manager: str, names: list[str], which: dict[str, str | None]
+) -> list[tuple[list[str], dict[str, str]]]:
     """Commands (with extra environment) that install ``names``; [] if unsupported.
 
     ``which`` maps tool names to their path (so tests can provide fakes).

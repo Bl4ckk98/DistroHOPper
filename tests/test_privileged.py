@@ -35,7 +35,8 @@ def test_network_connections_lose_the_old_hardware(helper):
     stage = tmp / "stage/etc/NetworkManager/system-connections"
     stage.mkdir(parents=True)
     (stage / "Home.nmconnection").write_text(
-        "[connection]\nid=Home\ninterface-name=wlp3s0\n\n[wifi]\nmac-address=AA:BB:CC:DD:EE:FF\nssid=Home\n")
+        "[connection]\nid=Home\ninterface-name=wlp3s0\n\n[wifi]\nmac-address=AA:BB:CC:DD:EE:FF\nssid=Home\n"
+    )
     (stage / "Office.nmconnection").write_text("[connection]\nid=Office\n")
     (root / "etc/NetworkManager/system-connections/Office.nmconnection").write_text("[connection]\nid=Office\n")
     res = client.call("network.restore", dir=str(tmp / "stage"), strip_hardware=True)
@@ -63,7 +64,9 @@ def test_fstab_lines_are_checked_and_get_nofail(helper):
     client, root, _tmp = helper
     with pytest.raises(HelperError, match="bad fstab line"):
         client.call("fstab.add", lines=["UUID=x /mnt/data"])
-    res = client.call("fstab.add", lines=["UUID=1234 /var/mnt/Data btrfs defaults 0 0", "UUID=5678 /usr ext4 defaults 0 0"])
+    res = client.call(
+        "fstab.add", lines=["UUID=1234 /var/mnt/Data btrfs defaults 0 0", "UUID=5678 /usr ext4 defaults 0 0"]
+    )
     assert res["added"] == ["/var/mnt/Data"]
     text = (root / "etc/fstab").read_text()
     assert "defaults,nofail" in text and "/usr" not in text.split("Migrazione")[-1]
@@ -72,7 +75,9 @@ def test_fstab_lines_are_checked_and_get_nofail(helper):
 
 def test_hosts_lines_are_validated(helper):
     client, root, _tmp = helper
-    res = client.call("hosts.append", lines=["192.168.1.10 nas.local nas", "not a hosts line; rm -rf /", "127.0.0.1 localhost"])
+    res = client.call(
+        "hosts.append", lines=["192.168.1.10 nas.local nas", "not a hosts line; rm -rf /", "127.0.0.1 localhost"]
+    )
     assert res["added"] == 1
     assert "nas.local" in (root / "etc/hosts").read_text() and "rm -rf" not in (root / "etc/hosts").read_text()
 

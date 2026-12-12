@@ -1,0 +1,28 @@
+# Verifiche del 12 dicembre 2026
+
+La suite completa della versione recuperata e completata ha eseguito **46 test con esito positivo, senza test saltati**, in 51,65 secondi. Ambiente principale: Python 3.14, PySide6 6.12, restic 0.20 e rsync reale dell'host.
+
+Il checkout viene lavorato da un ambiente Flatpak: per i test combinati è stato usato un adattatore locale di prova che esegue soltanto rsync sull'host, con file temporanei in una cartella condivisa. La suite del motore è stata eseguita anche direttamente sull'host con Python 3.15. Non occorre l'adattatore in un normale ambiente Linux con rsync installato.
+
+## Comportamenti esercitati
+
+- Copia a specchio, aggiornamento incrementale, esclusione delle cache, cifratura delle chiavi, anteprima, ripristino su una seconda home fittizia e annullamento.
+- Conservazione degli attributi utente e degli hardlink nello specchio.
+- Tre copie restic successive con conservazione di due versioni, mantenimento di una categoria invariata referenziata da manifest successivi, verifica del 100% del repository e ripristino.
+- Trasferimento TLS su loopback, rifiuto del codice sbagliato e ripristino dei dati ricevuti.
+- Annullamento di processi silenziosi, timeout, pulizia degli snapshot dopo interruzione e protezione degli originali quando un annullamento non riesce.
+- Avvio delle sette pagine GUI nei temi chiaro e scuro, a 1180 × 780 e 900 × 600, e flusso grafico di copia, anteprima, ripristino e annullamento.
+- Chiusura della finestra con un worker attivo e fallimento della pianificazione senza perdere l'esito della copia riuscita.
+- Validazione dell'helper su radici di prova, con comandi amministrativi simulati.
+
+## Pacchetti e controlli statici
+
+Sono state costruite distribuzione sorgente, wheel Python ed ELF portatile con restic incluso. L'ELF è stato controllato con `tools/smoke_bundle.py`: CLI, avvio dell'helper su radice fittizia con rifiuto di un'operazione sconosciuta e avvio della GUI fuori schermo. La prova del pacchetto termina la GUI dall'esterno; il test dei sorgenti esercita la chiusura cooperativa.
+
+`ruff check`, `ruff format --check`, `git diff --check` e il controllo sintattico dello script di build sono riusciti. Sono stati controllati i link delle guide e il contenuto dei pacchetti sorgente e wheel. È stato aggiunto un workflow CI, non ancora eseguito sul servizio remoto.
+
+Sono stati generati screenshot Qt con dati fittizi nei due temi e nelle due dimensioni. Il controllo visivo diretto ha riguardato panoramica, selezione e pianificazioni; le altre pagine sono coperte dal rendering automatico, non da una sessione manuale sul desktop reale.
+
+## Cosa queste prove non dimostrano
+
+Non è stata eseguita una migrazione reale fra distribuzioni, né una prova con due computer fisici. Richieste polkit, portachiavi reale, installazioni di pacchetti, timer effettivi, riconfigurazione del desktop e snapshot btrfs amministrativi restano da validare in un ambiente dedicato. L'ELF locale è stato costruito con glibc 2.44; non è un binario compatibile automaticamente con distribuzioni più vecchie. La versione resta `3.0.0.dev0`.

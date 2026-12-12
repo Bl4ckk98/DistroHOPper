@@ -94,9 +94,12 @@ def detect_language(env: dict[str, str] | None = None) -> str:
 
 def available_languages() -> list[str]:
     langs = ["en"]
-    for entry in resources.files("migrazione.locale").iterdir():
-        if entry.name.endswith(".po"):
-            langs.append(entry.name[:-3])
+    folder = resources.files("migrazione.locale")
+    # Frozen bundles omit directories that have no data files yet.
+    if folder.is_dir():
+        for entry in folder.iterdir():
+            if entry.name.endswith(".po"):
+                langs.append(entry.name[:-3])
     return sorted(set(langs))
 
 

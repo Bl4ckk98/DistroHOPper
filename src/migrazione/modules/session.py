@@ -56,7 +56,9 @@ def close_flatpak_apps(ctx: RunContext, app_ids: list[str]) -> None:
     for app in sorted(open_apps):
         ctx.runner.run(["flatpak", "kill", app])
     if open_apps:
-        ctx.events.info(_("Closed the apps whose data is being restored: {apps}").format(apps=", ".join(sorted(open_apps))))
+        ctx.events.info(
+            _("Closed the apps whose data is being restored: {apps}").format(apps=", ".join(sorted(open_apps)))
+        )
 
 
 def close_steam(ctx: RunContext) -> None:

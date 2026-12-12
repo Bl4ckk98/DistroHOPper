@@ -88,12 +88,12 @@ class Restic:
                     pass
             self.runner._say(f"  {line}")
 
-        return self.runner.stream([self.binary, *args, "--json"], on_line, env=self.env(), mutate=False)
+        return self.runner.stream([self.binary, "--json", *args], on_line, env=self.env(), mutate=False)
 
     # ------------------------------------------------------------ repository
 
     def status(self) -> str:
-        """"ok", "missing", "password", "locked" or "error"."""
+        """ "ok", "missing", "password", "locked" or "error"."""
         res = self.query(["cat", "config"], timeout=120)
         if res.ok:
             return "ok"
@@ -113,8 +113,8 @@ class Restic:
 
     def snapshots(self, tags: list[str] | None = None) -> list[dict[str, Any]]:
         args = ["snapshots"]
-        for t in tags or []:
-            args += ["--tag", t]
+        if tags:
+            args += ["--tag", ",".join(tags)]
         data = self.json(args)
         return sorted(data or [], key=lambda s: s.get("time", ""))
 
@@ -123,8 +123,39 @@ class Restic:
         return snaps[-1] if snaps else None
 
     def forget(self, retention: Retention) -> Result:
-        args = [self.binary, "forget", "--tag", TAG, "--group-by", "host,tags", *retention.args(), "--prune"]
-        return self.runner.run(args, env=self.env())
+        """Retain complete copies, including unchanged categories referenced by their manifests.
+
+        Applying retention independently to category snapshots can delete a category
+        still referenced by a retained copy. Resolve the manifest graph before deleting.
+        https://restic.readthedocs.io/en/stable/060_forget.html
+        """
+        if not retention.args():
+            return Result(0)
+        groups = self.json(
+            ["forget", "--tag", f"{TAG},cat:{META}", "--group-by", "host", *retention.args(), "--dry-run"]
+        )
+        retained = [s for group in groups or [] for s in group.get("keep", [])]
+        if not retained:
+            raise ResticError("retention would leave no complete copy")
+        protected = {s["id"] for s in retained}
+        for snapshot in retained:
+            manifest = self.json(["dump", snapshot["id"], f"{snapshot['paths'][0]}/manifest.json"])
+            if not isinstance(manifest, dict) or "categories" not in manifest:
+                raise ResticError("cannot read a retained manifest: no snapshots were removed")
+            protected.update(v["snapshot"] for v in manifest.get("categories", {}).values() if v.get("snapshot"))
+            protected.update(manifest.get("streams", {}).values())
+        snapshots = self.snapshots([TAG])
+        if any(not any(s["id"].startswith(ref) for s in snapshots) for ref in protected):
+            raise ResticError("a retained copy references a missing snapshot: no snapshots were removed")
+        obsolete = [
+            s["id"]
+            for s in snapshots
+            if any(t.startswith(("cat:", "stream:")) for t in s.get("tags", []))
+            and not any(s["id"].startswith(ref) for ref in protected)
+        ]
+        if not obsolete:
+            return Result(0)
+        return self.runner.run([self.binary, "forget", "--prune", *obsolete], env=self.env())
 
     def check(self, read_data_percent: int = 0) -> Result:
         args = [self.binary, "check"]
@@ -149,8 +180,18 @@ def public_info_path(target: Target, copy_dir: str) -> str:
 class ResticWriter(CopyWriter):
     backend = "restic"
 
-    def __init__(self, target: Target, copy_dir: str, runner: Runner, binary: str, password: str,
-                 staging: Path, host: str, retention: Retention, extra_excludes: list[str] | None = None):
+    def __init__(
+        self,
+        target: Target,
+        copy_dir: str,
+        runner: Runner,
+        binary: str,
+        password: str,
+        staging: Path,
+        host: str,
+        retention: Retention,
+        extra_excludes: list[str] | None = None,
+    ):
         self.target = target
         self.copy_dir = copy_dir
         self.root = target.join(copy_dir + ".restic")
@@ -177,7 +218,7 @@ class ResticWriter(CopyWriter):
         if state == "password":
             raise ResticError("wrong password", RC_WRONG_PASSWORD)
         if state == "locked":
-            self.runner.run([self.restic.binary, "unlock"], env=self.restic.env())
+            raise ResticError("the repository is locked by another operation", RC_LOCKED)
         elif state != "ok":
             raise ResticError("cannot open the repository")
         shutil.rmtree(self.meta_dir, ignore_errors=True)
@@ -187,21 +228,43 @@ class ResticWriter(CopyWriter):
             return None
         # Data not saved in this run (for example secrets in a scheduled copy)
         # stays valid: secure/ of the previous run is carried into the new one.
-        self.runner.query([self.restic.binary, "restore", f"{meta['id']}:{meta['paths'][0]}", "--target",
-                           str(self.meta_dir), "--include", "/secure"], env=self.restic.env(), timeout=1800)
+        self.runner.query(
+            [
+                self.restic.binary,
+                "restore",
+                f"{meta['id']}:{meta['paths'][0]}",
+                "--target",
+                str(self.meta_dir),
+                "--include",
+                "/secure",
+            ],
+            env=self.restic.env(),
+            timeout=1800,
+        )
         res = self.restic.query(["dump", meta["id"], f"{meta['paths'][0]}/manifest.json"])
         try:
             return json.loads(res.out) if res.ok else None
         except ValueError:
             return None
 
-    def _backup(self, category: str, paths: list[str], exclude_patterns: list[str],
-                on_progress: ProgressFn | None) -> tuple[int, dict[str, Any]]:
+    def _backup(
+        self, category: str, paths: list[str], exclude_patterns: list[str], on_progress: ProgressFn | None
+    ) -> tuple[int, dict[str, Any]]:
         fd, exclude_file = tempfile.mkstemp(prefix="migrazione-restic-", suffix=".txt")
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write("\n".join(exclude_patterns) + "\n")
-        args = ["backup", "--host", self.host, "--tag", TAG, "--tag", f"cat:{category}",
-                "--exclude-file", exclude_file, "--exclude-caches"]
+        args = [
+            "backup",
+            "--host",
+            self.host,
+            "--tag",
+            TAG,
+            "--tag",
+            f"cat:{category}",
+            "--exclude-file",
+            exclude_file,
+            "--exclude-caches",
+        ]
         parent = self.restic.latest(category, self.host)
         if parent:
             args += ["--parent", parent["id"]]
@@ -218,7 +281,9 @@ class ResticWriter(CopyWriter):
                 summary.update(msg)
             elif kind == "error":
                 err = msg.get("error", {})
-                self.runner._say(f"  {msg.get('item', '')}: {err.get('message', err) if isinstance(err, dict) else err}")
+                self.runner._say(
+                    f"  {msg.get('item', '')}: {err.get('message', err) if isinstance(err, dict) else err}"
+                )
 
         try:
             rc = self.restic.stream_json(args, on_message)
@@ -226,8 +291,14 @@ class ResticWriter(CopyWriter):
             os.unlink(exclude_file)
         return rc, summary
 
-    def put_tree(self, category: str, source_root: Path, roots: list[str], excludes: list[str],
-                 on_progress: ProgressFn | None = None) -> TreeResult:
+    def put_tree(
+        self,
+        category: str,
+        source_root: Path,
+        roots: list[str],
+        excludes: list[str],
+        on_progress: ProgressFn | None = None,
+    ) -> TreeResult:
         paths = [str(source_root / r) for r in roots if (source_root / r).exists() or (source_root / r).is_symlink()]
         if not paths:
             return TreeResult(ok=True)
@@ -249,8 +320,22 @@ class ResticWriter(CopyWriter):
         shutil.copytree(local_dir, dest, symlinks=True)
 
     def put_stream(self, relpath: str, command: list[str], runner: Runner) -> bool:
-        args = [self.restic.binary, "backup", "--json", "--host", self.host, "--tag", TAG, "--tag", f"stream:{relpath}",
-                "--stdin-from-command", "--stdin-filename", relpath.replace("/", "_"), "--", *command]
+        args = [
+            self.restic.binary,
+            "backup",
+            "--json",
+            "--host",
+            self.host,
+            "--tag",
+            TAG,
+            "--tag",
+            f"stream:{relpath}",
+            "--stdin-from-command",
+            "--stdin-filename",
+            relpath.replace("/", "_"),
+            "--",
+            *command,
+        ]
         summary: dict[str, Any] = {}
 
         def on_line(line: str) -> None:
@@ -290,7 +375,9 @@ class ResticWriter(CopyWriter):
         rc, _summary = self._backup(META, [str(self.meta_dir)], [], None)
         if rc != 0:
             raise ResticError(f"restic could not save the manifest (exit code {rc})", rc)
-        self.restic.forget(self.retention)
+        result = self.restic.forget(self.retention)
+        if not result.ok:
+            raise ResticError(result.err.strip() or "could not apply the retention policy", result.rc)
         info = {
             "format": FORMAT_VERSION,
             "program": __version__,
@@ -383,8 +470,11 @@ class ResticReader(CopyReader):
         dest = staging / "meta"
         shutil.rmtree(dest, ignore_errors=True)
         dest.mkdir(parents=True)
-        res = self.runner.query([self.restic.binary, "restore", f"{meta['id']}:{meta['paths'][0]}", "--target", str(dest)],
-                                env=self.restic.env(), timeout=1800)
+        res = self.runner.query(
+            [self.restic.binary, "restore", f"{meta['id']}:{meta['paths'][0]}", "--target", str(dest)],
+            env=self.restic.env(),
+            timeout=1800,
+        )
         if not res.ok:
             raise ResticError(res.err.strip() or "cannot read the copy", res.rc)
         self.manifest = read_json(dest / "manifest.json", {}) or {}
@@ -407,7 +497,9 @@ class ResticReader(CopyReader):
         return info["snapshot"], info["root"].rstrip("/")
 
     def _ls(self, snapshot: str, paths: list[str]) -> Iterator[dict[str, Any]]:
-        res = self.runner.query([self.restic.binary, "ls", "--json", snapshot, *paths], env=self.restic.env(), timeout=3600)
+        res = self.runner.query(
+            [self.restic.binary, "ls", "--json", snapshot, *paths], env=self.restic.env(), timeout=3600
+        )
         for line in res.out.splitlines():
             try:
                 node = json.loads(line)
@@ -416,8 +508,16 @@ class ResticReader(CopyReader):
             if node.get("struct_type") == "node" or node.get("message_type") == "node":
                 yield node
 
-    def get_tree(self, category: str, roots: list[str] | None, home: Path, excludes: list[str],
-                 backup_dir: Path, dry_run: bool, on_progress: ProgressFn | None = None) -> TreeResult:
+    def get_tree(
+        self,
+        category: str,
+        roots: list[str] | None,
+        home: Path,
+        excludes: list[str],
+        backup_dir: Path,
+        dry_run: bool,
+        on_progress: ProgressFn | None = None,
+    ) -> TreeResult:
         snapshot, src_root = self._snap(category)
         roots = [r.strip("/") for r in (roots or self.roots(category))]
         matcher = Matcher(excludes)
@@ -471,7 +571,9 @@ class ResticReader(CopyReader):
         if not snapshot:
             return False
         dump = shlex.join([self.restic.binary, "dump", snapshot, "/" + relpath.replace("/", "_")])
-        return runner.stream(["sh", "-o", "pipefail", "-c", f"{dump} | {shlex.join(command)}"], env=self.restic.env()) == 0
+        return (
+            runner.stream(["sh", "-o", "pipefail", "-c", f"{dump} | {shlex.join(command)}"], env=self.restic.env()) == 0
+        )
 
     def tree_size(self, category: str, root: str) -> int | None:
         return None

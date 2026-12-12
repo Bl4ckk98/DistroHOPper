@@ -19,8 +19,24 @@ from migrazione.modules.system import old_home_paths
 from migrazione.storage.base import CopyReader
 from migrazione.system import flatpak
 
-_SKIP_DIRS = {"Cache", "cache", "CacheStorage", "Code Cache", "GPUCache", "node_modules", ".git", "steamapps",
-              "compatdata", "containers", "flatpak", "Trash", "wineprefixes", "pfx", "drive_c", "__pycache__"}
+_SKIP_DIRS = {
+    "Cache",
+    "cache",
+    "CacheStorage",
+    "Code Cache",
+    "GPUCache",
+    "node_modules",
+    ".git",
+    "steamapps",
+    "compatdata",
+    "containers",
+    "flatpak",
+    "Trash",
+    "wineprefixes",
+    "pfx",
+    "drive_c",
+    "__pycache__",
+}
 _SKIP_FILES = re.compile(r"(\.sqlite.*|\.db|\.ldb|\.log|Secure Preferences|\.png|\.jpg|\.webp|\.so|\.pak)$")
 _MAX_FILE = 8 * 1000 * 1000
 
@@ -111,24 +127,54 @@ class ChecksModule(Module):
         return _("Final checks")
 
     def description(self) -> str:
-        return _("Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes "
-                 "and fonts, and updates the old home path in the settings.")
+        return _(
+            "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes "
+            "and fonts, and updates the old home path in the settings."
+        )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         section = self.section()
-        section.add(Item("entries", _("Turn off menu and autostart entries that point to missing programs"), None, Default.ON,
-                         _("The entries are moved to the folder of replaced files, not deleted.")))
-        walls = (ctx.lists / "wallpapers.json")
+        section.add(
+            Item(
+                "entries",
+                _("Turn off menu and autostart entries that point to missing programs"),
+                None,
+                Default.ON,
+                _("The entries are moved to the folder of replaced files, not deleted."),
+            )
+        )
+        walls = ctx.lists / "wallpapers.json"
         if walls.is_file() and json.loads(walls.read_text() or "[]"):
-            section.add(Item("wallpapers", _("Bring back the wallpapers that were outside the home"), None, Default.ON,
-                             _("They are copied to ~/.local/share/wallpapers/migrazione.")))
+            section.add(
+                Item(
+                    "wallpapers",
+                    _("Bring back the wallpapers that were outside the home"),
+                    None,
+                    Default.ON,
+                    _("They are copied to ~/.local/share/wallpapers/migrazione."),
+                )
+            )
         section.add(Item("themes", _("Check for missing themes, icons and fonts"), None))
         old = old_home_paths(copy, ctx.system.home)
         if old:
-            section.add(Item("paths", _("Update the old home path in the settings"), None, Default.ON,
-                             _("{old} becomes {new}").format(old=", ".join(old), new=ctx.system.home)))
-        section.add(Item("localbin", _("Check the commands in ~/.local/bin"), None, Default.ON,
-                         _("Finds scripts whose interpreter is missing here (for example tools installed with pip).")))
+            section.add(
+                Item(
+                    "paths",
+                    _("Update the old home path in the settings"),
+                    None,
+                    Default.ON,
+                    _("{old} becomes {new}").format(old=", ".join(old), new=ctx.system.home),
+                )
+            )
+        section.add(
+            Item(
+                "localbin",
+                _("Check the commands in ~/.local/bin"),
+                None,
+                Default.ON,
+                _("Finds scripts whose interpreter is missing here (for example tools installed with pip)."),
+            )
+        )
         return section
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
@@ -145,7 +191,11 @@ class ChecksModule(Module):
                 roots += [ctx.home / r / "steamapps/libraryfolders.vdf" for r in plan.items("games")]
                 roots.append(ctx.home / ".local/share/lutris")
             n = rewrite_paths(ctx, roots)
-            ctx.events.ok(ngettext("Old home path updated in {n} settings file", "Old home path updated in {n} settings files", n).format(n=n))
+            ctx.events.ok(
+                ngettext(
+                    "Old home path updated in {n} settings file", "Old home path updated in {n} settings files", n
+                ).format(n=n)
+            )
         if "entries" in items:
             self._entries(ctx)
         if "wallpapers" in items:
@@ -157,7 +207,7 @@ class ChecksModule(Module):
 
     def _entries(self, ctx: RunContext) -> None:
         moved, adapted = 0, 0
-        src_id = ((ctx.copy.manifest.get("source") or {}).get("distro_id", "") if ctx.copy else "")
+        src_id = (ctx.copy.manifest.get("source") or {}).get("distro_id", "") if ctx.copy else ""
         has_flatpak = bool(ctx.runner.which("flatpak"))
         installed = {a for a, _i in flatpak.installed_refs(ctx.runner)} if has_flatpak else set()
         for folder in (ctx.home / ".config/autostart", ctx.home / ".local/share/applications"):
@@ -170,12 +220,19 @@ class ChecksModule(Module):
                     continue
                 if not present:
                     base = os.path.basename(exe)
-                    substitute = next((c for c in (base, base.removeprefix(f"{src_id}-")) if c != exe and ctx.runner.which(c)), "")
+                    substitute = next(
+                        (c for c in (base, base.removeprefix(f"{src_id}-")) if c != exe and ctx.runner.which(c)), ""
+                    )
                     if substitute:
                         adapted += 1
                         if not ctx.dry_run:
                             text = read_text(f)
-                            text = re.sub(rf"^(Exec|TryExec)={re.escape(exe)}", lambda m: f"{m.group(1)}={substitute}", text, flags=re.M)
+                            text = re.sub(
+                                rf"^(Exec|TryExec)={re.escape(exe)}",
+                                lambda m, sub=substitute: f"{m.group(1)}={sub}",
+                                text,
+                                flags=re.M,
+                            )
                             f.write_text(text, encoding="utf-8")
                         continue
                 moved += 1
@@ -184,12 +241,21 @@ class ChecksModule(Module):
                     dest.mkdir(parents=True, exist_ok=True)
                     shutil.move(str(f), str(dest / f.name))
         if adapted:
-            ctx.events.ok(ngettext("{n} entry adapted to the commands of this system", "{n} entries adapted to the commands of this system",
-                                   adapted).format(n=adapted))
+            ctx.events.ok(
+                ngettext(
+                    "{n} entry adapted to the commands of this system",
+                    "{n} entries adapted to the commands of this system",
+                    adapted,
+                ).format(n=adapted)
+            )
         if moved:
-            ctx.events.warning(ngettext("{n} menu or autostart entry pointed to a missing program: it was moved to {path}",
-                                        "{n} menu or autostart entries pointed to missing programs: they were moved to {path}",
-                                        moved).format(n=moved, path=ctx.backup_dir / "disabled-entries"))
+            ctx.events.warning(
+                ngettext(
+                    "{n} menu or autostart entry pointed to a missing program: it was moved to {path}",
+                    "{n} menu or autostart entries pointed to missing programs: they were moved to {path}",
+                    moved,
+                ).format(n=moved, path=ctx.backup_dir / "disabled-entries")
+            )
         if not moved and not adapted:
             ctx.events.info(_("No entry to fix"))
 
@@ -211,12 +277,18 @@ class ChecksModule(Module):
                 continue
             dest_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dest)
-            for cfg in (ctx.home / ".config/plasma-org.kde.plasma.desktop-appletsrc", ctx.home / ".config/kscreenlockerrc"):
+            for cfg in (
+                ctx.home / ".config/plasma-org.kde.plasma.desktop-appletsrc",
+                ctx.home / ".config/kscreenlockerrc",
+            ):
                 if cfg.is_file():
                     cfg.write_text(read_text(cfg).replace(orig, str(dest)), encoding="utf-8")
             if ctx.runner.which("gsettings"):
-                for schema, key in (("org.gnome.desktop.background", "picture-uri"), ("org.gnome.desktop.background", "picture-uri-dark"),
-                                    ("org.gnome.desktop.screensaver", "picture-uri")):
+                for schema, key in (
+                    ("org.gnome.desktop.background", "picture-uri"),
+                    ("org.gnome.desktop.background", "picture-uri-dark"),
+                    ("org.gnome.desktop.screensaver", "picture-uri"),
+                ):
                     if orig in ctx.runner.query(["gsettings", "get", schema, key]).out:
                         ctx.runner.run(["gsettings", "set", schema, key, f"file://{dest}"])
         if n:
@@ -274,8 +346,12 @@ class ChecksModule(Module):
                 if font and not ctx.runner.query(["fc-list", font, "family"]).out.strip():
                     missing.append(_("font {name}").format(name=font))
         if missing:
-            ctx.events.warning(_("Not installed here: {list}. Install them with the package manager or from the "
-                                 "desktop settings; meanwhile the defaults are used.").format(list=", ".join(missing)))
+            ctx.events.warning(
+                _(
+                    "Not installed here: {list}. Install them with the package manager or from the "
+                    "desktop settings; meanwhile the defaults are used."
+                ).format(list=", ".join(missing))
+            )
         else:
             ctx.events.ok(_("Themes, icons and fonts are all here"))
 
@@ -299,8 +375,12 @@ class ChecksModule(Module):
             if interp and not os.access(interp, os.X_OK):
                 broken.append(f.name)
         if broken:
-            ctx.events.warning(_("In ~/.local/bin these commands point to an interpreter or a file that is not here: {names}. "
-                                 "Install them again (for example with pipx or uv).").format(names=", ".join(broken)))
+            ctx.events.warning(
+                _(
+                    "In ~/.local/bin these commands point to an interpreter or a file that is not here: {names}. "
+                    "Install them again (for example with pipx or uv)."
+                ).format(names=", ".join(broken))
+            )
 
 
 MODULES = [ChecksModule()]

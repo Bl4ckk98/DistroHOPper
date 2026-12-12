@@ -49,6 +49,7 @@ class Receiver:
         self.port = port
         self.session = Session()
         self._stop = threading.Event()
+        self._active = None
         self._tmp = tempfile.mkdtemp(prefix="migrazione-receive-")
         cert, key = p.make_certificate(self._tmp)
         self.context = p.server_context(cert, key)
@@ -134,8 +135,10 @@ class Receiver:
                 except OSError:
                     break
                 raw.settimeout(60)
+                self._active = raw
                 try:
                     conn = self.context.wrap_socket(raw, server_side=True)
+                    self._active = conn
                 except OSError:
                     raw.close()
                     continue
@@ -148,6 +151,7 @@ class Receiver:
                         break
                 finally:
                     conn.close()
+                    self._active = None
                 if self.attempts >= MAX_ATTEMPTS:
                     self.events.error(_("Too many wrong codes: reception stopped. Start it again for a new code."))
                     break
@@ -157,6 +161,12 @@ class Receiver:
 
     def stop(self) -> None:
         self._stop.set()
+        if self._active is not None:
+            try:
+                self._active.shutdown(socket.SHUT_RDWR)
+                self._active.close()
+            except OSError:
+                pass
         try:
             self.sock.close()
         except OSError:
@@ -210,7 +220,9 @@ class Receiver:
             root.mkdir(parents=True)
             os.chmod(root, 0o700)
             self.session.copy_path = root
-            ev.info(_("Receiving the copy of {host} ({distro})").format(host=self.session.host, distro=self.session.distro))
+            ev.info(
+                _("Receiving the copy of {host} ({distro})").format(host=self.session.host, distro=self.session.distro)
+            )
             return {"ok": True, "free": free_space(self.into)[0]}
         if op in ("tree", "dir"):
             name = str(msg.get("category" if op == "tree" else "name", ""))
@@ -257,7 +269,10 @@ class Receiver:
             manifest = msg.get("manifest") or {}
             manifest["received"] = {"from": self.session.peer, "at": time.time()}
             write_json(self._root() / "manifest.json", manifest)
-            write_atomic(self._root() / "README.txt", _("Copy received from {host} over the network.\n").format(host=self.session.host))
+            write_atomic(
+                self._root() / "README.txt",
+                _("Copy received from {host} over the network.\n").format(host=self.session.host),
+            )
             return {"ok": True}
         raise ValueError(f"unknown request {op!r}")
 

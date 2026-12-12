@@ -9,6 +9,7 @@ destination is connected (otherwise it is postponed without error).
 from __future__ import annotations
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -20,6 +21,11 @@ from migrazione.core.settings import Job
 _ONCALENDAR = {"daily": "daily", "weekly": "weekly", "monthly": "monthly"}
 
 
+def _unit_quote(value: str) -> str:
+    value = value.replace("%", "%%").replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + value.replace("\n", "\\n").replace("\r", "\\r") + '"'
+
+
 def unit_dir(paths: AppPaths) -> Path:
     base = os.environ.get("XDG_CONFIG_HOME") or str(paths.home / ".config")
     return Path(base) / "systemd/user"
@@ -28,16 +34,19 @@ def unit_dir(paths: AppPaths) -> Path:
 def program_command() -> tuple[str, str]:
     """(ExecStart prefix, extra Environment line) to run this program from systemd."""
     if getattr(sys, "frozen", False) or "__compiled__" in globals():
-        return os.path.realpath(sys.argv[0]), ""
+        return _unit_quote(os.path.realpath(sys.executable)), ""
     src = Path(__file__).resolve().parents[2]
-    return f"{sys.executable} -m migrazione", f"Environment=PYTHONPATH={src}"
+    return f"{_unit_quote(sys.executable)} -m migrazione", f"Environment={_unit_quote(f'PYTHONPATH={src}')}"
 
 
 def timer_name(job: Job) -> str:
+    if not re.fullmatch(r"[a-zA-Z0-9_-]+", job.id):
+        raise ValueError("invalid job id")
     return f"{APP_ID}-{job.id}.timer"
 
 
 def write_units(paths: AppPaths, job: Job) -> None:
+    timer_name(job)
     folder = unit_dir(paths)
     folder.mkdir(parents=True, exist_ok=True)
     command, env = program_command()
@@ -53,7 +62,7 @@ def write_units(paths: AppPaths, job: Job) -> None:
     )
     (folder / timer_name(job)).write_text(
         "[Unit]\n"
-        f"Description=Migrazione Linux: {job.name}\n\n"
+        f"Description=Migrazione Linux: {job.name.replace(chr(10), ' ').replace(chr(13), ' ').replace('%', '%%')}\n\n"
         "[Timer]\n"
         f"OnCalendar={_ONCALENDAR.get(job.schedule, 'weekly')}\n"
         "Persistent=true\n"
@@ -87,4 +96,5 @@ def next_run(runner: Runner, job: Job) -> str:
 
 
 def run_now(runner: Runner, job: Job) -> bool:
+    timer_name(job)
     return runner.run(["systemctl", "--user", "start", "--no-block", f"{APP_ID}@{job.id}.service"]).ok

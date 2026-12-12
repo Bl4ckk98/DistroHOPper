@@ -11,6 +11,8 @@ from __future__ import annotations
 import fcntl
 import os
 import shutil
+import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -64,12 +66,14 @@ class _Lock:
 
     def __enter__(self) -> _Lock:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.fh = open(self.path, "w")  # noqa: SIM115 - held for the whole run
+        self.fh = open(self.path, "w")
         try:
             fcntl.flock(self.fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError as exc:
             self.fh.close()
-            raise Busy(_("Another copy or restore is running (maybe the scheduled copy). Try again when it ends.")) from exc
+            raise Busy(
+                _("Another copy or restore is running (maybe the scheduled copy). Try again when it ends.")
+            ) from exc
         return self
 
     def __exit__(self, *exc: object) -> None:
@@ -88,8 +92,11 @@ def _guarded(ctx: RunContext, title: str, fn: Callable[[], None]) -> None:
         import traceback
 
         ctx.events.log(traceback.format_exc())
-        ctx.events.error(_("{what}: stopped by an unexpected problem ({error}). The other sections go on.").format(
-            what=title, error=f"{exc.__class__.__name__}: {exc}"))
+        ctx.events.error(
+            _("{what}: stopped by an unexpected problem ({error}). The other sections go on.").format(
+                what=title, error=f"{exc.__class__.__name__}: {exc}"
+            )
+        )
 
 
 def restic_for(ctx: RunContext, extra: list[Path] | None = None) -> str | None:
@@ -98,8 +105,13 @@ def restic_for(ctx: RunContext, extra: list[Path] | None = None) -> str | None:
 
 # ---------------------------------------------------------------- inventory
 
-def export_inventory(ctx: RunContext, sizes: bool = True, on_section: Callable[[Section], None] | None = None) -> Inventory:
-    inv = Inventory("export", info={"host": ctx.system.host, "distro": ctx.system.distro_name, "desktop": ctx.system.desktop})
+
+def export_inventory(
+    ctx: RunContext, sizes: bool = True, on_section: Callable[[Section], None] | None = None
+) -> Inventory:
+    inv = Inventory(
+        "export", info={"host": ctx.system.host, "distro": ctx.system.distro_name, "desktop": ctx.system.desktop}
+    )
     for module in export_modules():
         ctx.events.check_cancel()
         try:
@@ -116,19 +128,40 @@ def export_inventory(ctx: RunContext, sizes: bool = True, on_section: Callable[[
     return inv
 
 
-def restore_inventory(ctx: RunContext, copy: CopyReader, on_section: Callable[[Section], None] | None = None) -> Inventory:
+def restore_inventory(
+    ctx: RunContext, copy: CopyReader, on_section: Callable[[Section], None] | None = None
+) -> Inventory:
+    ctx.bind_reader(copy)
     src = copy.manifest.get("source") or {}
-    inv = Inventory("restore", info={
-        "host": src.get("host", "?"), "source": src.get("distro_name", "?"), "updated": str(copy.manifest.get("updated", "")),
-        "destination": ctx.system.distro_name, "backend": copy.backend,
-    })
+    inv = Inventory(
+        "restore",
+        info={
+            "host": src.get("host", "?"),
+            "source": src.get("distro_name", "?"),
+            "updated": str(copy.manifest.get("updated", "")),
+            "destination": ctx.system.distro_name,
+            "backend": copy.backend,
+        },
+    )
     if src.get("distro_id") != ctx.system.distro_id:
-        inv.notices.append(_("The copy comes from {old}: package names are translated for {new}.").format(
-            old=src.get("distro_name", "?"), new=ctx.system.distro_name))
+        inv.notices.append(
+            _("The copy comes from {old}: package names are translated for {new}.").format(
+                old=src.get("distro_name", "?"), new=ctx.system.distro_name
+            )
+        )
     old_ver, new_ver = src.get("desktop_version", ""), ctx.system.desktop_version
-    if "KDE" in src.get("desktop", "").upper() and ctx.system.is_kde and old_ver and new_ver and _older(new_ver, old_ver):
-        inv.notices.append(_("This Plasma ({new}) is older than the one of the copy ({old}): some settings may not be read.").format(
-            new=new_ver, old=old_ver))
+    if (
+        "KDE" in src.get("desktop", "").upper()
+        and ctx.system.is_kde
+        and old_ver
+        and new_ver
+        and _older(new_ver, old_ver)
+    ):
+        inv.notices.append(
+            _("This Plasma ({new}) is older than the one of the copy ({old}): some settings may not be read.").format(
+                new=new_ver, old=old_ver
+            )
+        )
     ctx.copy = copy
     for module in restore_modules():
         ctx.events.check_cancel()
@@ -149,10 +182,12 @@ def restore_inventory(ctx: RunContext, copy: CopyReader, on_section: Callable[[S
 def _older(a: str, b: str) -> bool:
     def key(v: str) -> list[int]:
         return [int(x) for x in v.split(".") if x.isdigit()]
+
     return key(a) < key(b)
 
 
 # ---------------------------------------------------------------- export
+
 
 @dataclass
 class ExportRequest:
@@ -174,11 +209,22 @@ def _writer(ctx: RunContext, req: ExportRequest, backend: str, copy_dir: str, ex
     if backend == "restic":
         binary = restic_for(ctx)
         if not binary:
-            raise RunError(_("restic is needed for this destination: install it from the settings or from your distribution."))
+            raise RunError(
+                _("restic is needed for this destination: install it from the settings or from your distribution.")
+            )
         if not req.password:
             raise RunError(_("A restic copy needs a password."))
-        return ResticWriter(req.target, copy_dir, ctx.runner, binary, req.password, ctx.paths.staging, ctx.system.host,
-                            req.retention, extra_excludes)
+        return ResticWriter(
+            req.target,
+            copy_dir,
+            ctx.runner,
+            binary,
+            req.password,
+            ctx.paths.staging,
+            ctx.system.host,
+            req.retention,
+            extra_excludes,
+        )
     if not ctx.runner.which("rsync"):
         raise RunError(_("rsync is needed for a mirror copy: install it, or choose an encrypted repository (restic)."))
     return MirrorWriter(req.target, copy_dir, ctx.runner, req.keep_versions, extra_excludes)
@@ -204,7 +250,9 @@ def _snapshot(ctx: RunContext, req: ExportRequest) -> btrfs.SnapshotPlan | None:
     if p.unprivileged:
         if btrfs.create_unprivileged(ctx.runner, p):
             return p
-    elif req.snapshot == "always" or (req.snapshot == "auto" and not ctx.unattended and req.plan.has_category("network")):
+    elif req.snapshot == "always" or (
+        req.snapshot == "auto" and not ctx.unattended and req.plan.has_category("network")
+    ):
         res = ctx.admin("btrfs.snapshot", _("Frozen picture of the home (btrfs snapshot)"), subvolume=str(p.subvolume))
         if res is not None and p.home_inside.is_dir():
             ctx.state["snapshot_privileged"] = True
@@ -219,27 +267,38 @@ def _drop_snapshot(ctx: RunContext, p: btrfs.SnapshotPlan) -> None:
     if not ok:
         ok = ctx.admin("btrfs.delete", _("Removing the snapshot of the home"), subvolume=str(p.subvolume)) is not None
     if not ok:
-        ctx.events.warning(_("The snapshot {path} was not removed: delete it with 'btrfs subvolume delete'").format(path=p.snapshot))
+        ctx.events.warning(
+            _("The snapshot {path} was not removed: delete it with 'btrfs subvolume delete'").format(path=p.snapshot)
+        )
 
 
 def run_export(ctx: RunContext, req: ExportRequest) -> Outcome:
     history = History(ctx.paths)
     record = history.start("backup", _("Copy of {host}").format(host=ctx.system.host), str(req.target), req.job_id)
     _log_to(ctx, Path(record.log))
-    snapshot: btrfs.SnapshotPlan | None = None
     status, message = "ok", ""
     details: dict[str, Any] = {}
     try:
         with _Lock(ctx.paths.lock):
-            snapshot, details = _do_export(ctx, req)
+            try:
+                _snapshot_plan, details = _do_export(ctx, req)
+            finally:
+                active = ctx.state.pop("active_snapshot", None)
+                if active is not None:
+                    # Cleanup must run even after cancellation, before releasing the lock.
+                    cancelled = ctx.runner.cancel
+                    ctx.runner.cancel = threading.Event()
+                    try:
+                        _drop_snapshot(ctx, active)
+                    finally:
+                        ctx.runner.cancel = cancelled
+                        ctx.source_root = ctx.home
     except Cancelled:
         status, message = "cancelled", _("Stopped: what was copied so far stays, the rest is missing.")
     except (RunError, ResticError, OSError) as exc:
         status, message = "error", str(exc)
         ctx.events.error(message)
     finally:
-        if snapshot is not None:
-            _drop_snapshot(ctx, snapshot)
         ctx.helper.close()
     if status == "ok":
         status = ctx.events.report.status
@@ -271,17 +330,23 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
             ok, reason = test_ssh(ctx.runner, target)
             if not ok:
                 if ctx.unattended:
-                    details["postponed"] = _("The server {host} is not reachable: copy postponed.").format(host=target.host)
+                    details["postponed"] = _("The server {host} is not reachable: copy postponed.").format(
+                        host=target.host
+                    )
                     return None, details
                 raise RunError(ssh_problem(reason, target))
         else:
             if not os.path.isdir(target.path):
                 if ctx.unattended:
-                    details["postponed"] = _("The destination disk ({path}) is not connected: copy postponed.").format(path=target.path)
+                    details["postponed"] = _("The destination disk ({path}) is not connected: copy postponed.").format(
+                        path=target.path
+                    )
                     return None, details
                 raise RunError(_("The destination folder does not exist: {path}").format(path=target.path))
             if fs_type(ctx.runner, target.path) in FAT_FS:
-                raise RunError(_("The disk is formatted FAT32 and cannot hold files over 4 GB. Use ext4, btrfs, NTFS or exFAT."))
+                raise RunError(
+                    _("The disk is formatted FAT32 and cannot hold files over 4 GB. Use ext4, btrfs, NTFS or exFAT.")
+                )
         if req.writer is None:
             restic_ok = restic_for(ctx) is not None
             backend = choose_backend(req.backend, target, ctx.runner, restic_ok)
@@ -290,21 +355,34 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
             ctx.state["skip_secrets"] = req.secrets == "skip"
             if req.secrets == "encrypt" and backend == "mirror":
                 if not req.password:
-                    raise RunError(_("Choose a password to encrypt keys and passwords, or save them without encryption."))
+                    raise RunError(
+                        _("Choose a password to encrypt keys and passwords, or save them without encryption.")
+                    )
                 ctx.state["password"] = req.password
             writer = _writer(ctx, req, backend, copy_dir, excludes)
             previous = writer.open()
-            if previous and (previous.get("source") or {}).get("distro_id") not in (None, ctx.system.distro_id) and not req.overwrite_other_system:
+            if (
+                previous
+                and (previous.get("source") or {}).get("distro_id") not in (None, ctx.system.distro_id)
+                and not req.overwrite_other_system
+            ):
                 if ctx.unattended:
-                    details["postponed"] = _("The destination holds the copy of another system: open the program to decide.")
+                    details["postponed"] = _(
+                        "The destination holds the copy of another system: open the program to decide."
+                    )
                     return None, details
                 copy_dir = f"{copy_dir}-{ctx.stamp}"
                 writer = _writer(ctx, req, backend, copy_dir, excludes)
                 previous = writer.open()
-                ev.info(_("The destination holds the copy of another system: this one goes to {name}").format(name=copy_dir))
+                ev.info(
+                    _("The destination holds the copy of another system: this one goes to {name}").format(name=copy_dir)
+                )
             details.update({"backend": backend, "copy": f"{target.display.rstrip('/')}/{copy_dir}"})
-            ev.ok(_("Destination: {where} ({kind})").format(
-                where=details["copy"], kind=_("encrypted repository") if backend == "restic" else _("mirror copy")))
+            ev.ok(
+                _("Destination: {where} ({kind})").format(
+                    where=details["copy"], kind=_("encrypted repository") if backend == "restic" else _("mirror copy")
+                )
+            )
 
     inventory = req.inventory
     if inventory is None:
@@ -325,18 +403,29 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
         if free is not None:
             details["free"] = free
             if total > free and backend == "mirror":
-                raise RunError(_("Not enough space: {need} needed, {free} free. Free some space, choose another disk "
-                                 "or leave something out (games or large folders, for example).").format(need=fmt.size(total), free=fmt.size(free)))
+                raise RunError(
+                    _(
+                        "Not enough space: {need} needed, {free} free. Free some space, choose another disk "
+                        "or leave something out (games or large folders, for example)."
+                    ).format(need=fmt.size(total), free=fmt.size(free))
+                )
             if total > free:
-                ev.warning(_("Up to {need} to write and {free} free: the repository stores only new data, so it may fit.").format(
-                    need=fmt.size(total), free=fmt.size(free)))
-        ev.ok(_("To write: {need}").format(need=fmt.size(total)) + (_(", free: {free}").format(free=fmt.size(free)) if free is not None else ""))
+                ev.warning(
+                    _(
+                        "Up to {need} to write and {free} free: the repository stores only new data, so it may fit."
+                    ).format(need=fmt.size(total), free=fmt.size(free))
+                )
+        ev.ok(
+            _("To write: {need}").format(need=fmt.size(total))
+            + (_(", free: {free}").format(free=fmt.size(free)) if free is not None else "")
+        )
 
     snapshot = None
     if any(m.id != "containers" for m in modules):
         with ev.step("snapshot", _("Freezing the home")):
             snapshot = _snapshot(ctx, req)
             if snapshot is not None:
+                ctx.state["active_snapshot"] = snapshot
                 ctx.source_root = snapshot.home_inside
                 ev.ok(_("The copy reads a frozen picture of the home: apps can stay open"))
             else:
@@ -345,8 +434,14 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
     manifest = previous or new_manifest(ctx.system.to_dict(), backend)
     from migrazione.modules.secure import machine_fingerprint
 
-    manifest.update({"program": __version__, "backend": backend, "updated": time.time(),
-                     "source": {**ctx.system.to_dict(), "machine": machine_fingerprint()}})
+    manifest.update(
+        {
+            "program": __version__,
+            "backend": backend,
+            "updated": time.time(),
+            "source": {**ctx.system.to_dict(), "machine": machine_fingerprint()},
+        }
+    )
     export_lists(ctx, writer)
     for m in modules:
         ev.check_cancel()
@@ -357,9 +452,36 @@ def _do_export(ctx: RunContext, req: ExportRequest) -> tuple[btrfs.SnapshotPlan 
         if backend == "mirror" and not target.remote:
             _write_readme(Path(target.path) / copy_dir, ctx)
         writer.commit(manifest)
+        if not target.remote and req.writer is None:
+            _save_program(ctx, target, copy_dir)
         ev.ok(_("Copy complete: {where}").format(where=details["copy"]))
         ev.manual(_("The copy holds personal data, including logins saved by programs: keep the disk in a safe place."))
     return snapshot, details
+
+
+def _save_program(ctx: RunContext, target: Target, copy_dir: str) -> None:
+    """Keep the portable executable beside local copies for an offline restore."""
+    if not getattr(sys, "frozen", False):
+        return
+    folder = Path(target.path) / f"{copy_dir}.program"
+    folder.mkdir(parents=True, exist_ok=True)
+    programs = [(Path(sys.executable), folder / APP_ID)]
+    binary = restic_for(ctx)
+    if binary:
+        programs.append((Path(binary), folder / "restic"))
+    for source, dest in programs:
+        if source.resolve() == dest.resolve():
+            continue
+        if (
+            dest.exists()
+            and source.stat().st_size == dest.stat().st_size
+            and source.stat().st_mtime_ns == dest.stat().st_mtime_ns
+        ):
+            continue
+        partial = dest.with_name(dest.name + ".partial")
+        shutil.copy2(source, partial)
+        partial.chmod(0o755)
+        os.replace(partial, dest)
 
 
 def _write_readme(folder: Path, ctx: RunContext) -> None:
@@ -374,7 +496,13 @@ def _write_readme(folder: Path, ctx: RunContext) -> None:
         "  secure/    keys, passwords and system data (encrypted if you chose a password)\n"
         "  versions/  files changed or deleted since the previous copies\n\n"
         "This copy holds personal data: keep the disk in a safe place.\n"
-    ).format(app=APP_NAME, version=__version__, host=ctx.system.host, distro=ctx.system.distro_name, date=fmt.date_time(time.time()))
+    ).format(
+        app=APP_NAME,
+        version=__version__,
+        host=ctx.system.host,
+        distro=ctx.system.distro_name,
+        date=fmt.date_time(time.time()),
+    )
     try:
         write_atomic(folder / "README.txt", text)
     except OSError:
@@ -383,22 +511,30 @@ def _write_readme(folder: Path, ctx: RunContext) -> None:
 
 def ssh_problem(reason: str, target: Target) -> str:
     return {
-        "auth": _("Could not log in to {host} without a password. Set up an SSH key (ssh-copy-id {host}) and try again.").format(
-            host=target.ssh_host),
-        "unreachable": _("The server {host} does not answer. Check the address and that it is switched on.").format(host=target.host),
+        "auth": _(
+            "Could not log in to {host} without a password. Set up an SSH key (ssh-copy-id {host}) and try again."
+        ).format(host=target.ssh_host),
+        "unreachable": _("The server {host} does not answer. Check the address and that it is switched on.").format(
+            host=target.host
+        ),
         "no-ssh": _("The ssh program is not installed."),
     }.get(reason, _("The folder {path} on {host} cannot be written.").format(path=target.path, host=target.host))
 
 
 # ---------------------------------------------------------------- restore
 
+
 class PasswordNeeded(RunError):
     pass
 
 
-def open_copy(ctx: RunContext, found: FoundCopy, password: str = "") -> CopyReader:
+def open_copy(ctx: RunContext, found: FoundCopy, password: str = "", version_id: str = "") -> CopyReader:
     """Open a copy and read its lists. Raises PasswordNeeded for a locked restic copy."""
-    restic = restic_for(ctx, [Path(found.target.path) / f"{found.copy_dir}.program" / "restic"]) if not found.target.remote else restic_for(ctx)
+    restic = (
+        restic_for(ctx, [Path(found.target.path) / f"{found.copy_dir}.program" / "restic"])
+        if not found.target.remote
+        else restic_for(ctx)
+    )
     try:
         reader = open_reader(found, ctx.runner, restic, ctx.paths.staging)
     except FileNotFoundError as exc:
@@ -407,8 +543,12 @@ def open_copy(ctx: RunContext, found: FoundCopy, password: str = "") -> CopyRead
         raise RunError(str(exc)) from exc
     if reader.needs_password:
         if not password or not reader.unlock(password):
-            raise PasswordNeeded(_("The password is wrong.") if password else _("This copy is protected by a password."))
+            raise PasswordNeeded(
+                _("The password is wrong.") if password else _("This copy is protected by a password.")
+            )
         ctx.state["password"] = password
+    if version_id:
+        reader.select_version(version_id)
     staging = ctx.paths.staging / f"open-{ctx.stamp}"
     staging.mkdir(parents=True, exist_ok=True)
     os.chmod(staging, 0o700)
@@ -438,10 +578,12 @@ def run_restore(ctx: RunContext, copy: CopyReader, plan: Plan, job_title: str = 
     preview = ctx.dry_run
     history = History(ctx.paths)
     src = copy.manifest.get("source") or {}
-    title = (_("Preview of the restore of {host}") if preview else _("Restore of {host}")).format(host=src.get("host", "?"))
+    title = (_("Preview of the restore of {host}") if preview else _("Restore of {host}")).format(
+        host=src.get("host", "?")
+    )
     record = history.start("preview" if preview else "restore", job_title or title, getattr(copy.target, "display", ""))
     _log_to(ctx, Path(record.log))
-    ctx.copy = copy
+    ctx.bind_reader(copy)
     ctx.state["plan"] = plan
     status, message = "ok", ""
     try:
@@ -451,7 +593,9 @@ def run_restore(ctx: RunContext, copy: CopyReader, plan: Plan, job_title: str = 
                     continue
                 ctx.events.check_cancel()
                 with ctx.events.step(module.id, module.title()):
-                    _guarded(ctx, module.title(), lambda module=module: module.restore_run(ctx, plan.items(module.id), copy))
+                    _guarded(
+                        ctx, module.title(), lambda module=module: module.restore_run(ctx, plan.items(module.id), copy)
+                    )
             if not preview:
                 _after_restore(ctx, plan)
     except Cancelled:
@@ -473,8 +617,12 @@ def _after_restore(ctx: RunContext, plan: Plan) -> None:
     timers = sorted(p.name for p in wants.glob(f"{APP_ID}*.timer")) if wants.is_dir() else []
     if timers:
         ctx.runner.run(["systemctl", "--user", "disable", *timers])
-        ctx.events.manual(_("The scheduled copy of the old system was not turned back on, so it does not overwrite the copy you "
-                            "just used. Turn it on from Schedule when you are happy with the new system."))
+        ctx.events.manual(
+            _(
+                "The scheduled copy of the old system was not turned back on, so it does not overwrite the copy you "
+                "just used. Turn it on from Schedule when you are happy with the new system."
+            )
+        )
     jobs = JobStore(ctx.paths)
     for job in jobs.all():
         if job.schedule != "off":
@@ -489,56 +637,135 @@ def _after_restore(ctx: RunContext, plan: Plan) -> None:
 
 # ---------------------------------------------------------------- undo and verify
 
+
 def undo_restore(ctx: RunContext, record: RunRecord) -> Outcome:
     """Put back the home files that a restore replaced (not packages or system settings)."""
     from migrazione.storage.merge import merge_tree
 
-    folder = Path(record.details.get("replaced") or "")
-    if not folder.is_dir():
+    saved = record.details.get("replaced")
+    if not saved:
+        raise RunError(_("The files replaced by this restore are no longer available."))
+    folder = Path(saved).resolve()
+    if (
+        not folder.is_relative_to(ctx.paths.replaced.resolve())
+        or folder == ctx.paths.replaced.resolve()
+        or not folder.is_dir()
+    ):
         raise RunError(_("The files replaced by this restore are no longer available."))
     history = History(ctx.paths)
     rec = history.start("restore", _("Undo of: {title}").format(title=record.title))
-    with ctx.events.step("undo", _("Putting back the replaced files")):
-        res = merge_tree(folder, ctx.home, None, backup_dir=ctx.backup_dir, move=True)
-        ctx.events.ok(_("{n} files put back").format(n=res.files))
-    shutil.rmtree(folder, ignore_errors=True)
-    history.finish(rec, ctx.events.report.status, ctx.events.report)
-    return Outcome(ctx.events.report.status, ctx.events.report, rec)
+    _log_to(ctx, Path(rec.log))
+    status, message = "ok", ""
+    try:
+        with _Lock(ctx.paths.lock), ctx.events.step("undo", _("Putting back the replaced files")):
+            res = merge_tree(
+                folder,
+                ctx.home,
+                None,
+                backup_dir=ctx.backup_dir,
+                move=True,
+                on_progress=lambda _files, _size: ctx.events.check_cancel(),
+            )
+            if res.ok and not res.partial:
+                shutil.rmtree(folder, ignore_errors=True)
+                ctx.events.ok(_("{n} files put back").format(n=res.files))
+            else:
+                ctx.events.error(
+                    _("Some files could not be put back. The remaining originals are kept in {path}.").format(
+                        path=folder
+                    )
+                )
+    except Cancelled:
+        status = "cancelled"
+    except (OSError, RunError) as exc:
+        ctx.events.error(str(exc))
+        message = str(exc)
+    if status == "ok":
+        status = ctx.events.report.status
+    history.finish(rec, status, ctx.events.report)
+    return Outcome(status, ctx.events.report, rec, message)
 
 
 def verify_copy(ctx: RunContext, copy: CopyReader, read_percent: int = 5) -> Outcome:
+    import stat
+
+    if not 0 <= read_percent <= 100:
+        raise RunError(_("The verification percentage must be between 0 and 100."))
+    ctx.bind_reader(copy)
     history = History(ctx.paths)
     rec = history.start("verify", _("Check of the copy"), getattr(copy.target, "display", ""))
-    with ctx.events.step("verify", _("Checking the copy")):
-        if copy.backend == "restic":
-            res = copy.restic.check(read_percent)  # type: ignore[attr-defined]
-            if res.ok:
-                ctx.events.ok(_("The repository is intact ({n}% of the data read back)").format(n=read_percent))
+    _log_to(ctx, Path(rec.log))
+    status, message = "ok", ""
+    try:
+        with _Lock(ctx.paths.lock), ctx.events.step("verify", _("Checking the copy")):
+            if copy.backend == "restic":
+                res = copy.restic.check(read_percent)
+                if res.ok:
+                    ctx.events.ok(_("The repository is intact ({n}% of the data read back)").format(n=read_percent))
+                else:
+                    ctx.events.error(
+                        _("The repository has errors: {detail}").format(detail=(res.err or res.out).strip())
+                    )
+            elif copy.target.remote:
+                root = copy.target.path.rstrip("/") + "/data"
+                res = copy.target.ssh(
+                    ctx.runner,
+                    [
+                        "find",
+                        root,
+                        "-type",
+                        "f",
+                        "-exec",
+                        "sh",
+                        "-c",
+                        'for path do cat -- "$path" > /dev/null || exit 1; done',
+                        "sh",
+                        "{}",
+                        "+",
+                    ],
+                    timeout=None,
+                )
+                if res.ok:
+                    ctx.events.ok(_("All files of the remote copy can be read"))
+                else:
+                    ctx.events.error(_("The remote copy could not be read: {error}").format(error=res.err.strip()))
             else:
-                ctx.events.error(_("The repository has errors: {detail}").format(detail=(res.err or res.out).strip().splitlines()[-1:]))
-        else:
-            root = Path(copy.target.path)
-            problems = 0
-            files = 0
-            for dirpath, _dirs, names in os.walk(root / "data"):
-                for name in names:
-                    ctx.events.check_cancel()
-                    files += 1
-                    try:
-                        with open(os.path.join(dirpath, name), "rb") as fh:
-                            while fh.read(1 << 20):
-                                pass
-                    except OSError:
-                        problems += 1
-            if problems:
-                ctx.events.error(_("{n} files of the copy cannot be read: the disk may be damaged").format(n=problems))
-            else:
-                ctx.events.ok(_("All {n} files of the copy can be read").format(n=files))
-    history.finish(rec, ctx.events.report.status, ctx.events.report)
-    return Outcome(ctx.events.report.status, ctx.events.report, rec)
+                root = Path(copy.target.path)
+                if not (root / "manifest.json").is_file():
+                    raise RunError(_("The copy is no longer available."))
+                problems = files = 0
+                for dirpath, _dirs, names in os.walk(root / "data"):
+                    for name in names:
+                        ctx.events.check_cancel()
+                        path = Path(dirpath) / name
+                        try:
+                            if not stat.S_ISREG(path.lstat().st_mode):
+                                continue
+                            files += 1
+                            with path.open("rb") as fh:
+                                while fh.read(1 << 20):
+                                    ctx.events.check_cancel()
+                        except OSError:
+                            problems += 1
+                if problems:
+                    ctx.events.error(
+                        _("{n} files of the copy cannot be read: the disk may be damaged").format(n=problems)
+                    )
+                else:
+                    ctx.events.ok(_("All {n} files of the copy can be read").format(n=files))
+    except Cancelled:
+        status = "cancelled"
+    except (OSError, RunError) as exc:
+        ctx.events.error(str(exc))
+        message = str(exc)
+    if status == "ok":
+        status = ctx.events.report.status
+    history.finish(rec, status, ctx.events.report)
+    return Outcome(status, ctx.events.report, rec, message)
 
 
 # ---------------------------------------------------------------- jobs
+
 
 def request_from_job(job: Job, password: str, plan: Plan | None = None) -> ExportRequest:
     secrets = "encrypt"
@@ -546,8 +773,16 @@ def request_from_job(job: Job, password: str, plan: Plan | None = None) -> Expor
         secrets = "skip"
     elif not job.encrypt_secrets:
         secrets = "plain"
-    return ExportRequest(target=Target.parse(job.target), plan=plan or job.plan, backend=job.backend, password=password,
-                         secrets=secrets, snapshot=job.snapshot, retention=job.retention, job_id=job.id)
+    return ExportRequest(
+        target=Target.parse(job.target),
+        plan=plan or job.plan,
+        backend=job.backend,
+        password=password,
+        secrets=secrets,
+        snapshot=job.snapshot,
+        retention=job.retention,
+        job_id=job.id,
+    )
 
 
 def _log_to(ctx: RunContext, path: Path) -> None:
@@ -571,8 +806,29 @@ def _log_to(ctx: RunContext, path: Path) -> None:
 
     ctx.events.connect(sink)
 
+    def close_log() -> None:
+        if sink in ctx.events.sinks:
+            ctx.events.sinks.remove(sink)
+        fh.close()
+
+    ctx.cleanup.append(close_log)
+
 
 __all__ = [
-    "Busy", "ExportRequest", "Outcome", "PasswordNeeded", "RunError", "by_id", "check_copy_password", "export_inventory",
-    "open_copy", "request_from_job", "restic_for", "restore_inventory", "run_export", "run_restore", "undo_restore", "verify_copy",
+    "Busy",
+    "ExportRequest",
+    "Outcome",
+    "PasswordNeeded",
+    "RunError",
+    "by_id",
+    "check_copy_password",
+    "export_inventory",
+    "open_copy",
+    "request_from_job",
+    "restic_for",
+    "restore_inventory",
+    "run_export",
+    "run_restore",
+    "undo_restore",
+    "verify_copy",
 ]

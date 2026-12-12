@@ -75,8 +75,15 @@ class HelperClient:
         self.events.emit(AuthRequested(reason))
         args = self._launcher()
         try:
-            self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                         text=True, bufsize=1, env=self.env)
+            self.proc = subprocess.Popen(
+                args,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                bufsize=1,
+                env=self.env,
+            )
         except FileNotFoundError as exc:
             self.refused = True
             raise AuthError(str(exc)) from exc

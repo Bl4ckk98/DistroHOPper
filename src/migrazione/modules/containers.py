@@ -47,7 +47,9 @@ class ContainersModule(Module):
         return _("Containers and volumes")
 
     def description(self) -> str:
-        return _("Distrobox containers, complete with the programs installed inside, and podman volumes with their data.")
+        return _(
+            "Distrobox containers, complete with the programs installed inside, and podman volumes with their data."
+        )
 
     def export_inventory(self, ctx: RunContext, sizes_wanted: bool) -> Section | None:
         m = manager(ctx)
@@ -55,14 +57,26 @@ class ContainersModule(Module):
             return None
         section = self.section()
         for c in list_containers(ctx):
-            section.add(Item(f"img:{c['name']}", _("Container {name}, with the programs installed in it ({image})").format(
-                name=c["name"], image=c["image"]), None, Default.OFF,
-                _("Without this item the container is created again, empty, from its original image.")))
+            section.add(
+                Item(
+                    f"img:{c['name']}",
+                    _("Container {name}, with the programs installed in it ({image})").format(
+                        name=c["name"], image=c["image"]
+                    ),
+                    None,
+                    Default.OFF,
+                    _("Without this item the container is created again, empty, from its original image."),
+                )
+            )
         if m == "podman":
             for v in ctx.runner.query(["podman", "volume", "ls", "--format", "{{.Name}}"]).lines():
                 anonymous = bool(re.fullmatch(r"[0-9a-f]{64}", v))
                 label = _("Anonymous volume {id}").format(id=v[:12]) if anonymous else _("Volume {name}").format(name=v)
-                note = _("A volume created automatically by a container.") if anonymous else _("Data of a container (for example a database).")
+                note = (
+                    _("A volume created automatically by a container.")
+                    if anonymous
+                    else _("Data of a container (for example a database).")
+                )
                 section.add(Item(f"vol:{v}", label, None, Default.OFF if anonymous else Default.ON, note))
         return section if section.items else None
 
@@ -94,7 +108,9 @@ class ContainersModule(Module):
             if ok:
                 streams[rel] = {"saved": time.time()}
                 saved.append({"id": item, "label": name})
-                ctx.events.ok(_("Container {name}").format(name=name) if kind == "img" else _("Volume {name}").format(name=name))
+                ctx.events.ok(
+                    _("Container {name}").format(name=name) if kind == "img" else _("Volume {name}").format(name=name)
+                )
             else:
                 ctx.events.warning(_("{name}: not saved").format(name=name))
         record(manifest, self.id, [], saved)
@@ -115,8 +131,16 @@ class ContainersModule(Module):
         for b in boxes:
             has_image = f"containers/{b['name']}.tar" in streams
             label = _("{name} ({image}), with the programs installed") if has_image else _("{name} ({image})")
-            section.add(Item(f"dbx:{b['name']}", label.format(name=b["name"], image=b["image"]), None,
-                             note="" if has_image else _("It is created again from the original image: reinstall the programs inside.")))
+            section.add(
+                Item(
+                    f"dbx:{b['name']}",
+                    label.format(name=b["name"], image=b["image"]),
+                    None,
+                    note=""
+                    if has_image
+                    else _("It is created again from the original image: reinstall the programs inside."),
+                )
+            )
         for v in volumes:
             section.add(Item(f"vol:{v}", _("Volume {name}").format(name=v), None))
         return section
@@ -125,7 +149,11 @@ class ContainersModule(Module):
         m = manager(ctx)
         if not m:
             if ctx.dry_run:
-                ctx.events.ok(_("Containers would be created again: {list}").format(list=", ".join(i.split(":", 1)[1] for i in items)))
+                ctx.events.ok(
+                    _("Containers would be created again: {list}").format(
+                        list=", ".join(i.split(":", 1)[1] for i in items)
+                    )
+                )
             else:
                 ctx.events.warning(_("podman is not installed: containers were not created again"))
             return
@@ -142,7 +170,9 @@ class ContainersModule(Module):
                 if not box:
                     continue
                 if not ctx.runner.which("distrobox"):
-                    ctx.events.warning(_("distrobox is not installed: container {name} was not created").format(name=name))
+                    ctx.events.warning(
+                        _("distrobox is not installed: container {name} was not created").format(name=name)
+                    )
                     continue
                 if ctx.runner.query([m, "container", "inspect", name]).ok:
                     ctx.events.info(_("Container {name} already exists").format(name=name))
@@ -165,12 +195,16 @@ class ContainersModule(Module):
                     continue
                 if not ctx.runner.query(["podman", "volume", "exists", name]).ok:
                     ctx.runner.run(["podman", "volume", "create", name])
-                if copy.get_stream(f"containers/volumes/{name}.tar", ["podman", "volume", "import", name, "-"], ctx.runner):
+                if copy.get_stream(
+                    f"containers/volumes/{name}.tar", ["podman", "volume", "import", name, "-"], ctx.runner
+                ):
                     ctx.events.ok(_("Volume {name}").format(name=name))
                 else:
                     ctx.events.warning(_("Volume {name} was not imported").format(name=name))
         if clean:
-            ctx.events.manual(_("Containers created from their original image are empty: reinstall the programs you used inside."))
+            ctx.events.manual(
+                _("Containers created from their original image are empty: reinstall the programs you used inside.")
+            )
 
 
 MODULES = [ContainersModule()]

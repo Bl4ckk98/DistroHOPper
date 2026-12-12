@@ -12,7 +12,7 @@ import os
 import sys
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 from migrazione import APP_NAME, __version__
 from migrazione.core import fmt, i18n
@@ -30,7 +30,7 @@ def _isatty() -> bool:
 class Printer:
     """Turns events into terminal lines (or JSON lines with --json)."""
 
-    MARKS = {Level.OK: "✓", Level.WARNING: "!", Level.MANUAL: "→", Level.ERROR: "✗", Level.INFO: "·"}
+    MARKS: ClassVar = {Level.OK: "✓", Level.WARNING: "!", Level.MANUAL: "→", Level.ERROR: "✗", Level.INFO: "·"}
 
     def __init__(self, as_json: bool, verbose: bool):
         self.as_json = as_json
@@ -41,8 +41,19 @@ class Printer:
         if self.as_json:
             kind = type(ev).__name__
             data = ev.__dict__.copy() if not isinstance(ev, Payload) else {"kind": ev.kind}
-            print(json.dumps({"event": kind, **{k: str(v) if not isinstance(v, int | float | str | bool | type(None)) else v
-                                               for k, v in data.items()}}, ensure_ascii=False), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "event": kind,
+                        **{
+                            k: str(v) if not isinstance(v, int | float | str | bool | type(None)) else v
+                            for k, v in data.items()
+                        },
+                    },
+                    ensure_ascii=False,
+                ),
+                flush=True,
+            )
             return
         if isinstance(ev, Progress):
             if _isatty() and ev.fraction is not None:
@@ -96,8 +107,11 @@ def _apply_selection(plan: Plan, inv: Inventory, select: list[str], exclude: lis
         chosen_cats = {s.split("/", 1)[0] for s in select}
         for section in inv.sections:
             for item in section.selectable:
-                wanted = section.id in chosen_cats and (section.id in select or f"{section.id}/{item.id}" in select
-                                                        or not any(s.startswith(section.id + "/") for s in select))
+                wanted = section.id in chosen_cats and (
+                    section.id in select
+                    or f"{section.id}/{item.id}" in select
+                    or not any(s.startswith(section.id + "/") for s in select)
+                )
                 plan.select(section.id, item.id, wanted)
     for e in exclude:
         cat, _sep, item = e.partition("/")
@@ -125,6 +139,7 @@ def _print_inventory(inv: Inventory, plan: Plan) -> None:
 
 # ---------------------------------------------------------------- commands
 
+
 def cmd_backup(args: argparse.Namespace) -> int:
     from migrazione.core.keyring import PasswordStore
     from migrazione.engine import runs
@@ -150,15 +165,22 @@ def cmd_backup(args: argparse.Namespace) -> int:
         if job:
             password = PasswordStore(paths, ctx.runner).get(job.id) or ""
         if not password and not args.unattended:
-            password = _password(args, _("Password of the copy (keys and passwords are encrypted with it)"), confirm=True)
+            password = _password(
+                args, _("Password of the copy (keys and passwords are encrypted with it)"), confirm=True
+            )
         if job:
             req = runs.request_from_job(job, password, plan)
             if not args.unattended:
                 req.secrets = "encrypt" if password else ("skip" if args.no_secrets else "plain")
         else:
-            req = runs.ExportRequest(target=Target.parse(args.to), plan=plan, backend=args.backend, password=password,
-                                     secrets="skip" if args.no_secrets else ("encrypt" if password else "plain"),
-                                     snapshot=args.snapshot)
+            req = runs.ExportRequest(
+                target=Target.parse(args.to),
+                plan=plan,
+                backend=args.backend,
+                password=password,
+                secrets="skip" if args.no_secrets else ("encrypt" if password else "plain"),
+                snapshot=args.snapshot,
+            )
         if args.dry_run_plan:
             _print_inventory(inv, plan)
             return 0
@@ -200,14 +222,19 @@ def cmd_restore(args: argparse.Namespace) -> int:
     try:
         found = _found_copy(args, ctx)
         if found.backend == "legacy":
-            print(_("This copy was made by version 2 of the program (the single script): restore it with "
-                    "legacy/migrazione-linux-v2.sh."), file=sys.stderr)
+            print(
+                _(
+                    "This copy was made by version 2 of the program (the single script): restore it with "
+                    "legacy/migrazione-linux-v2.sh."
+                ),
+                file=sys.stderr,
+            )
             return 2
         password = ""
         if found.encrypted:
             password = _password(args, _("Password of the copy"))
         try:
-            copy = runs.open_copy(ctx, found, password)
+            copy = runs.open_copy(ctx, found, password, version_id=args.snapshot_id or "")
         except runs.PasswordNeeded as exc:
             print(str(exc), file=sys.stderr)
             return 3
@@ -216,7 +243,13 @@ def cmd_restore(args: argparse.Namespace) -> int:
         _apply_selection(plan, inv, args.select or [], args.exclude or [])
         if not args.yes and not preview:
             _print_inventory(inv, plan)
-            if input("\n" + _("Restore the selected items? [y/N] ")).strip().lower() not in ("y", "s", "yes", "si", "sì"):
+            if input("\n" + _("Restore the selected items? [y/N] ")).strip().lower() not in (
+                "y",
+                "s",
+                "yes",
+                "si",
+                "sì",
+            ):
                 return 1
         out = runs.run_restore(ctx, copy, plan)
         _summary(out)
@@ -246,9 +279,9 @@ def cmd_inventory(args: argparse.Namespace) -> int:
 
 
 def cmd_copies(args: argparse.Namespace) -> int:
+    from migrazione.core.runner import Runner
     from migrazione.storage import default_places, discover, scan_folder
     from migrazione.system.info import detect
-    from migrazione.core.runner import Runner
 
     paths = AppPaths.from_env()
     if args.places:
@@ -257,7 +290,13 @@ def cmd_copies(args: argparse.Namespace) -> int:
         info = detect(Runner())
         copies = discover(default_places(info.user, Path(info.home), paths.received))
     if args.json:
-        print(json.dumps([{**c.__dict__, "target": str(c.target), "location": c.location} for c in copies], indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                [{**c.__dict__, "target": str(c.target), "location": c.location} for c in copies],
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
         return 0
     if not copies:
         print(_("No copy found."))
@@ -312,7 +351,9 @@ def cmd_history(args: argparse.Namespace) -> int:
         print(json.dumps([r.__dict__ for r in records], indent=2, ensure_ascii=False))
         return 0
     for r in records:
-        print(f"{r.id:<22} {r.kind:<8} {r.status:<9} {fmt.date_time(r.started):<17} {fmt.duration(r.seconds):<12} {r.title}")
+        print(
+            f"{r.id:<22} {r.kind:<8} {r.status:<9} {fmt.date_time(r.started):<17} {fmt.duration(r.seconds):<12} {r.title}"
+        )
     return 0
 
 
@@ -376,8 +417,13 @@ def cmd_send(args: argparse.Namespace) -> int:
 def _summary(out: Any) -> None:
     rep = out.report
     print()
-    titles = {"ok": _("Done."), "warning": _("Done, with something to check."), "error": _("Not completed."),
-              "cancelled": _("Stopped."), "postponed": _("Postponed.")}
+    titles = {
+        "ok": _("Done."),
+        "warning": _("Done, with something to check."),
+        "error": _("Not completed."),
+        "cancelled": _("Stopped."),
+        "postponed": _("Postponed."),
+    }
     print(titles.get(out.status, out.status))
     if out.message:
         print(out.message)
@@ -402,15 +448,21 @@ def _notify(out: Any) -> None:
     if not shutil.which("notify-send"):
         return
     title = {"ok": _("Copy updated"), "warning": _("Copy updated with warnings"), "postponed": _("Copy postponed")}.get(
-        out.status, _("Copy not completed"))
-    subprocess.run(["notify-send", "-a", APP_NAME, "-i", "drive-harddisk", title, out.message or (out.details.get("copy") or "")],
-                   capture_output=True)
+        out.status, _("Copy not completed")
+    )
+    subprocess.run(
+        ["notify-send", "-a", APP_NAME, "-i", "drive-harddisk", title, out.message or (out.details.get("copy") or "")],
+        capture_output=True,
+    )
 
 
 # ---------------------------------------------------------------- parser
 
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="migrazione-linux", description=_("Back up this Linux system and bring it back on any distribution."))
+    p = argparse.ArgumentParser(
+        prog="migrazione-linux", description=_("Back up this Linux system and bring it back on any distribution.")
+    )
     p.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help=_("print events as JSON lines"))
@@ -429,14 +481,20 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--exclude", nargs="*", metavar="SECTION[/ITEM]")
     b.add_argument("--no-secrets", action="store_true", help=_("leave keys, passwords and system data out"))
     b.add_argument("--snapshot", choices=("auto", "always", "never"), default="auto")
-    b.add_argument("--unattended", action="store_true", help=_("scheduled copy: no questions, postpone if the disk is missing"))
+    b.add_argument(
+        "--unattended", action="store_true", help=_("scheduled copy: no questions, postpone if the disk is missing")
+    )
     b.add_argument("--plan", dest="dry_run_plan", action="store_true", help=_("show what would be copied and stop"))
     b.set_defaults(func=cmd_backup)
 
-    for name, helptext in (("restore", _("restore a copy on this system")), ("preview", _("show what a restore would do"))):
+    for name, helptext in (
+        ("restore", _("restore a copy on this system")),
+        ("preview", _("show what a restore would do")),
+    ):
         r = sub.add_parser(name, parents=[common], help=helptext)
         r.add_argument("--from", dest="source", help=_("folder or ssh://user@host/path with the copy"))
         r.add_argument("--copy", help=_("which copy, by computer name or folder name"))
+        r.add_argument("--snapshot-id", help=_("restore this restic metadata snapshot instead of the latest"))
         r.add_argument("--select", nargs="*", metavar="SECTION[/ITEM]")
         r.add_argument("--exclude", nargs="*", metavar="SECTION[/ITEM]")
         r.add_argument("--preview", action="store_true")
@@ -484,7 +542,9 @@ def build_parser() -> argparse.ArgumentParser:
     rc.set_defaults(func=cmd_receive)
 
     sd = sub.add_parser("send", parents=[common], help=_("send this system to another computer on the network"))
-    sd.add_argument("--to", dest="peer", help=_("address of the receiving computer (host:port); found automatically if omitted"))
+    sd.add_argument(
+        "--to", dest="peer", help=_("address of the receiving computer (host:port); found automatically if omitted")
+    )
     sd.add_argument("--code", help=_("the code shown by the receiving computer"))
     sd.add_argument("--select", nargs="*", metavar="SECTION[/ITEM]")
     sd.add_argument("--exclude", nargs="*", metavar="SECTION[/ITEM]")
@@ -495,6 +555,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--askpass"]:
+        from migrazione.gui.app import askpass
+
+        return askpass(" ".join(argv[1:]))
     if argv[:1] == ["--privileged-helper"]:
         from migrazione.privileged.helper import main as helper_main
 
@@ -502,8 +566,12 @@ def main(argv: list[str] | None = None) -> int:
     paths = AppPaths.from_env()
     i18n.setup(Settings.load(paths).language or None)
     if os.geteuid() == 0:
-        print(_("Run {app} as your normal user, not as root: it asks for the administrator password when needed.").format(app=APP_NAME),
-              file=sys.stderr)
+        print(
+            _("Run {app} as your normal user, not as root: it asks for the administrator password when needed.").format(
+                app=APP_NAME
+            ),
+            file=sys.stderr,
+        )
         return 1
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -518,9 +586,15 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
     try:
+        from migrazione.engine.runs import RunError
+        from migrazione.storage.restic import ResticError
+
         return int(args.func(args) or 0)
     except KeyboardInterrupt:
         return 130
+    except (OSError, ValueError, RunError, ResticError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -25,8 +25,20 @@ def _gpg(args: list[str], password: str, gpg: str = "gpg") -> subprocess.Complet
         os.write(write_fd, password.encode("utf-8") + b"\n")
         os.close(write_fd)
         write_fd = -1
-        cmd = [gpg, "--homedir", home, "--batch", "--yes", "--quiet", "--no-symkey-cache",
-               "--pinentry-mode", "loopback", "--passphrase-fd", str(read_fd), *args]
+        cmd = [
+            gpg,
+            "--homedir",
+            home,
+            "--batch",
+            "--yes",
+            "--quiet",
+            "--no-symkey-cache",
+            "--pinentry-mode",
+            "loopback",
+            "--passphrase-fd",
+            str(read_fd),
+            *args,
+        ]
         return subprocess.run(cmd, capture_output=True, pass_fds=(read_fd,), timeout=None)
     finally:
         os.close(read_fd)
@@ -38,7 +50,9 @@ def _gpg(args: list[str], password: str, gpg: str = "gpg") -> subprocess.Complet
 
 def encrypt_file(src: Path, dest: Path, password: str) -> None:
     tmp = dest.with_name(dest.name + ".partial")
-    res = _gpg(["--symmetric", "--cipher-algo", "AES256", "--compress-algo", "none", "-o", str(tmp), str(src)], password)
+    res = _gpg(
+        ["--symmetric", "--cipher-algo", "AES256", "--compress-algo", "none", "-o", str(tmp), str(src)], password
+    )
     if res.returncode != 0:
         tmp.unlink(missing_ok=True)
         raise CryptoError(res.stderr.decode("utf-8", "replace").strip() or "gpg failed")

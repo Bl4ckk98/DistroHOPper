@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 from conftest import write_stubs
-
 from migrazione.core.model import Default, Plan
 from migrazione.modules.apps import ProgramsModule
 from migrazione.modules.shell import ShellModule, added_lines, drop_missing_sources
@@ -42,21 +41,33 @@ class FakeCopy:
 
 
 def test_fedora_packages_are_offered_on_arch(tmp_path, make_context):
-    write_stubs(tmp_path / "stubs", {
-        "pacman": "#!/bin/sh\ncase \"$1\" in\n -Slq) printf 'go\\nhtop\\nvim\\nnetworkmanager-openvpn\\n' ;;\n"
-                  " -Qq) printf 'vim\\n' ;;\n *) exit 1 ;;\nesac\n",
-    })
+    write_stubs(
+        tmp_path / "stubs",
+        {
+            "pacman": "#!/bin/sh\ncase \"$1\" in\n -Slq) printf 'go\\nhtop\\nvim\\nnetworkmanager-openvpn\\n' ;;\n"
+            " -Qq) printf 'vim\\n' ;;\n *) exit 1 ;;\nesac\n",
+        },
+    )
     lists = tmp_path / "lists"
     lists.mkdir()
-    (lists / "packages.json").write_text(json.dumps({"manager": "dnf", "family": "fedora",
-                                                     "user_installed": ["golang", "htop", "vim-enhanced", "fedora-only-thing"]}))
+    (lists / "packages.json").write_text(
+        json.dumps(
+            {
+                "manager": "dnf",
+                "family": "fedora",
+                "user_installed": ["golang", "htop", "vim-enhanced", "fedora-only-thing"],
+            }
+        )
+    )
     (lists / "tools.json").write_text("[]")
     home = tmp_path / "home"
     home.mkdir()
     ctx = make_context(home, distro_id="arch")
     ctx.system.package_manager, ctx.system.family = "pacman", "arch"
-    copy = FakeCopy(lists, {"source": {"family": "fedora", "distro_id": "fedora"},
-                            "categories": {"network": {"vpn_types": ["openvpn"]}}})
+    copy = FakeCopy(
+        lists,
+        {"source": {"family": "fedora", "distro_id": "fedora"}, "categories": {"network": {"vpn_types": ["openvpn"]}}},
+    )
     ctx.copy = copy
     section = ProgramsModule().restore_inventory(ctx, copy)
     ids = {i.id: i for i in section.items}
@@ -82,8 +93,14 @@ def test_bashrc_is_merged_on_another_distribution(tmp_path, make_context):
     (lists / "skel/.bashrc").write_text("# Fedora default\n")
     old = "# Fedora default\nalias gs='git status'\nexport EDITOR=vim\n"
     ctx = make_context(home, distro_id="arch")
-    copy = FakeCopy(lists, {"source": {"distro_id": "fedora", "distro_name": "Fedora 43", "login_shell": "/bin/bash"},
-                            "categories": {"config": {"roots": [".config", ".bashrc"]}}}, {".bashrc": old})
+    copy = FakeCopy(
+        lists,
+        {
+            "source": {"distro_id": "fedora", "distro_name": "Fedora 43", "login_shell": "/bin/bash"},
+            "categories": {"config": {"roots": [".config", ".bashrc"]}},
+        },
+        {".bashrc": old},
+    )
     ctx.copy = copy
     module = ShellModule()
     section = module.restore_inventory(ctx, copy)

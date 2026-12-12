@@ -73,7 +73,9 @@ class Connection:
             reply = self.ch.recv_json()
         except p.ProtocolError as exc:
             raise p.AuthFailed(str(exc)) from exc
-        if not secrets.compare_digest(str(reply.get("proof", "")), p.proof(key, "server", nonce_c, str(hello.get("nonce")))):
+        if not secrets.compare_digest(
+            str(reply.get("proof", "")), p.proof(key, "server", nonce_c, str(hello.get("nonce")))
+        ):
             raise p.AuthFailed("the other computer did not prove the code")
         self.conn.settimeout(600)
 
@@ -95,7 +97,9 @@ class NetworkWriter(CopyWriter):
 
     backend = "network"
 
-    def __init__(self, connection: Connection, copy_dir: str, source: dict[str, Any], extra_excludes: list[str] | None = None):
+    def __init__(
+        self, connection: Connection, copy_dir: str, source: dict[str, Any], extra_excludes: list[str] | None = None
+    ):
         self.connection = connection
         self.copy_dir = copy_dir
         self.source = source
@@ -120,8 +124,17 @@ class NetworkWriter(CopyWriter):
         matcher = Matcher([*self.extra_excludes, *excludes])
         return sum(_scan_size(source_root, r, matcher) for r in roots)
 
-    def _tar(self, kind: str, name: str, base: Path, roots: list[str], matcher: Matcher | None, size: int,
-             on_progress: Any, title: str = "") -> TreeResult:
+    def _tar(
+        self,
+        kind: str,
+        name: str,
+        base: Path,
+        roots: list[str],
+        matcher: Matcher | None,
+        size: int,
+        on_progress: Any,
+        title: str = "",
+    ) -> TreeResult:
         result = TreeResult()
         ch = self.connection.ch
         ch.send_json({"op": kind, "category" if kind == "tree" else "name": name, "size": size, "title": title})
@@ -154,9 +167,13 @@ class NetworkWriter(CopyWriter):
         result.ok = bool(reply.get("ok"))
         return result
 
-    def put_tree(self, category: str, source_root: Path, roots: list[str], excludes: list[str], on_progress: Any = None) -> TreeResult:
+    def put_tree(
+        self, category: str, source_root: Path, roots: list[str], excludes: list[str], on_progress: Any = None
+    ) -> TreeResult:
         size = self.estimate(category, source_root, roots, excludes) or 0
-        return self._tar("tree", category, source_root, roots, Matcher([*self.extra_excludes, *excludes]), size, on_progress)
+        return self._tar(
+            "tree", category, source_root, roots, Matcher([*self.extra_excludes, *excludes]), size, on_progress
+        )
 
     def put_dir(self, name: str, local_dir: Path) -> None:
         entries = sorted(os.listdir(local_dir))

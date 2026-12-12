@@ -1,0 +1,7 @@
+include README.md CHANGELOG.md
+recursive-include docs *.md
+recursive-include packaging *.spec *.desktop
+recursive-include tools *.py *.sh
+recursive-include src/migrazione/knowledge *.toml
+recursive-include src/migrazione/gui/fonts *.ttf *.txt
+recursive-include src/migrazione/locale *.po

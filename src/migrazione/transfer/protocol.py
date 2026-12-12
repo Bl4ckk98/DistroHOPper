@@ -63,8 +63,9 @@ def fingerprint(der: bytes) -> str:
 
 
 def derive_key(code: str, server_fp: str) -> bytes:
-    return hashlib.scrypt(normalize_code(code).encode(), salt=f"{MAGIC}/{VERSION}/{server_fp}".encode(),
-                          n=1 << 14, r=8, p=1, dklen=32)
+    return hashlib.scrypt(
+        normalize_code(code).encode(), salt=f"{MAGIC}/{VERSION}/{server_fp}".encode(), n=1 << 14, r=8, p=1, dklen=32
+    )
 
 
 def proof(key: bytes, role: str, a: str, b: str) -> str:
@@ -77,9 +78,26 @@ def make_certificate(folder: str) -> tuple[str, str]:
 
     key, cert = os.path.join(folder, "key.pem"), os.path.join(folder, "cert.pem")
     res = subprocess.run(
-        ["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
-         "-keyout", key, "-out", cert, "-days", "2", "-subj", f"/CN={MAGIC}"],
-        capture_output=True, text=True,
+        [
+            "openssl",
+            "req",
+            "-x509",
+            "-newkey",
+            "ec",
+            "-pkeyopt",
+            "ec_paramgen_curve:prime256v1",
+            "-nodes",
+            "-keyout",
+            key,
+            "-out",
+            cert,
+            "-days",
+            "2",
+            "-subj",
+            f"/CN={MAGIC}",
+        ],
+        capture_output=True,
+        text=True,
     )
     if res.returncode != 0:
         raise ProtocolError("openssl could not create the session certificate: " + res.stderr.strip())
@@ -229,7 +247,9 @@ class ChannelReader:
 
 
 def announce_payload(host: str, distro: str, port: int, fp: str) -> bytes:
-    return json.dumps({"app": MAGIC, "v": VERSION, "host": host, "distro": distro, "port": port, "fp": fp[:16]}).encode()
+    return json.dumps(
+        {"app": MAGIC, "v": VERSION, "host": host, "distro": distro, "port": port, "fp": fp[:16]}
+    ).encode()
 
 
 def parse_announce(data: bytes) -> dict[str, Any] | None:

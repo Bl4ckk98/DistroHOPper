@@ -61,7 +61,7 @@ def _label(key: str) -> str:
 
 
 def secrets_mode(ctx: RunContext, writer: CopyWriter | None = None) -> str:
-    """"encrypt", "plain" or "skip" for this run."""
+    """ "encrypt", "plain" or "skip" for this run."""
     if writer is not None and writer.encrypts_everything:
         return "skip" if ctx.state.get("skip_secrets") else "encrypt"
     if ctx.state.get("skip_secrets"):
@@ -88,7 +88,11 @@ def _extract(archive: Path, dest: Path, members: list[str] | None = None) -> Non
     with tarfile.open(archive) as tar:
         chosen = None
         if members:
-            chosen = [m for m in tar.getmembers() if any(m.name == r or m.name.startswith(r.rstrip("/") + "/") for r in members)]
+            chosen = [
+                m
+                for m in tar.getmembers()
+                if any(m.name == r or m.name.startswith(r.rstrip("/") + "/") for r in members)
+            ]
         tar.extractall(dest, members=chosen, filter="data")
 
 
@@ -133,6 +137,7 @@ def save_secure(ctx: RunContext, writer: CopyWriter, manifest: dict[str, Any], n
 
 # ---------------------------------------------------------------- keys and passwords
 
+
 class SecretsModule(Module):
     id = "secrets"
     export_order = 30
@@ -142,8 +147,10 @@ class SecretsModule(Module):
         return _("Keys, keyrings and saved passwords")
 
     def description(self) -> str:
-        return _("SSH and GPG keys, the KDE Wallet or the GNOME Keyring, Git and GitHub credentials. "
-                 "They are encrypted with a password of your choice.")
+        return _(
+            "SSH and GPG keys, the KDE Wallet or the GNOME Keyring, Git and GitHub credentials. "
+            "They are encrypted with a password of your choice."
+        )
 
     def export_inventory(self, ctx: RunContext, sizes_wanted: bool) -> Section | None:
         section = self.section()
@@ -177,18 +184,30 @@ class SecretsModule(Module):
         if save_secure(ctx, writer, manifest, "secrets", archive):
             writer.drop_tree(self.id)
             record(manifest, self.id, roots, labels, storage="secure")
-            ctx.events.ok(_("Keys and passwords (encrypted)") if mode == "encrypt" else _("Keys and passwords (not encrypted)"))
+            ctx.events.ok(
+                _("Keys and passwords (encrypted)") if mode == "encrypt" else _("Keys and passwords (not encrypted)")
+            )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         info = copy.categories().get(self.id)
         if not info:
             return None
         section = self.section()
-        locked = info.get("storage") == "secure" and (copy.manifest.get("secure") or {}).get("secrets", {}).get("encrypted") \
+        locked = (
+            info.get("storage") == "secure"
+            and (copy.manifest.get("secure") or {}).get("secrets", {}).get("encrypted")
             and not ctx.state.get("password")
+        )
         for entry in info.get("items") or []:
-            section.add(Item(entry["id"], entry.get("label", entry["id"]), None, Default.INFO if locked else Default.ON,
-                             _("Encrypted: type the copy password to restore it.") if locked else ""))
+            section.add(
+                Item(
+                    entry["id"],
+                    entry.get("label", entry["id"]),
+                    None,
+                    Default.INFO if locked else Default.ON,
+                    _("Encrypted: type the copy password to restore it.") if locked else "",
+                )
+            )
         return section
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
@@ -196,7 +215,9 @@ class SecretsModule(Module):
         if not ctx.dry_run:
             stop_desktop_services(ctx)
         if info.get("storage") != "secure":
-            res = copy.get_tree(self.id, items, ctx.home, ctx.own_excludes(), ctx.backup_dir, ctx.dry_run, progress(ctx))
+            res = copy.get_tree(
+                self.id, items, ctx.home, ctx.own_excludes(), ctx.backup_dir, ctx.dry_run, progress(ctx)
+            )
             report_tree(ctx, self.title(), res, restore=True)
         else:
             archive = open_secure(ctx, copy, "secrets")
@@ -204,7 +225,9 @@ class SecretsModule(Module):
                 ctx.events.warning(_("Keys and passwords skipped: the copy password is missing or wrong"))
                 return
             if ctx.dry_run:
-                ctx.events.ok(_("Keys and passwords: the password is right, {n} items would be restored").format(n=len(items)))
+                ctx.events.ok(
+                    _("Keys and passwords: the password is right, {n} items would be restored").format(n=len(items))
+                )
                 return
             stage = Path(ctx.paths.staging) / f"secrets-{ctx.stamp}"
             stage.mkdir(parents=True, exist_ok=True)
@@ -222,11 +245,16 @@ class SecretsModule(Module):
             if p.is_dir() and not ctx.dry_run:
                 os.chmod(p, 0o700)
         if not ctx.dry_run:
-            ctx.events.manual(_("At the first login use the same password as on the old system: the keyring unlocks "
-                                "by itself and browsers find their saved passwords again."))
+            ctx.events.manual(
+                _(
+                    "At the first login use the same password as on the old system: the keyring unlocks "
+                    "by itself and browsers find their saved passwords again."
+                )
+            )
 
 
 # ---------------------------------------------------------------- system data
+
 
 def _bluetooth_adapter(ctx: RunContext) -> str:
     if not ctx.runner.which("bluetoothctl"):
@@ -255,8 +283,10 @@ class SystemDataModule(Module):
         return _("Network, Bluetooth, printers and computer identity")
 
     def description(self) -> str:
-        return _("Wi-Fi and VPN connections, paired Bluetooth devices, the SSH and Tailscale identity of the computer, "
-                 "printers. Reading them needs the administrator password.")
+        return _(
+            "Wi-Fi and VPN connections, paired Bluetooth devices, the SSH and Tailscale identity of the computer, "
+            "printers. Reading them needs the administrator password."
+        )
 
     def export_inventory(self, ctx: RunContext, sizes_wanted: bool) -> Section | None:
         section = self.section()
@@ -264,26 +294,58 @@ class SystemDataModule(Module):
         if Path("/etc/NetworkManager").is_dir() and r.which("nmcli"):
             kinds = r.query(["nmcli", "-t", "-f", "TYPE", "connection", "show"]).lines()
             n = sum(1 for k in kinds if k not in ("loopback", "bridge", "tun"))
-            section.add(Item("wifi", _("Saved network connections ({n}: Wi-Fi, VPN, wired)").format(n=n), None,
-                             note=_("With the Wi-Fi passwords and the VPN settings.")))
+            section.add(
+                Item(
+                    "wifi",
+                    _("Saved network connections ({n}: Wi-Fi, VPN, wired)").format(n=n),
+                    None,
+                    note=_("With the Wi-Fi passwords and the VPN settings."),
+                )
+            )
         adapter = _bluetooth_adapter(ctx)
         if adapter:
-            section.add(Item("bluetooth", _("Paired Bluetooth devices"), None,
-                             note=_("Works on the same computer: headphones and controllers stay paired.")))
+            section.add(
+                Item(
+                    "bluetooth",
+                    _("Paired Bluetooth devices"),
+                    None,
+                    note=_("Works on the same computer: headphones and controllers stay paired."),
+                )
+            )
         if list(Path("/etc/ssh").glob("ssh_host_*_key.pub")):
             from migrazione.system.services import unit_files
 
             units = unit_files(r)
             on = units.get("sshd.service") == "enabled" or units.get("ssh.service") == "enabled"
-            section.add(Item("sshhost", _("SSH identity of this computer"), None, Default.ON if on else Default.OFF,
-                             _("Whoever connects to this computer by SSH will not see the 'identity changed' warning.")))
+            section.add(
+                Item(
+                    "sshhost",
+                    _("SSH identity of this computer"),
+                    None,
+                    Default.ON if on else Default.OFF,
+                    _("Whoever connects to this computer by SSH will not see the 'identity changed' warning."),
+                )
+            )
         if Path("/var/lib/tailscale").exists():
-            section.add(Item("tailscale", _("Tailscale identity of the computer"), None,
-                             note=_("The computer keeps its name and address in your Tailscale network.")))
+            section.add(
+                Item(
+                    "tailscale",
+                    _("Tailscale identity of the computer"),
+                    None,
+                    note=_("The computer keeps its name and address in your Tailscale network."),
+                )
+            )
         if r.which("lpstat"):
             n = sum(1 for line in r.query(["lpstat", "-v"]).lines() if line.startswith("device for"))
             if n:
-                section.add(Item("printers", _("Configured printers ({n})").format(n=n), None, note=_("CUPS settings and PPD drivers.")))
+                section.add(
+                    Item(
+                        "printers",
+                        _("Configured printers ({n})").format(n=n),
+                        None,
+                        note=_("CUPS settings and PPD drivers."),
+                    )
+                )
         if Path("/var/lib/iwd").is_dir() and not Path("/etc/NetworkManager").is_dir():
             section.add(Item("iwd", _("Wi-Fi networks of iwd"), None))
         if Path("/etc/wireguard").exists():
@@ -297,8 +359,13 @@ class SystemDataModule(Module):
         unreadable = ctx.state.get("etc_unreadable") or []
         folder = ctx.user_tmp("system")
         dest = folder / "system.tar"
-        res = ctx.admin("system.collect", _("Reading network connections and system files"),
-                        items=items, etc=unreadable, dest=str(dest))
+        res = ctx.admin(
+            "system.collect",
+            _("Reading network connections and system files"),
+            items=items,
+            etc=unreadable,
+            dest=str(dest),
+        )
         if res is None or not dest.is_file():
             ctx.events.warning(_("Network and system data were not saved"))
             return
@@ -312,9 +379,17 @@ class SystemDataModule(Module):
                     svc = ctx.runner.query(["nmcli", "-g", "vpn.service-type", "connection", "show", name]).out.strip()
                     if svc:
                         vpn.append(svc.rsplit(".", 1)[-1])
-        record(manifest, self.id, [], [{"id": i, "label": i} for i in items], storage="secure",
-               bluetooth_adapter=_bluetooth_adapter(ctx), vpn_types=sorted(set(vpn)),
-               etc_files=res.get("members", []), machine=machine_fingerprint())
+        record(
+            manifest,
+            self.id,
+            [],
+            [{"id": i, "label": i} for i in items],
+            storage="secure",
+            bluetooth_adapter=_bluetooth_adapter(ctx),
+            vpn_types=sorted(set(vpn)),
+            etc_files=res.get("members", []),
+            machine=machine_fingerprint(),
+        )
         ctx.events.ok(self.title())
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
@@ -326,11 +401,15 @@ class SystemDataModule(Module):
         locked = encrypted and not ctx.state.get("password")
         here = _bluetooth_adapter(ctx)
         labels = {
-            "wifi": (_("Network connections (Wi-Fi, VPN, wired)"),
-                     _("Connections with the same name that already exist here are left alone.")),
+            "wifi": (
+                _("Network connections (Wi-Fi, VPN, wired)"),
+                _("Connections with the same name that already exist here are left alone."),
+            ),
             "sshhost": (_("SSH identity of the computer"), _("The SSH server keys become those of before.")),
-            "tailscale": (_("Tailscale identity of the computer"), _("Needs tailscale installed: the computer comes back "
-                                                                     "with the same name and address.")),
+            "tailscale": (
+                _("Tailscale identity of the computer"),
+                _("Needs tailscale installed: the computer comes back with the same name and address."),
+            ),
             "printers": (_("Printers"), _("Needs CUPS installed.")),
             "iwd": (_("Wi-Fi networks of iwd"), _("Only if this system uses iwd without NetworkManager.")),
             "wireguard": (_("WireGuard tunnels"), ""),
@@ -339,11 +418,25 @@ class SystemDataModule(Module):
             item_id = entry["id"]
             if item_id == "bluetooth":
                 if here and here == (info.get("bluetooth_adapter") or "").upper():
-                    section.add(Item("bluetooth", _("Paired Bluetooth devices"), None,
-                                     Default.INFO if locked else Default.ON, _("Same Bluetooth adapter: devices stay paired.")))
+                    section.add(
+                        Item(
+                            "bluetooth",
+                            _("Paired Bluetooth devices"),
+                            None,
+                            Default.INFO if locked else Default.ON,
+                            _("Same Bluetooth adapter: devices stay paired."),
+                        )
+                    )
                 else:
-                    section.add(Item("bluetooth-info", _("Bluetooth devices: pair them again"), None, Default.INFO,
-                                     _("The Bluetooth adapter is different (or off): pairings cannot move to it.")))
+                    section.add(
+                        Item(
+                            "bluetooth-info",
+                            _("Bluetooth devices: pair them again"),
+                            None,
+                            Default.INFO,
+                            _("The Bluetooth adapter is different (or off): pairings cannot move to it."),
+                        )
+                    )
                 continue
             label, note = labels.get(item_id, (item_id, ""))
             if locked:
@@ -366,7 +459,11 @@ class SystemDataModule(Module):
         other_machine = info.get("machine") != machine_fingerprint()
         ops = {
             "wifi": ("network.restore", _("Network connections"), {"strip_hardware": other_machine}),
-            "bluetooth": ("bluetooth.restore", _("Paired Bluetooth devices"), {"adapter": info.get("bluetooth_adapter", "")}),
+            "bluetooth": (
+                "bluetooth.restore",
+                _("Paired Bluetooth devices"),
+                {"adapter": info.get("bluetooth_adapter", "")},
+            ),
             "sshhost": ("ssh.host_keys", _("SSH identity of the computer"), {}),
             "tailscale": ("tailscale.restore", _("Tailscale identity of the computer"), {}),
             "printers": ("cups.restore", _("Printers"), {}),
@@ -382,8 +479,11 @@ class SystemDataModule(Module):
                 continue
             if item == "wifi":
                 added, skipped = result.get("added", []), result.get("skipped", [])
-                ctx.events.ok(_("Network connections: {added} added, {skipped} already here").format(
-                    added=len(added), skipped=len(skipped)))
+                ctx.events.ok(
+                    _("Network connections: {added} added, {skipped} already here").format(
+                        added=len(added), skipped=len(skipped)
+                    )
+                )
             else:
                 ctx.events.ok(title)
 

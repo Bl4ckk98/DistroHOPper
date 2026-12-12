@@ -1,0 +1,46 @@
+# Architettura e personalizzazione
+
+`src/migrazione/` contiene l'applicazione. `legacy/` conserva lo script iniziale; non partecipa al programma v3.
+
+| Cartella | Responsabilità |
+| --- | --- |
+| `core` | Modelli, eventi, processi, percorsi XDG, impostazioni, cronologia e traduzioni |
+| `engine` | Inventario, backup, ripristino, verifica, blocco delle operazioni e timer |
+| `modules` | Categorie di dati e adattamenti tra distribuzioni |
+| `storage` | Specchio rsync, repository restic, individuazione delle copie |
+| `privileged` | Helper con protocollo JSON e operazioni amministrative definite |
+| `snapshot` | Istantanee btrfs della home |
+| `transfer` | Trasporto TLS e individuazione nella rete locale |
+| `cli`, `gui` | Due interfacce allo stesso motore |
+| `knowledge` | Tabelle TOML di pacchetti, profili, strumenti ed esclusioni |
+
+## Stato locale
+
+Il programma rispetta `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` e `XDG_CACHE_HOME`.
+
+- Configurazione: `~/.config/migrazione-linux/`, con `settings.toml`, `jobs/` e `knowledge/`.
+- Cronologia, registri e file sostituiti: `~/.local/state/migrazione-linux/`.
+- Strumenti scaricati e copie ricevute: `~/.local/share/migrazione-linux/`.
+- Metadati estratti e area di lavoro: `~/.cache/migrazione-linux/`.
+
+La cartella del programma contenente copie ricevute, log e cache viene esclusa dai backup della home. Le scelte salvate vengono portate, ma i timer importati restano spenti dopo un ripristino.
+
+## Tabelle estendibili
+
+Copia i file pertinenti da `src/migrazione/knowledge/` a `~/.config/migrazione-linux/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili.
+
+Le traduzioni sono file `.po` in `src/migrazione/locale/`, letti direttamente. Le stringhe sorgente sono in inglese. Aggiungere un catalogo rende la lingua disponibile nelle impostazioni al prossimo avvio.
+
+## Formati delle copie
+
+Lo specchio contiene `manifest.json`, `lists/`, `data/<categoria>/`, `secure/` e `versions/`. Il manifest è JSON, mai codice da eseguire. Le copie successive usano rsync e conservano i file modificati nelle versioni.
+
+Restic salva uno snapshot per categoria e uno snapshot di metadati per esecuzione. Il manifest dei metadati collega gli snapshot delle categorie. La conservazione si applica alle copie complete e protegge anche gli snapshot più vecchi ancora referenziati, comprese categorie omesse nelle esecuzioni automatiche. Un piccolo file JSON pubblico accanto al repository permette di individuare la copia prima dello sblocco: contiene nome del computer, distribuzione e data, non le credenziali.
+
+Lo specchio verifica la leggibilità dei file; non possiede un catalogo di checksum che dimostri l'uguaglianza con la sorgente. Restic verifica la struttura del repository e può leggere una percentuale dei dati con `verify --read-percent`, fino a 100 per una lettura completa.
+
+## Privilegi
+
+L'applicazione gira come utente normale. Il primo intervento amministrativo avvia un helper attraverso pkexec oppure sudo. L'helper accetta solo nomi di operazioni registrati e argomenti strutturati. Le operazioni su sudoers e fstab comprendono la validazione della configurazione. Il helper termina alla fine dell'esecuzione.
+
+L'anteprima salta le modifiche richieste dal motore, ma deve leggere le copie, estrarre metadati temporanei e scrivere il proprio report locale. Non è una modalità senza scritture sul disco dell'applicazione.

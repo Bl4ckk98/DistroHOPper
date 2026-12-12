@@ -21,11 +21,59 @@ from migrazione.core.settings import Settings
 from migrazione.system.info import SystemInfo
 
 STUBS = [
-    "systemctl", "pgrep", "pkill", "kquitapp5", "kquitapp6", "kstart", "plasmashell", "gnome-shell", "dconf", "gsettings",
-    "flatpak", "nmcli", "bluetoothctl", "podman", "docker", "distrobox", "steam", "crontab", "lpstat", "firewall-cmd",
-    "virsh", "hostnamectl", "timedatectl", "localectl", "lspci", "snap", "brew", "pipx", "uv", "npm", "cargo", "rpm",
-    "dnf", "dnf5", "rpm-ostree", "pacman", "apt-get", "apt-mark", "apt-cache", "dpkg-query", "zypper", "paru", "yay",
-    "pkexec", "sudo", "notify-send", "secret-tool", "fc-list", "btrfs", "locale", "nix", "lsblk", "findmnt",
+    "systemctl",
+    "pgrep",
+    "pkill",
+    "kquitapp5",
+    "kquitapp6",
+    "kstart",
+    "plasmashell",
+    "gnome-shell",
+    "dconf",
+    "gsettings",
+    "flatpak",
+    "nmcli",
+    "bluetoothctl",
+    "podman",
+    "docker",
+    "distrobox",
+    "steam",
+    "crontab",
+    "lpstat",
+    "firewall-cmd",
+    "virsh",
+    "hostnamectl",
+    "timedatectl",
+    "localectl",
+    "lspci",
+    "snap",
+    "brew",
+    "pipx",
+    "uv",
+    "npm",
+    "cargo",
+    "rpm",
+    "dnf",
+    "dnf5",
+    "rpm-ostree",
+    "pacman",
+    "apt-get",
+    "apt-mark",
+    "apt-cache",
+    "dpkg-query",
+    "zypper",
+    "paru",
+    "yay",
+    "pkexec",
+    "sudo",
+    "notify-send",
+    "secret-tool",
+    "fc-list",
+    "btrfs",
+    "locale",
+    "nix",
+    "lsblk",
+    "findmnt",
 ]
 
 
@@ -46,9 +94,20 @@ def needs(*tools: str):
 
 
 def system_for(home: Path, host: str = "pc", distro_id: str = "fedora") -> SystemInfo:
-    return SystemInfo(distro_id=distro_id, distro_name=f"{distro_id.title()} Test", family="fedora" if distro_id == "fedora" else "arch",
-                      package_manager="none", user=os.environ.get("USER", "user"), uid=os.getuid(), host=host,
-                      home=str(home), home_real=str(home), login_shell="/bin/bash", desktop="", python="3.13")
+    return SystemInfo(
+        distro_id=distro_id,
+        distro_name=f"{distro_id.title()} Test",
+        family="fedora" if distro_id == "fedora" else "arch",
+        package_manager="none",
+        user=os.environ.get("USER", "user"),
+        uid=os.getuid(),
+        host=host,
+        home=str(home),
+        home_real=str(home),
+        login_shell="/bin/bash",
+        desktop="",
+        python="3.13",
+    )
 
 
 @pytest.fixture
@@ -64,11 +123,22 @@ def make_context(tmp_path, monkeypatch):
     created = []
 
     def factory(home: Path, dry_run: bool = False, host: str = "pc", distro_id: str = "fedora") -> RunContext:
-        env = {"PATH": path, "HOME": str(home), "USER": os.environ.get("USER", "user"), "LANG": "C.UTF-8",
-               "MIGRAZIONE_TEST_ROOT": str(tmp_path / "root")}
+        env = {
+            "PATH": path,
+            "HOME": str(home),
+            "USER": os.environ.get("USER", "user"),
+            "LANG": "C.UTF-8",
+            "MIGRAZIONE_TEST_ROOT": str(tmp_path / "root"),
+        }
         paths = AppPaths.from_env(env, home=home)
-        ctx = RunContext.create(paths=paths, settings=Settings(), events=Emitter(cancel=threading.Event()), dry_run=dry_run,
-                                system=system_for(home, host, distro_id), env=env)
+        ctx = RunContext.create(
+            paths=paths,
+            settings=Settings(),
+            events=Emitter(cancel=threading.Event()),
+            dry_run=dry_run,
+            system=system_for(home, host, distro_id),
+            env=env,
+        )
         created.append(ctx)
         return ctx
 

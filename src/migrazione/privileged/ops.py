@@ -52,13 +52,26 @@ class Context:
         """Map an absolute system path into the (possibly fake) root."""
         return self.root / absolute.lstrip("/")
 
-    def run(self, args: list[str], env: dict[str, str] | None = None, check: bool = False, timeout: float | None = None) -> int:
+    def run(
+        self, args: list[str], env: dict[str, str] | None = None, check: bool = False, timeout: float | None = None
+    ) -> int:
         if self.test:
             self.say(f"[test] {' '.join(args)}")
             return 0
-        full_env = {"PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", **(env or {})}
-        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                env=full_env, text=True, errors="replace")
+        full_env = {
+            "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+            "LC_ALL": "C.UTF-8",
+            **(env or {}),
+        }
+        proc = subprocess.Popen(
+            args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            stdin=subprocess.DEVNULL,
+            env=full_env,
+            text=True,
+            errors="replace",
+        )
         assert proc.stdout is not None
         for line in proc.stdout:
             if line.strip():
@@ -69,11 +82,15 @@ class Context:
         return rc
 
     def which(self) -> dict[str, str | None]:
-        return {n: shutil.which(n) for n in ("dnf5", "dnf", "transactional-update", "flatpak", "snap", "nmcli", "visudo")}
+        return {
+            n: shutil.which(n) for n in ("dnf5", "dnf", "transactional-update", "flatpak", "snap", "nmcli", "visudo")
+        }
 
     def backup(self, target: Path) -> None:
         if target.exists() or target.is_symlink():
-            shutil.copy2(target, target.with_name(f"{target.name}.before-migrazione-{self.stamp}"), follow_symlinks=False)
+            shutil.copy2(
+                target, target.with_name(f"{target.name}.before-migrazione-{self.stamp}"), follow_symlinks=False
+            )
 
     def user_dir(self, value: Any) -> Path:
         """A folder that belongs to the user (staging areas sent by the user side)."""
@@ -107,8 +124,9 @@ def _install(ctx: Context, data: bytes, dest: Path, mode: int, owner: tuple[int,
         raise
 
 
-def _copy_tree(ctx: Context, src: Path, dest: Path, overwrite: bool = True, dir_mode: int = 0o700,
-               file_mode: int | None = 0o600) -> int:
+def _copy_tree(
+    ctx: Context, src: Path, dest: Path, overwrite: bool = True, dir_mode: int = 0o700, file_mode: int | None = 0o600
+) -> int:
     """Copy a user-staged tree into a system folder, as root:root, without following links."""
     n = 0
     for dirpath, _dirnames, filenames in os.walk(src, followlinks=False):
@@ -132,6 +150,7 @@ def _copy_tree(ctx: Context, src: Path, dest: Path, overwrite: bool = True, dir_
 
 
 # ---------------------------------------------------------------- packages
+
 
 def op_ping(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     return {"uid": ctx.uid, "euid": os.geteuid()}
@@ -252,6 +271,7 @@ def op_system_collect(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
 
 # ---------------------------------------------------------------- restoring system data
 
+
 def _strip_hardware(text: str) -> str:
     """Drop the bindings to a specific network card, which do not exist on another computer."""
     out = []
@@ -263,7 +283,11 @@ def _strip_hardware(text: str) -> str:
         key = s.split("=", 1)[0].strip()
         if section in ("[connection]",) and key == "interface-name":
             continue
-        if section in ("[ethernet]", "[wifi]", "[802-3-ethernet]", "[802-11-wireless]") and key in ("mac-address", "cloned-mac-address-blacklist", "mac-address-blacklist"):
+        if section in ("[ethernet]", "[wifi]", "[802-3-ethernet]", "[802-11-wireless]") and key in (
+            "mac-address",
+            "cloned-mac-address-blacklist",
+            "mac-address-blacklist",
+        ):
             continue
         out.append(line)
     return "\n".join(out) + "\n"
@@ -388,7 +412,11 @@ _SYSTEM_MOUNT = re.compile(r"^/(boot|efi|boot/efi|home|var|usr|tmp|root|srv|opt|
 def op_fstab_add(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     fstab = ctx.path("/etc/fstab")
     current = fstab.read_text(errors="replace") if fstab.exists() else ""
-    mounted = {line.split()[1] for line in current.splitlines() if line.strip() and not line.lstrip().startswith("#") and len(line.split()) > 1}
+    mounted = {
+        line.split()[1]
+        for line in current.splitlines()
+        if line.strip() and not line.lstrip().startswith("#") and len(line.split()) > 1
+    }
     new_lines, mountpoints = [], []
     for raw in args.get("lines") or []:
         fields = str(raw).split()
@@ -410,7 +438,10 @@ def op_fstab_add(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         fh.write(candidate)
         name = fh.name
     try:
-        if not ctx.test and subprocess.run(["findmnt", "--verify", "--tab-file", name], capture_output=True).returncode != 0:
+        if (
+            not ctx.test
+            and subprocess.run(["findmnt", "--verify", "--tab-file", name], capture_output=True).returncode != 0
+        ):
             raise OpError("the new fstab did not pass findmnt --verify, nothing was changed")
     finally:
         os.unlink(name)
@@ -437,13 +468,15 @@ def _append_lines(ctx: Context, path: str, lines: list[str], pattern: re.Pattern
 
 
 def op_hosts_append(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
-    return _append_lines(ctx, "/etc/hosts", list(args.get("lines") or []),
-                         re.compile(r"^[0-9a-fA-F:.]+\s+[A-Za-z0-9._\s-]+$"))
+    return _append_lines(
+        ctx, "/etc/hosts", list(args.get("lines") or []), re.compile(r"^[0-9a-fA-F:.]+\s+[A-Za-z0-9._\s-]+$")
+    )
 
 
 def op_environment_append(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
-    return _append_lines(ctx, "/etc/environment", list(args.get("lines") or []),
-                         re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=[^\x00\n]*$"))
+    return _append_lines(
+        ctx, "/etc/environment", list(args.get("lines") or []), re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=[^\x00\n]*$")
+    )
 
 
 _UNIT = re.compile(r"^[A-Za-z0-9:_.@\\-]+\.(service|socket|timer|path)$")

@@ -36,9 +36,14 @@ def _group_exists(name: str) -> bool:
 
 def _device_present(spec: str) -> int:
     """1 present, 0 absent, 2 network share."""
-    for prefix, folder in (("UUID=", "by-uuid"), ("LABEL=", "by-label"), ("PARTUUID=", "by-partuuid"), ("PARTLABEL=", "by-partlabel")):
+    for prefix, folder in (
+        ("UUID=", "by-uuid"),
+        ("LABEL=", "by-label"),
+        ("PARTUUID=", "by-partuuid"),
+        ("PARTLABEL=", "by-partlabel"),
+    ):
         if spec.startswith(prefix):
-            return int(Path(f"/dev/disk/{folder}/{spec[len(prefix):]}").exists())
+            return int(Path(f"/dev/disk/{folder}/{spec[len(prefix) :]}").exists())
     if spec.startswith("/dev/"):
         return int(Path(spec).exists())
     return 2
@@ -62,7 +67,9 @@ class SystemModule(Module):
         return _("System settings")
 
     def description(self) -> str:
-        return _("Data disks, groups, login shell, services, personal files in /etc, computer name, time zone and language.")
+        return _(
+            "Data disks, groups, login shell, services, personal files in /etc, computer name, time zone and language."
+        )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         lists = ctx.lists
@@ -71,48 +78,111 @@ class SystemModule(Module):
 
         for old in old_home_paths(copy, ctx.system.home):
             if not os.path.lexists(old):
-                section.add(Item(f"link:{old}", _("Link from the old home path ({path})").format(path=old), None, Default.ON,
-                                 _("Programs that remember the old path keep working.")))
+                section.add(
+                    Item(
+                        f"link:{old}",
+                        _("Link from the old home path ({path})").format(path=old),
+                        None,
+                        Default.ON,
+                        _("Programs that remember the old path keep working."),
+                    )
+                )
 
-        mounted = {line.split()[1] for line in read_text("/etc/fstab").splitlines()
-                   if line.strip() and not line.lstrip().startswith("#") and len(line.split()) > 1}
+        mounted = {
+            line.split()[1]
+            for line in read_text("/etc/fstab").splitlines()
+            if line.strip() and not line.lstrip().startswith("#") and len(line.split()) > 1
+        }
         for line in read_text(lists / "fstab-data.txt").splitlines():
             f = line.split()
             if len(f) < 4 or f[1] in mounted:
                 continue
             state = _device_present(f[0])
             if state == 1:
-                section.add(Item(f"fstab:{f[1]}", _("Mount the data disk at {path} at startup").format(path=f[1]), None, Default.ON,
-                                 _("{line}: the same path as before, so game libraries and links keep working. 'nofail' is added.").format(line=line)))
+                section.add(
+                    Item(
+                        f"fstab:{f[1]}",
+                        _("Mount the data disk at {path} at startup").format(path=f[1]),
+                        None,
+                        Default.ON,
+                        _(
+                            "{line}: the same path as before, so game libraries and links keep working. 'nofail' is added."
+                        ).format(line=line),
+                    )
+                )
             elif state == 0:
-                section.add(Item(f"fstabinfo:{f[1]}", _("Disk {path}: not connected").format(path=f[1]), None, Default.INFO,
-                                 _("When you connect it, mount it again at {path} ({spec}).").format(path=f[1], spec=f[0])))
+                section.add(
+                    Item(
+                        f"fstabinfo:{f[1]}",
+                        _("Disk {path}: not connected").format(path=f[1]),
+                        None,
+                        Default.INFO,
+                        _("When you connect it, mount it again at {path} ({spec}).").format(path=f[1], spec=f[0]),
+                    )
+                )
             else:
-                section.add(Item(f"fstabinfo:{f[1]}", _("Network share {path}").format(path=f[1]), None, Default.INFO,
-                                 _("{spec}: set it up again by hand, credentials are not copied.").format(spec=f[0])))
+                section.add(
+                    Item(
+                        f"fstabinfo:{f[1]}",
+                        _("Network share {path}").format(path=f[1]),
+                        None,
+                        Default.INFO,
+                        _("{spec}: set it up again by hand, credentials are not copied.").format(spec=f[0]),
+                    )
+                )
 
         mine = set(ctx.runner.query(["id", "-nG"]).out.split())
-        missing = [g for g in _json(lists / "groups.json", []) if g != ctx.system.user and g not in mine and _group_exists(g)]
+        missing = [
+            g for g in _json(lists / "groups.json", []) if g != ctx.system.user and g not in mine and _group_exists(g)
+        ]
         if missing:
-            section.add(Item("groups", _("Add me to the groups: {groups}").format(groups=", ".join(missing)), None, Default.ON,
-                             _("Groups you were in on the old system (for Docker, libvirt or devices, for example).")))
+            section.add(
+                Item(
+                    "groups",
+                    _("Add me to the groups: {groups}").format(groups=", ".join(missing)),
+                    None,
+                    Default.ON,
+                    _("Groups you were in on the old system (for Docker, libvirt or devices, for example)."),
+                )
+            )
 
         old_shell, here_shell = Path(src.get("login_shell", "")).name, Path(ctx.system.login_shell).name
         if old_shell and old_shell != here_shell:
-            section.add(Item("shell", _("Use {old} as login shell (here it is {new})").format(old=old_shell, new=here_shell), None,
-                             Default.ON, _("Your terminal settings are written for {old}.").format(old=old_shell)))
+            section.add(
+                Item(
+                    "shell",
+                    _("Use {old} as login shell (here it is {new})").format(old=old_shell, new=here_shell),
+                    None,
+                    Default.ON,
+                    _("Your terminal settings are written for {old}.").format(old=old_shell),
+                )
+            )
 
         skip = ctx.kb.regex("service_skip")
         units = services.unit_files(ctx.runner)
-        for unit in (_json(lists / "services.json", {}).get("system") or []):
+        for unit in _json(lists / "services.json", {}).get("system") or []:
             if skip.match(unit) or unit not in units or units[unit] == "enabled":
                 continue
-            section.add(Item(f"service:{unit}", _("Turn on the service {unit}").format(unit=unit), None, Default.ON,
-                             _("It was on in the old system.")))
+            section.add(
+                Item(
+                    f"service:{unit}",
+                    _("Turn on the service {unit}").format(unit=unit),
+                    None,
+                    Default.ON,
+                    _("It was on in the old system."),
+                )
+            )
         user_units = _json(lists / "services.json", {}).get("user") or []
         if user_units:
-            section.add(Item("userservices", _("Turn on your user services again ({n})").format(n=len(user_units)), None, Default.ON,
-                             ", ".join(user_units[:12])))
+            section.add(
+                Item(
+                    "userservices",
+                    _("Turn on your user services again ({n})").format(n=len(user_units)),
+                    None,
+                    Default.ON,
+                    ", ".join(user_units[:12]),
+                )
+            )
 
         safe = tuple(ctx.kb.system("etc_safe_prefixes") or [])
         system_info = copy.categories().get("network") or {}
@@ -122,77 +192,192 @@ class SystemModule(Module):
             copied = lists / "etc" / path.lstrip("/")
             if not copied.is_file():
                 if path in protected:
-                    section.add(Item(f"etcsecure:{path}", _("{path} (protected file)").format(path=path), None, Default.OFF,
-                                     _("Readable only by the administrator: saved with the system data.")))
+                    section.add(
+                        Item(
+                            f"etcsecure:{path}",
+                            _("{path} (protected file)").format(path=path),
+                            None,
+                            Default.OFF,
+                            _("Readable only by the administrator: saved with the system data."),
+                        )
+                    )
                 else:
-                    section.add(Item(f"etcinfo:{path}", _("{path}: not saved").format(path=path), None, Default.INFO,
-                                     _("Readable only by the administrator: save the network and system data section too to include it.")))
+                    section.add(
+                        Item(
+                            f"etcinfo:{path}",
+                            _("{path}: not saved").format(path=path),
+                            None,
+                            Default.INFO,
+                            _(
+                                "Readable only by the administrator: save the network and system data section too to include it."
+                            ),
+                        )
+                    )
                 continue
             here = Path(path)
             if here.is_file() and here.read_bytes() == copied.read_bytes():
                 continue
             what = _("replaces the one of this system") if here.exists() else _("new file")
-            section.add(Item(f"etc:{path}", f"{path} ({what})", None, Default.ON if path.startswith(safe) else Default.OFF,
-                             _("Personal file on the old system.")))
+            section.add(
+                Item(
+                    f"etc:{path}",
+                    f"{path} ({what})",
+                    None,
+                    Default.ON if path.startswith(safe) else Default.OFF,
+                    _("Personal file on the old system."),
+                )
+            )
 
         hosts = self._personal_lines(lists / "hosts.txt", Path("/etc/hosts"), skip_localhost=True)
         if hosts:
-            section.add(Item("hosts", _("Personal lines of /etc/hosts ({n})").format(n=len(hosts)), None, Default.ON, "; ".join(hosts)))
+            section.add(
+                Item(
+                    "hosts",
+                    _("Personal lines of /etc/hosts ({n})").format(n=len(hosts)),
+                    None,
+                    Default.ON,
+                    "; ".join(hosts),
+                )
+            )
         env_lines = self._personal_lines(lists / "environment.txt", Path("/etc/environment"))
         if env_lines:
-            section.add(Item("environment", _("Variables of /etc/environment ({n})").format(n=len(env_lines)), None, Default.ON,
-                             "; ".join(env_lines)))
+            section.add(
+                Item(
+                    "environment",
+                    _("Variables of /etc/environment ({n})").format(n=len(env_lines)),
+                    None,
+                    Default.ON,
+                    "; ".join(env_lines),
+                )
+            )
 
         old = _json(lists / "settings.json", {})
         now = _settings(ctx)
         if old.get("hostname") and old["hostname"] != now.get("hostname"):
-            section.add(Item(f"hostname:{old['hostname']}", _("Computer name: {old} (here it is {new})").format(
-                old=old["hostname"], new=now.get("hostname")), None, Default.ON,
-                _("Useful for KDE Connect, Syncthing and whoever connects to this computer.")))
+            section.add(
+                Item(
+                    f"hostname:{old['hostname']}",
+                    _("Computer name: {old} (here it is {new})").format(old=old["hostname"], new=now.get("hostname")),
+                    None,
+                    Default.ON,
+                    _("Useful for KDE Connect, Syncthing and whoever connects to this computer."),
+                )
+            )
         if old.get("timezone") and old["timezone"] != now.get("timezone"):
-            section.add(Item(f"timezone:{old['timezone']}", _("Time zone: {old} (here it is {new})").format(
-                old=old["timezone"], new=now.get("timezone") or "?"), None))
+            section.add(
+                Item(
+                    f"timezone:{old['timezone']}",
+                    _("Time zone: {old} (here it is {new})").format(
+                        old=old["timezone"], new=now.get("timezone") or "?"
+                    ),
+                    None,
+                )
+            )
         if old.get("local_rtc") == "yes" and now.get("local_rtc") != "yes":
-            section.add(Item("rtc", _("Hardware clock in local time (dual boot with Windows)"), None, Default.ON,
-                             _("As on the old system: Windows keeps showing the right time.")))
+            section.add(
+                Item(
+                    "rtc",
+                    _("Hardware clock in local time (dual boot with Windows)"),
+                    None,
+                    Default.ON,
+                    _("As on the old system: Windows keeps showing the right time."),
+                )
+            )
         if old.get("locale") and old["locale"] != now.get("locale"):
             norm = old["locale"].lower().replace("utf-8", "utf8")
             if norm in ctx.runner.query(["locale", "-a"]).out.lower().split():
-                section.add(Item(f"locale:{old['locale']}", _("System language: {old} (here it is {new})").format(
-                    old=old["locale"], new=now.get("locale") or "?"), None))
+                section.add(
+                    Item(
+                        f"locale:{old['locale']}",
+                        _("System language: {old} (here it is {new})").format(
+                            old=old["locale"], new=now.get("locale") or "?"
+                        ),
+                        None,
+                    )
+                )
             else:
-                section.add(Item(f"localeinfo:{old['locale']}", _("Language {lang}: not installed here").format(lang=old["locale"]),
-                                 None, Default.INFO, _("Install it from the language settings of the distribution.")))
+                section.add(
+                    Item(
+                        f"localeinfo:{old['locale']}",
+                        _("Language {lang}: not installed here").format(lang=old["locale"]),
+                        None,
+                        Default.INFO,
+                        _("Install it from the language settings of the distribution."),
+                    )
+                )
         if old.get("keymap") and old["keymap"] not in ("(unset)", "n/a") and old["keymap"] != now.get("keymap"):
-            section.add(Item(f"keymap:{old['keymap']}", _("Console keyboard: {old} (here it is {new})").format(
-                old=old["keymap"], new=now.get("keymap") or "?"), None))
+            section.add(
+                Item(
+                    f"keymap:{old['keymap']}",
+                    _("Console keyboard: {old} (here it is {new})").format(
+                        old=old["keymap"], new=now.get("keymap") or "?"
+                    ),
+                    None,
+                )
+            )
 
         boxes = _json(lists / "distrobox.json", [])
         if (boxes or ctx.runner.which("podman")) and not any(
-                line.startswith(f"{ctx.system.user}:") for line in read_text("/etc/subuid").splitlines()):
-            section.add(Item("subids", _("User ranges for rootless containers"), None, Default.ON, _("podman and distrobox need them.")))
+            line.startswith(f"{ctx.system.user}:") for line in read_text("/etc/subuid").splitlines()
+        ):
+            section.add(
+                Item(
+                    "subids",
+                    _("User ranges for rootless containers"),
+                    None,
+                    Default.ON,
+                    _("podman and distrobox need them."),
+                )
+            )
 
         crontab = read_text(lists / "crontab.txt")
         if crontab.strip():
-            section.add(Item("crontab", _("Scheduled tasks (crontab)"), None, Default.ON, crontab[:200].replace("\n", "; ")))
+            section.add(
+                Item("crontab", _("Scheduled tasks (crontab)"), None, Default.ON, crontab[:200].replace("\n", "; "))
+            )
 
         kskip = ctx.kb.regex("kernel_args_skip")
         here_args = set(read_text("/proc/cmdline").split())
         args = [a for a in read_text(lists / "cmdline.txt").split() if not kskip.match(a) and a not in here_args]
         if args:
-            section.add(Item("kargsinfo", _("Kernel parameters you had: {args}").format(args=" ".join(args)), None, Default.INFO,
-                             _("Add them in the boot loader settings if you still need them.")))
+            section.add(
+                Item(
+                    "kargsinfo",
+                    _("Kernel parameters you had: {args}").format(args=" ".join(args)),
+                    None,
+                    Default.INFO,
+                    _("Add them in the boot loader settings if you still need them."),
+                )
+            )
         firewall = read_text(lists / "firewall.txt")
         if firewall:
             ports = "; ".join(line.strip() for line in firewall.splitlines() if re.match(r"\s*(services|ports):", line))
-            section.add(Item("firewallinfo", _("Ports open in the firewall of the old system"), None, Default.INFO, ports))
+            section.add(
+                Item("firewallinfo", _("Ports open in the firewall of the old system"), None, Default.INFO, ports)
+            )
         vms = _json(lists / "vms.json", [])
         if vms:
-            section.add(Item("vminfo", _("System virtual machines: {names}").format(names=", ".join(vms)), None, Default.INFO,
-                             _("They live in /var/lib/libvirt and are not copied: export them with virsh dumpxml and copy the disk images by hand.")))
+            section.add(
+                Item(
+                    "vminfo",
+                    _("System virtual machines: {names}").format(names=", ".join(vms)),
+                    None,
+                    Default.INFO,
+                    _(
+                        "They live in /var/lib/libvirt and are not copied: export them with virsh dumpxml and copy the disk images by hand."
+                    ),
+                )
+            )
         if (lists / "nix.txt").is_file():
-            section.add(Item("nixinfo", _("You used Nix"), None, Default.INFO,
-                             _("Install Nix again and rebuild the profile (or home-manager) from your configuration.")))
+            section.add(
+                Item(
+                    "nixinfo",
+                    _("You used Nix"),
+                    None,
+                    Default.INFO,
+                    _("Install Nix again and rebuild the profile (or home-manager) from your configuration."),
+                )
+            )
         old_system = _json(lists / "system.json", {})
         if old_system.get("nvidia") and ctx.system.nvidia and not Path("/sys/module/nvidia").exists():
             hint = {
@@ -226,7 +411,14 @@ class SystemModule(Module):
                 if ctx.admin("home.link", _("Link {old} to the new home").format(old=value), old=value) is not None:
                     ctx.events.ok(_("Link {old} to {new}").format(old=value, new=ctx.system.home))
             elif kind == "fstab":
-                line = next((x for x in read_text(lists / "fstab-data.txt").splitlines() if len(x.split()) > 1 and x.split()[1] == value), "")
+                line = next(
+                    (
+                        x
+                        for x in read_text(lists / "fstab-data.txt").splitlines()
+                        if len(x.split()) > 1 and x.split()[1] == value
+                    ),
+                    "",
+                )
                 res = ctx.admin("fstab.add", _("Data disk at {path}").format(path=value), lines=[line])
                 if res is not None:
                     ctx.events.ok(_("Data disk at {path} (the previous fstab is kept next to it)").format(path=value))
@@ -239,9 +431,15 @@ class SystemModule(Module):
                     ctx.events.report.reboot_recommended = True
             elif kind == "shell":
                 name = Path((copy.manifest.get("source") or {}).get("login_shell", "")).name
-                full = next((s for s in read_text("/etc/shells").split() if s.endswith(f"/{name}")), "") or ctx.runner.which(name) or ""
+                full = (
+                    next((s for s in read_text("/etc/shells").split() if s.endswith(f"/{name}")), "")
+                    or ctx.runner.which(name)
+                    or ""
+                )
                 if not full:
-                    ctx.events.manual(_("The {shell} shell is not installed: install it and set it with chsh.").format(shell=name))
+                    ctx.events.manual(
+                        _("The {shell} shell is not installed: install it and set it with chsh.").format(shell=name)
+                    )
                 elif ctx.admin("user.shell", _("Login shell {shell}").format(shell=name), shell=full) is not None:
                     ctx.events.ok(_("Login shell: {shell} (from the next login)").format(shell=name))
             elif kind == "service":
@@ -254,7 +452,10 @@ class SystemModule(Module):
                 src = lists / "etc" / value.lstrip("/")
                 stage = ctx.user_tmp("etc") / value.lstrip("/").replace("/", "_")
                 stage.write_bytes(src.read_bytes())
-                if ctx.admin("etc.install", value, path=value, source=str(stage), mode=src.stat().st_mode & 0o777) is not None:
+                if (
+                    ctx.admin("etc.install", value, path=value, source=str(stage), mode=src.stat().st_mode & 0o777)
+                    is not None
+                ):
                     ctx.events.ok(value)
             elif kind == "etcsecure":
                 stage_dir = ctx.state.get("system_stage")
@@ -263,13 +464,18 @@ class SystemModule(Module):
 
                     archive = open_secure(ctx, copy, "system")
                     if archive is None:
-                        ctx.events.warning(_("{path}: skipped, the copy password is missing or wrong").format(path=value))
+                        ctx.events.warning(
+                            _("{path}: skipped, the copy password is missing or wrong").format(path=value)
+                        )
                         continue
                     stage_dir = ctx.user_tmp("system-restore")
                     _extract(archive, stage_dir)
                     ctx.state["system_stage"] = stage_dir
                 src = Path(stage_dir) / value.lstrip("/")
-                if src.is_file() and ctx.admin("etc.install", value, path=value, source=str(src), mode=0o600) is not None:
+                if (
+                    src.is_file()
+                    and ctx.admin("etc.install", value, path=value, source=str(src), mode=0o600) is not None
+                ):
                     ctx.events.ok(value)
             elif kind == "hosts":
                 lines = self._personal_lines(lists / "hosts.txt", Path("/etc/hosts"), skip_localhost=True)
@@ -314,11 +520,17 @@ class SystemModule(Module):
         if turned:
             ctx.events.ok(_("User services turned on: {units}").format(units=", ".join(turned)))
         if absent:
-            ctx.events.info(_("User services of the old system that do not exist here: {units}").format(units=", ".join(absent)))
+            ctx.events.info(
+                _("User services of the old system that do not exist here: {units}").format(units=", ".join(absent))
+            )
 
     def _crontab(self, ctx: RunContext, saved: Path) -> None:
         if not ctx.runner.which("crontab"):
-            ctx.events.manual(_("You had scheduled tasks (crontab): install cronie and restore them from lists/crontab.txt of the copy."))
+            ctx.events.manual(
+                _(
+                    "You had scheduled tasks (crontab): install cronie and restore them from lists/crontab.txt of the copy."
+                )
+            )
         elif ctx.runner.query(["crontab", "-l"]).out.strip():
             ctx.events.manual(_("This system already has a crontab: compare it with lists/crontab.txt of the copy."))
         elif ctx.runner.run(["crontab", str(saved)]).ok:

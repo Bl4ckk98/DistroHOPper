@@ -11,10 +11,23 @@ from pathlib import Path
 from migrazione.core.files import dir_size
 from migrazione.engine.context import RunContext
 
-CACHE_DIR_NAMES = frozenset({
-    "Cache", "cache", "Caches", "CacheStorage", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
-    "CachedData", "__pycache__", "Crash Reports", "Crashpad", ".cache",
-})
+CACHE_DIR_NAMES = frozenset(
+    {
+        "Cache",
+        "cache",
+        "Caches",
+        "CacheStorage",
+        "Code Cache",
+        "GPUCache",
+        "GrShaderCache",
+        "ShaderCache",
+        "CachedData",
+        "__pycache__",
+        "Crash Reports",
+        "Crashpad",
+        ".cache",
+    }
+)
 
 LARGE_ITEM = 256 * 1000 * 1000
 
@@ -29,6 +42,7 @@ def sizes(paths: Iterable[Path], exclude_names: frozenset[str] = CACHE_DIR_NAMES
 def progress(ctx: RunContext) -> Callable[[float | None, int, int, float], None]:
     def report(fraction: float | None, done: int, total: int, rate: float) -> None:
         ctx.events.progress(fraction, done, total, rate)
+
     return report
 
 

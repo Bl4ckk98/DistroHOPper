@@ -91,7 +91,9 @@ def to_restic(patterns: list[str], base: str) -> list[str]:
         if body.startswith("/"):
             out.append(base + body)
         else:
-            out.append(body)
+            # Match only below the selected home, never an ancestor such as
+            # /mnt/cache/user-home, which would exclude the entire selection.
+            out.append(f"{base}/**/{body}")
     return out
 
 

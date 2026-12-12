@@ -15,7 +15,7 @@ from migrazione.storage.target import Target
 
 
 def test_po_parser_handles_plurals_fuzzy_and_multiline():
-    text = '''
+    text = """
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8\\n"
 
@@ -35,7 +35,7 @@ msgid "Long "
 "text"
 msgstr "Testo "
 "lungo"
-'''
+"""
     cat = i18n.parse_po(text)
     assert cat["Save"] == "Salva"
     assert "Old" not in cat
@@ -61,7 +61,7 @@ def test_matcher_follows_rsync_rules():
 
 
 def test_restic_patterns_are_anchored_to_the_source():
-    assert to_restic(["/.cache/", "Cache/"], "/home/u") == ["/home/u/.cache", "Cache"]
+    assert to_restic(["/.cache/", "Cache/"], "/home/u") == ["/home/u/.cache", "/home/u/**/Cache"]
 
 
 def test_rsync_rules_copy_only_the_roots():
@@ -84,10 +84,18 @@ def test_env_file_is_parsed_not_executed(tmp_path):
 
 
 def test_plan_remembers_previous_choices():
-    inv = Inventory("export", sections=[
-        Section("config", "Settings", "", items=[Item("a", "A"), Item("b", "B", default=Default.OFF), Item("i", "I", default=Default.INFO)]),
-        Section("games", "Games", "", items=[Item("steam", "Steam")]),
-    ])
+    inv = Inventory(
+        "export",
+        sections=[
+            Section(
+                "config",
+                "Settings",
+                "",
+                items=[Item("a", "A"), Item("b", "B", default=Default.OFF), Item("i", "I", default=Default.INFO)],
+            ),
+            Section("games", "Games", "", items=[Item("steam", "Steam")]),
+        ],
+    )
     plan = Plan.from_inventory(inv)
     assert plan.items("config") == ["a"] and plan.items("games") == ["steam"]
     plan.select("config", "a", False)
@@ -106,14 +114,23 @@ def test_toml_roundtrip_of_a_job(tmp_path):
     paths = AppPaths.from_env({}, home=tmp_path)
     store = JobStore(paths)
     plan = Plan("export", selected={"config": ["_rest", ".mozilla"]}, excluded={"games": ["steam"]})
-    job = Job(id=Job.new_id("Disco esterno"), name="Disco esterno", target="/run/media/u/Disk", plan=plan,
-              retention=Retention(last=2, daily=5, weekly=0, monthly=1))
+    job = Job(
+        id=Job.new_id("Disco esterno"),
+        name="Disco esterno",
+        target="/run/media/u/Disk",
+        plan=plan,
+        retention=Retention(last=2, daily=5, weekly=0, monthly=1),
+    )
     store.save(job)
     loaded = store.get(job.id)
     assert loaded is not None
     assert loaded.plan.selected == plan.selected and loaded.plan.excluded == plan.excluded
     assert loaded.retention.args() == ["--keep-last", "2", "--keep-daily", "5", "--keep-monthly", "1"]
-    assert tomlio.loads(tomlio.dumps({"a": "x\"y", "b": [1, 2], "c": {"d": True}})) == {"a": "x\"y", "b": [1, 2], "c": {"d": True}}
+    assert tomlio.loads(tomlio.dumps({"a": 'x"y', "b": [1, 2], "c": {"d": True}})) == {
+        "a": 'x"y',
+        "b": [1, 2],
+        "c": {"d": True},
+    }
 
 
 def test_targets():
@@ -151,7 +168,9 @@ def test_merge_tree_moves_replaced_files_aside(tmp_path):
     week_ago = time.time() - 7 * 86400  # same size: only the date tells them apart, as for rsync
     os.utime(home / ".config/app/a.conf", (week_ago, week_ago))
     os.symlink("a.conf", src / ".config/app/link")
-    preview = merge_tree(src, home, [".config", ".bashrc"], backup_dir=backup, excludes=Matcher(["Cache/"]), dry_run=True)
+    preview = merge_tree(
+        src, home, [".config", ".bashrc"], backup_dir=backup, excludes=Matcher(["Cache/"]), dry_run=True
+    )
     assert (preview.files, preview.replaced) == (4, 1)
     assert (home / ".config/app/a.conf").read_text() == "old"
     res = merge_tree(src, home, [".config", ".bashrc"], backup_dir=backup, excludes=Matcher(["Cache/"]))

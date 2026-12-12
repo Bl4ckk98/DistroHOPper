@@ -75,8 +75,9 @@ class CopyWriter(ABC):
         """Prepare the copy for writing. Returns the existing manifest, if any."""
 
     @abstractmethod
-    def put_tree(self, category: str, source_root: Path, roots: list[str], excludes: list[str],
-                 on_progress: Any = None) -> TreeResult:
+    def put_tree(
+        self, category: str, source_root: Path, roots: list[str], excludes: list[str], on_progress: Any = None
+    ) -> TreeResult:
         """Save ``roots`` (paths relative to ``source_root``) as data/<category>/."""
 
     @abstractmethod
@@ -149,8 +150,16 @@ class CopyReader(ABC):
         return list((self.categories().get(category) or {}).get("roots") or [])
 
     @abstractmethod
-    def get_tree(self, category: str, roots: list[str] | None, home: Path, excludes: list[str],
-                 backup_dir: Path, dry_run: bool, on_progress: Any = None) -> TreeResult:
+    def get_tree(
+        self,
+        category: str,
+        roots: list[str] | None,
+        home: Path,
+        excludes: list[str],
+        backup_dir: Path,
+        dry_run: bool,
+        on_progress: Any = None,
+    ) -> TreeResult:
         """Put data/<category>/ (only ``roots`` if given) into ``home``.
 
         Files that would be replaced are moved into ``backup_dir`` first.
@@ -170,7 +179,9 @@ class CopyReader(ABC):
 
     def encrypted_parts(self) -> list[str]:
         """Files of secure/ protected by a password (mirror backend)."""
-        return sorted(k for k, v in (self.manifest.get("secure") or {}).items() if isinstance(v, dict) and v.get("encrypted"))
+        return sorted(
+            k for k, v in (self.manifest.get("secure") or {}).items() if isinstance(v, dict) and v.get("encrypted")
+        )
 
     def versions(self) -> list[Version]:
         return []

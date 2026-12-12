@@ -16,7 +16,9 @@ from pathlib import Path
 from migrazione.core.runner import Result, Runner
 
 _SCP = re.compile(r"^(?:(?P<user>[^@/\s]+)@)?(?P<host>[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\]):(?P<path>/.*)$")
-_URL = re.compile(r"^ssh://(?:(?P<user>[^@/\s]+)@)?(?P<host>[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])(?::(?P<port>\d+))?(?P<path>/.*)$")
+_URL = re.compile(
+    r"^ssh://(?:(?P<user>[^@/\s]+)@)?(?P<host>[A-Za-z0-9._-]+|\[[0-9a-fA-F:]+\])(?::(?P<port>\d+))?(?P<path>/.*)$"
+)
 
 
 @dataclass(frozen=True)

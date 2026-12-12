@@ -56,15 +56,22 @@ def personal_etc_files(ctx: RunContext) -> list[dict[str, Any]]:
             continue
         try:
             if d in ("/etc/systemd/system", "/etc/systemd/user"):
-                candidates = [p for p in base.rglob("*") if p.is_file() and len(p.relative_to(base).parts) <= 2
-                              and (p.suffix in (".service", ".timer", ".socket", ".mount", ".path", ".target")
-                                   or (p.parent.name.endswith(".d") and p.suffix == ".conf"))]
+                candidates = [
+                    p
+                    for p in base.rglob("*")
+                    if p.is_file()
+                    and len(p.relative_to(base).parts) <= 2
+                    and (
+                        p.suffix in (".service", ".timer", ".socket", ".mount", ".path", ".target")
+                        or (p.parent.name.endswith(".d") and p.suffix == ".conf")
+                    )
+                ]
             else:
                 candidates = [p for p in base.iterdir() if p.is_file()]
         except OSError:
             continue
         for f in sorted(candidates):
-            rel = str(f)[len("/etc/"):]
+            rel = str(f)[len("/etc/") :]
             if ctx.system.atomic and image_etc.is_dir():
                 twin = image_etc / rel
                 if twin.exists():
@@ -95,8 +102,11 @@ def _wallpapers(ctx: RunContext) -> list[str]:
             if line.startswith("Image="):
                 found.append(line[6:])
     if ctx.runner.which("gsettings"):
-        for schema, key in (("org.gnome.desktop.background", "picture-uri"), ("org.gnome.desktop.background", "picture-uri-dark"),
-                            ("org.gnome.desktop.screensaver", "picture-uri")):
+        for schema, key in (
+            ("org.gnome.desktop.background", "picture-uri"),
+            ("org.gnome.desktop.background", "picture-uri-dark"),
+            ("org.gnome.desktop.screensaver", "picture-uri"),
+        ):
             found.append(ctx.runner.query(["gsettings", "get", schema, key], timeout=5).out.strip().strip("'"))
     out = []
     for v in found:
@@ -146,25 +156,44 @@ def write_lists(ctx: RunContext, folder: Path) -> dict[str, Any]:
     system["desktop_version"] = system.get("desktop_version") or desktop_version(r, sysi.desktop)
     gpu = r.query(["lspci"], timeout=10).out if r.which("lspci") else ""
     system["gpu"] = [line for line in gpu.splitlines() if re.search(r"VGA|3D|Display", line)]
-    cpu = next((line.split(":", 1)[1].strip() for line in read_text("/proc/cpuinfo").splitlines() if line.startswith("model name")), "")
+    cpu = next(
+        (
+            line.split(":", 1)[1].strip()
+            for line in read_text("/proc/cpuinfo").splitlines()
+            if line.startswith("model name")
+        ),
+        "",
+    )
     system["cpu"] = cpu
     write_json(folder / "system.json", system)
 
-    pkgs = {"manager": sysi.package_manager, "family": sysi.family, "user_installed": ctx.pm.user_installed(),
-            "foreign": ctx.pm.foreign()}
+    pkgs = {
+        "manager": sysi.package_manager,
+        "family": sysi.family,
+        "user_installed": ctx.pm.user_installed(),
+        "foreign": ctx.pm.foreign(),
+    }
     write_json(folder / "packages.json", pkgs)
     summary["packages"] = len(pkgs["user_installed"])
 
     if r.which("flatpak"):
         apps = [a.__dict__ for a in flatpak.apps(r)]
-        write_json(folder / "flatpak.json", {"apps": apps, "remotes": flatpak.remotes(r), "runtimes": flatpak.pinned_runtimes(r)})
+        write_json(
+            folder / "flatpak.json",
+            {"apps": apps, "remotes": flatpak.remotes(r), "runtimes": flatpak.pinned_runtimes(r)},
+        )
         summary["flatpak"] = len(apps)
         user_ov = ctx.home / ".local/share/flatpak/overrides"
         if user_ov.is_dir():
             shutil.copytree(user_ov, folder / "flatpak-overrides-user", symlinks=True)
         if Path("/var/lib/flatpak/overrides").is_dir():
-            shutil.copytree("/var/lib/flatpak/overrides", folder / "flatpak-overrides-system", symlinks=True,
-                            ignore_dangling_symlinks=True, dirs_exist_ok=True)
+            shutil.copytree(
+                "/var/lib/flatpak/overrides",
+                folder / "flatpak-overrides-system",
+                symlinks=True,
+                ignore_dangling_symlinks=True,
+                dirs_exist_ok=True,
+            )
     if r.which("snap"):
         snaps = []
         for line in r.query(["snap", "list"]).lines()[1:]:
@@ -199,7 +228,9 @@ def write_lists(ctx: RunContext, folder: Path) -> dict[str, Any]:
         except ValueError:
             pass
     if r.which("cargo"):
-        dev["cargo"] = [line.split()[0] for line in r.query(["cargo", "install", "--list"]).lines() if not line.startswith(" ")]
+        dev["cargo"] = [
+            line.split()[0] for line in r.query(["cargo", "install", "--list"]).lines() if not line.startswith(" ")
+        ]
     write_json(folder / "devtools.json", {k: v for k, v in dev.items() if v})
 
     write_json(folder / "services.json", {"system": services.enabled(r), "user": services.enabled(r, user=True)})
@@ -261,5 +292,8 @@ def export_lists(ctx: RunContext, writer: Any) -> None:
         folder = ctx.user_tmp("lists")
         summary = write_lists(ctx, folder)
         writer.put_dir("lists", folder)
-        ctx.events.ok(_("Lists: {packages} packages, {flatpak} Flatpak apps, {etc} personal files in /etc").format(
-            packages=summary.get("packages", 0), flatpak=summary.get("flatpak", 0), etc=summary.get("etc", 0)))
+        ctx.events.ok(
+            _("Lists: {packages} packages, {flatpak} Flatpak apps, {etc} personal files in /etc").format(
+                packages=summary.get("packages", 0), flatpak=summary.get("flatpak", 0), etc=summary.get("etc", 0)
+            )
+        )

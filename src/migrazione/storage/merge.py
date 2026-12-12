@@ -21,7 +21,12 @@ Progress = Callable[[int, int], None]
 
 
 def _same(a: os.stat_result, b: os.stat_result) -> bool:
-    return stat.S_ISREG(a.st_mode) and stat.S_ISREG(b.st_mode) and a.st_size == b.st_size and int(a.st_mtime) == int(b.st_mtime)
+    return (
+        stat.S_ISREG(a.st_mode)
+        and stat.S_ISREG(b.st_mode)
+        and a.st_size == b.st_size
+        and int(a.st_mtime) == int(b.st_mtime)
+    )
 
 
 def _copy_xattrs(src: str, dst: str) -> None:
