@@ -1,0 +1,475 @@
+"""Programs: system packages, Flatpak apps, Homebrew, developer tools, app profiles."""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from pathlib import Path
+from typing import Any
+
+from migrazione.core.i18n import _, ngettext
+from migrazione.core.model import Default, Group, Item, Section
+from migrazione.engine.context import RunContext
+from migrazione.modules.base import Module
+from migrazione.storage.base import CopyReader
+from migrazione.system import flatpak
+from migrazione.system.packages import AUTOMATIC, aur_available, needs_reboot_after_install
+
+
+def _json(path: Path, default: Any) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def _plan_has(ctx: RunContext, category: str, item: str | None = None) -> bool:
+    plan = ctx.state.get("plan")
+    if plan is None:
+        return False
+    return plan.has(category, item) if item else plan.has_category(category)
+
+
+class ProgramsModule(Module):
+    id = "programs"
+    group = Group.APPS
+    restore_order = 10
+
+    def title(self) -> str:
+        return _("System programs")
+
+    def description(self) -> str:
+        return _("Programs you had installed on the old system and that this distribution offers, "
+                 "with their names translated for it.")
+
+    def _candidates(self, ctx: RunContext, copy: CopyReader) -> dict[str, str]:
+        """{package name here: where it comes from}."""
+        lists = ctx.lists
+        pkgs = _json(lists / "packages.json", {})
+        src_family = pkgs.get("family") or (copy.manifest.get("source") or {}).get("family", "")
+        here = ctx.system.family
+        out: dict[str, str] = {}
+        for name in pkgs.get("user_installed") or []:
+            mapped = ctx.kb.map_package(src_family, here, name)
+            if mapped and mapped not in out:
+                out[mapped] = _("package {name}").format(name=name)
+        if pkgs.get("manager") == "pacman" and ctx.system.package_manager == "pacman":
+            for name in pkgs.get("foreign") or []:
+                out.setdefault(f"aur:{name}", "AUR")
+        for command in _json(lists / "tools.json", []):
+            if ctx.runner.which(command):
+                continue
+            mapped = ctx.kb.tool_package(command, here)
+            if mapped:
+                out.setdefault(mapped, _("command {name}").format(name=command))
+        for svc in (copy.categories().get("network") or {}).get("vpn_types") or []:
+            mapped = ctx.kb.map_package("fedora", here, f"NetworkManager-{svc}")
+            out.setdefault(mapped, _("VPN {kind}").format(kind=svc))
+        return out
+
+    def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        if not (ctx.lists / "packages.json").is_file() and not (ctx.lists / "snap.json").is_file():
+            return None
+        section = self.section()
+        manager = ctx.system.package_manager
+        candidates = self._candidates(ctx, copy)
+        installed = ctx.pm.installed()
+        available = ctx.pm.available()
+        repo, aur, missing = [], [], []
+        for name, origin in sorted(candidates.items()):
+            if name.startswith("aur:"):
+                if name[4:] not in installed:
+                    aur.append((name[4:], origin))
+                continue
+            if name in installed:
+                continue
+            if available is None or name in available:
+                repo.append((name, origin))
+            else:
+                missing.append((name, origin))
+        if missing and available is not None:
+            provided = ctx.pm.provides([n for n, _o in missing])
+            repo += [m for m in missing if m[0] in provided]
+            missing = [m for m in missing if m[0] not in provided]
+        if manager == "pacman" and ctx.system.aur_helper and missing:
+            found = aur_available([n for n, _o in missing]) or set()
+            aur += [m for m in missing if m[0] in found]
+            missing = [m for m in missing if m[0] not in found]
+        if aur and ctx.system.aur_helper:
+            known = aur_available([n for n, _o in aur])
+            if known is not None:
+                missing += [a for a in aur if a[0] not in known]
+                aur = [a for a in aur if a[0] in known]
+        default = Default.ON
+        atomic_note = ""
+        if ctx.system.atomic:
+            default = Default.OFF
+            atomic_note = " " + _("On an image-based system install only what you need: every package is added to the system image.")
+        if manager not in AUTOMATIC:
+            for name, origin in repo:
+                section.add(Item(f"info:{name}", name, None, Default.INFO, _("From the old system: {origin}.").format(origin=origin)))
+        else:
+            for name, origin in repo:
+                section.add(Item(name, name, None, default, _("From the old system: {origin}.").format(origin=origin) + atomic_note))
+        for name, origin in aur:
+            if ctx.system.aur_helper:
+                section.add(Item(f"aur:{name}", _("{name} (AUR)").format(name=name), None, default,
+                                 _("Built from the AUR with {helper}.").format(helper=ctx.system.aur_helper)))
+            else:
+                missing.append((name, origin))
+        if missing:
+            names = ", ".join(n for n, _o in missing[:40]) + (" …" if len(missing) > 40 else "")
+            section.add(Item("info:missing", ngettext("{n} program has no package with the same name here",
+                                                      "{n} programs have no package with the same name here", len(missing)).format(n=len(missing)),
+                             None, Default.INFO,
+                             _("Look for an equivalent, or use Flatpak, Homebrew or a container: {names}").format(names=names)))
+        for snap in _json(ctx.lists / "snap.json", []):
+            if ctx.runner.which("snap"):
+                section.add(Item(f"snap:{snap['name']}", _("{name} (Snap)").format(name=snap["name"]), None, Default.ON,
+                                 "classic" if snap.get("classic") else ""))
+            else:
+                section.add(Item(f"snapinfo:{snap['name']}", _("{name}: it was a Snap").format(name=snap["name"]), None,
+                                 Default.INFO, _("Snap is not available here: look for the Flatpak version on Flathub.")))
+        return section if section.items else None
+
+    def needed_tools(self, ctx: RunContext, copy: CopyReader) -> list[str]:
+        """Programs the restore itself needs, depending on what was chosen."""
+        need = []
+        r = ctx.runner
+        if copy.backend == "mirror" and not r.which("rsync") and copy.target.remote:
+            need.append("rsync")
+        if copy.encrypted_parts() and not r.which("gpg"):
+            need.append("gpg")
+        if (_plan_has(ctx, "flatpakapps") or _plan_has(ctx, "flatpak")) and not r.which("flatpak"):
+            need.append("flatpak")
+        if _plan_has(ctx, "containers"):
+            if not r.which("distrobox"):
+                need.append("distrobox")
+            if not (r.which("podman") or r.which("docker")):
+                need.append("podman")
+        if _plan_has(ctx, "brew") and not r.which("brew"):
+            need += [t for t in ("git", "curl") if not r.which(t)]
+        if _plan_has(ctx, "devtools", "pipx") and not r.which("pipx"):
+            need.append("pipx")
+        return [ctx.kb.tool_package(t, ctx.system.family) for t in need]
+
+    def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
+        manager = ctx.system.package_manager
+        repo = [i for i in items if ":" not in i]
+        repo = list(dict.fromkeys(self.needed_tools(ctx, copy) + repo))
+        aur = [i[4:] for i in items if i.startswith("aur:")]
+        snaps = [i[5:] for i in items if i.startswith("snap:")]
+        if repo and manager in AUTOMATIC:
+            res = ctx.admin("packages.install", _("Installing programs"), manager=manager, names=repo)
+            if res is not None:
+                if res.get("installed"):
+                    ctx.events.ok(ngettext("{n} program installed", "{n} programs installed", len(res["installed"])).format(
+                        n=len(res["installed"])))
+                for name in res.get("failed", []):
+                    ctx.events.warning(_("{name}: not installed").format(name=name))
+                if needs_reboot_after_install(manager, {"transactional-update": ctx.runner.which("transactional-update")}):
+                    ctx.events.report.reboot_recommended = True
+                    ctx.events.manual(_("The new programs become available after a restart."))
+        snap_info = {s["name"]: s for s in _json(ctx.lists / "snap.json", [])}
+        for name in snaps:
+            ctx.admin("snap.install", _("Snap {name}").format(name=name), name=name,
+                      classic=bool(snap_info.get(name, {}).get("classic")))
+        if aur and ctx.system.aur_helper:
+            helper = ctx.system.aur_helper
+            if ctx.dry_run:
+                ctx.events.ok(_("From the AUR: {names}").format(names=", ".join(aur)))
+            elif os.environ.get("SUDO_ASKPASS") or os.isatty(0):
+                args = [helper, "-S", "--needed", "--noconfirm"]
+                if os.environ.get("SUDO_ASKPASS"):
+                    args += ["--sudoloop", "--sudoflags=-A"]
+                if ctx.runner.run([*args, *aur]).ok:
+                    ctx.events.ok(_("From the AUR: {names}").format(names=", ".join(aur)))
+                else:
+                    ctx.events.warning(_("AUR programs not installed: {names}").format(names=", ".join(aur)))
+            else:
+                ctx.events.manual(_("Install from the AUR: {cmd}").format(cmd=f"{helper} -S {' '.join(aur)}"))
+        ctx.runner.forget()
+
+
+class FlatpakAppsModule(Module):
+    id = "flatpakapps"
+    group = Group.APPS
+    restore_order = 20
+
+    def title(self) -> str:
+        return _("Flatpak apps to install")
+
+    def description(self) -> str:
+        return _("Flatpak apps and extensions (themes, plugins) of the old system that are not installed here yet.")
+
+    def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        data = _json(ctx.lists / "flatpak.json", {})
+        if not data:
+            return None
+        here = flatpak.installed_refs(ctx.runner)
+        installed_ids = {i for i, _inst in here}
+        section = self.section()
+        for app in data.get("apps") or []:
+            if app["id"] in installed_ids:
+                continue
+            label = app.get("name") or app["id"]
+            if app.get("installation") == "user":
+                label = _("{name} (for your user only)").format(name=label)
+            section.add(Item(app["id"], label, None, Default.ON, _("{id} from {origin}").format(id=app["id"], origin=app.get("origin", ""))))
+        for rt in data.get("runtimes") or []:
+            ref_id = rt["ref"].removeprefix("runtime/").split("/")[0]
+            if ref_id in installed_ids:
+                continue
+            section.add(Item(f"rt:{rt['ref']}", _("Extension {id}").format(id=ref_id), None, Default.ON,
+                             _("Installed by hand on the old system (themes, plugins, Vulkan layers).")))
+        return section if section.items else None
+
+    def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
+        data = _json(ctx.lists / "flatpak.json", {})
+        urls = {r["name"]: r.get("url", "") for r in data.get("remotes") or []}
+        groups: dict[tuple[str, str], list[str]] = {}
+        for app in data.get("apps") or []:
+            if app["id"] in items:
+                groups.setdefault((app.get("installation", "system"), app.get("origin", "flathub")), []).append(
+                    f"{app['id']}//{app.get('branch') or 'stable'}")
+        for rt in data.get("runtimes") or []:
+            if f"rt:{rt['ref']}" in items:
+                groups.setdefault((rt.get("installation", "system"), "flathub"), []).append(rt["ref"].removeprefix("runtime/"))
+        for (installation, remote), refs in sorted(groups.items()):
+            ctx.events.check_cancel()
+            if installation == "system":
+                res = ctx.admin("flatpak.install", _("Flatpak apps from {remote}").format(remote=remote),
+                                remote=remote, url=urls.get(remote, ""), refs=refs)
+                installed = res.get("installed", []) if res else []
+                failed = res.get("failed", []) if res else []
+            else:
+                if not ctx.runner.which("flatpak") and not ctx.dry_run:
+                    ctx.events.warning(_("Flatpak is not installed: apps for your user were not installed"))
+                    continue
+                ctx.runner.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", flatpak.FLATHUB_URL])
+                base = ["flatpak", "install", "--user", "-y", "--noninteractive"]
+                if ctx.runner.run([*base, remote, *refs]).ok:
+                    installed, failed = refs, []
+                else:
+                    installed, failed = [], []
+                    for ref in refs:
+                        ok = ctx.runner.run([*base, remote, ref]).ok or ctx.runner.run([*base, "flathub", ref.split("//")[0]]).ok
+                        (installed if ok else failed).append(ref)
+            if installed:
+                ctx.events.ok(ngettext("{n} Flatpak app installed", "{n} Flatpak apps installed", len(installed)).format(n=len(installed)))
+            for ref in failed:
+                ctx.events.warning(_("Flatpak app not installed: {id}").format(id=ref.split("//")[0]))
+        self._overrides(ctx)
+
+    def _overrides(self, ctx: RunContext) -> None:
+        from migrazione.modules.checks import rewrite_paths
+
+        user = ctx.lists / "flatpak-overrides-user"
+        if user.is_dir():
+            dest = ctx.home / ".local/share/flatpak/overrides"
+            stage = ctx.user_tmp("overrides-user")
+            shutil.copytree(user, stage, dirs_exist_ok=True)
+            rewrite_paths(ctx, [stage])
+            if not ctx.dry_run:
+                dest.mkdir(parents=True, exist_ok=True)
+                for f in stage.iterdir():
+                    if f.is_file():
+                        shutil.copy2(f, dest / f.name)
+            ctx.events.ok(_("Custom Flatpak permissions (your user)"))
+        system = ctx.lists / "flatpak-overrides-system"
+        if system.is_dir():
+            stage = ctx.user_tmp("overrides-system")
+            shutil.copytree(system, stage, dirs_exist_ok=True)
+            rewrite_paths(ctx, [stage])
+            for f in sorted(stage.iterdir()):
+                if f.is_file():
+                    ctx.admin("flatpak.override", _("Custom Flatpak permissions for {app}").format(app=f.name), app=f.name, file=str(f))
+
+
+class BrewModule(Module):
+    id = "brew"
+    group = Group.APPS
+    restore_order = 100
+
+    def title(self) -> str:
+        return _("Homebrew")
+
+    def description(self) -> str:
+        return _("Packages installed with Homebrew. If Homebrew is missing, it is installed in its standard place.")
+
+    def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        brewfile = ctx.lists / "Brewfile"
+        if not brewfile.is_file():
+            return None
+        have = set(ctx.runner.query(["brew", "list", "-1"]).lines()) if ctx.runner.which("brew") else set()
+        section = self.section()
+        for line in brewfile.read_text(encoding="utf-8").splitlines():
+            parts = line.split(None, 1)
+            if len(parts) < 2 or parts[0] not in ("brew", "cask"):
+                continue
+            name = parts[1].split(",")[0].strip().strip('"')
+            if name.split("/")[-1] in have:
+                continue
+            section.add(Item(f"{parts[0]}:{name}", name + (" (cask)" if parts[0] == "cask" else ""), None))
+        return section if section.items else None
+
+    def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
+        from migrazione.engine.context import BREW_PREFIX
+
+        lines = [line for line in (ctx.lists / "Brewfile").read_text(encoding="utf-8").splitlines() if line.startswith("tap ")]
+        lines += [f'{i.split(":", 1)[0]} "{i.split(":", 1)[1]}"' for i in items]
+        if ctx.dry_run:
+            ctx.events.ok(_("Homebrew packages: {n}").format(n=len(items)))
+            return
+        if not ctx.runner.which("brew"):
+            if ctx.admin("brew.prefix", _("Folder for Homebrew ({path})").format(path=BREW_PREFIX)) is None:
+                ctx.events.manual(_("Install Homebrew, then run: brew bundle install --file=<copy>/lists/Brewfile"))
+                return
+            if not ctx.runner.run(["git", "clone", "--depth=1", "https://github.com/Homebrew/brew", str(BREW_PREFIX / "Homebrew")]).ok:
+                ctx.events.warning(_("Homebrew could not be installed"))
+                return
+            (BREW_PREFIX / "bin").mkdir(parents=True, exist_ok=True)
+            link = BREW_PREFIX / "bin/brew"
+            if not link.exists():
+                link.symlink_to("../Homebrew/bin/brew")
+            ctx.runner.env["PATH"] += f":{BREW_PREFIX / 'bin'}"
+            ctx.runner.forget()
+            from migrazione.modules.shell import add_brew_to_shell
+
+            add_brew_to_shell(ctx)
+            ctx.events.ok(_("Homebrew installed in {path}").format(path=BREW_PREFIX))
+        brewfile = ctx.tmp / "Brewfile"
+        brewfile.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if ctx.runner.run(["brew", "bundle", "install", "--no-upgrade", f"--file={brewfile}"], timeout=None).ok:
+            ctx.events.ok(_("Homebrew packages: {n}").format(n=len(items)))
+        else:
+            ctx.events.warning(_("Some Homebrew packages were not installed, see the log"))
+
+
+class DevToolsModule(Module):
+    id = "devtools"
+    group = Group.APPS
+    restore_order = 110
+
+    def title(self) -> str:
+        return _("Developer tools")
+
+    def description(self) -> str:
+        return _("Tools installed with pipx or uv are installed again with the Python of this system.")
+
+    def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        dev = _json(ctx.lists / "devtools.json", {})
+        if not dev:
+            return None
+        src_py = (copy.manifest.get("source") or {}).get("python", "")
+        section = self.section()
+        if dev.get("pipx"):
+            section.add(Item("pipx", _("Reinstall the pipx tools ({n})").format(n=len(dev["pipx"])), None, Default.ON,
+                             _("Their environments are rebuilt with the Python of this system ({version}).").format(version=ctx.system.python)))
+        if dev.get("uv"):
+            section.add(Item("uv", _("Reinstall the uv tools: {names}").format(names=", ".join(dev["uv"])), None,
+                             Default.ON if src_py != ctx.system.python else Default.OFF,
+                             _("Useful when the Python version changed ({old} to {new}).").format(old=src_py or "?", new=ctx.system.python)))
+        if dev.get("pip_user"):
+            section.add(Item("pipinfo", _("Packages installed with pip --user: {n}").format(n=len(dev["pip_user"])), None, Default.INFO,
+                             _("Listed in lists/devtools.json of the copy: reinstall them with pipx or in a virtual environment.")))
+        if dev.get("npm"):
+            section.add(Item("npminfo", _("Global npm packages: {names}").format(names=", ".join(dev["npm"])), None, Default.INFO,
+                             _("If you used nvm they come back with the settings, otherwise reinstall them with npm -g.")))
+        if dev.get("cargo"):
+            section.add(Item("cargoinfo", _("Programs installed with cargo: {names}").format(names=", ".join(dev["cargo"])), None,
+                             Default.INFO, _("They come back with ~/.cargo; if they do not start, reinstall them with cargo install.")))
+        return section if section.items else None
+
+    def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
+        dev = _json(ctx.lists / "devtools.json", {})
+        if "pipx" in items:
+            if ctx.runner.which("pipx") or ctx.dry_run:
+                ok = ctx.runner.run(["pipx", "reinstall-all"], timeout=None).ok
+                (ctx.events.ok if ok else ctx.events.warning)(_("pipx tools reinstalled") if ok else _("Some pipx tools were not reinstalled"))
+            else:
+                ctx.events.warning(_("pipx is not available: pipx tools were not reinstalled"))
+        if "uv" in items:
+            if ctx.runner.which("uv") or ctx.dry_run:
+                for tool in dev.get("uv") or []:
+                    if not ctx.runner.run(["uv", "tool", "install", "--force", "--reinstall", tool], timeout=None).ok:
+                        ctx.events.warning(_("uv tool {name} not reinstalled").format(name=tool))
+                ctx.events.ok(_("uv tools reinstalled"))
+            else:
+                ctx.events.warning(_("uv is not available: uv tools were not reinstalled"))
+
+
+class ProfilesModule(Module):
+    id = "profiles"
+    group = Group.APPS
+    restore_order = 95
+
+    def title(self) -> str:
+        return _("App profiles between Flatpak, Snap and native versions")
+
+    def description(self) -> str:
+        return _("If this system uses another version of an app (for example native Firefox instead of Flatpak), "
+                 "its profile is moved where the new version looks for it.")
+
+    def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        cats = copy.categories()
+        flatpak_items = {x.get("id") for x in (cats.get("flatpak") or {}).get("items") or []}
+        native_profiles = set((cats.get("config") or {}).get("profiles") or [])
+        apps = {a.get("id") for a in _json(ctx.lists / "flatpak.json", {}).get("apps") or []}
+        section = self.section()
+        for p in ctx.kb.profiles:
+            if p.name in native_profiles or p.flatpak in flatpak_items or p.flatpak in apps:
+                section.add(Item(p.name, _("{name}: move the profile if this system uses another version").format(name=p.name), None,
+                                 Default.ON, _("Native ~/{native}, Flatpak ~/{flatpak}").format(native=p.native, flatpak=p.flatpak_path)))
+        return section if section.items else None
+
+    def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
+        home = ctx.home
+        moved = False
+        for p in ctx.kb.profiles:
+            if p.name not in items:
+                continue
+            native = any(ctx.runner.which(c) for c in p.commands)
+            flat = bool(ctx.runner.which("flatpak")) and ctx.runner.query(["flatpak", "info", p.flatpak]).ok
+            has = {"native": _non_empty(home / p.native), "flatpak": _non_empty(home / p.flatpak_path),
+                   "snap": bool(p.snap) and _non_empty(home / p.snap)}
+            if not any(has.values()) or (native and has["native"]) or (flat and has["flatpak"]):
+                continue
+            if native:
+                dest = p.native
+            elif flat:
+                dest = p.flatpak_path
+            else:
+                continue
+            src = p.native if has["native"] else p.flatpak_path if has["flatpak"] else p.snap
+            if src == dest:
+                continue
+            moved = True
+            if ctx.dry_run:
+                ctx.events.ok(_("{name}: the profile would move from ~/{src} to ~/{dest}").format(name=p.name, src=src, dest=dest))
+                continue
+            target = home / dest
+            if target.exists():
+                aside = ctx.backup_dir / "profiles" / dest
+                aside.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(target), str(aside))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                shutil.move(str(home / src), str(target))
+                ctx.events.ok(_("{name}: profile moved from ~/{src} to ~/{dest}, where the version installed here looks for it").format(
+                    name=p.name, src=src, dest=dest))
+            except OSError as exc:
+                ctx.events.warning(_("{name}: profile not moved ({error})").format(name=p.name, error=exc))
+        if not moved:
+            ctx.events.info(_("Every app finds its profile already"))
+
+
+def _non_empty(path: Path) -> bool:
+    try:
+        return path.is_dir() and any(path.iterdir())
+    except OSError:
+        return False
+
+
+MODULES = [ProgramsModule(), FlatpakAppsModule(), BrewModule(), DevToolsModule(), ProfilesModule()]

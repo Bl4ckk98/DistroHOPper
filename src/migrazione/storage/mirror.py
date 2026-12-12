@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import tempfile
 import time
@@ -227,6 +228,32 @@ class MirrorWriter(CopyWriter):
         os.chmod(tmp, 0o600)
         os.replace(tmp, dest)
 
+    def put_stream(self, relpath: str, command: list[str], runner: Runner) -> bool:
+        dest = self._sub(relpath)
+        if self.root.remote:
+            self.root.ssh(self.runner, ["mkdir", "-p", dest.rsplit("/", 1)[0]])
+            remote = f"cat > {shlex.quote(dest + '.partial')} && mv -f {shlex.quote(dest + '.partial')} {shlex.quote(dest)}"
+            script = f"{shlex.join(command)} | {shlex.join([*self.root.ssh_args(), self.root.ssh_host, remote])}"
+            return runner.stream(["sh", "-o", "pipefail", "-c", script]) == 0
+        Path(dest).parent.mkdir(parents=True, exist_ok=True)
+        script = f"{shlex.join(command)} > {shlex.quote(dest + '.partial')} && mv -f {shlex.quote(dest + '.partial')} {shlex.quote(dest)}"
+        ok = runner.stream(["sh", "-o", "pipefail", "-c", script]) == 0
+        if not ok:
+            Path(dest + ".partial").unlink(missing_ok=True)
+        return ok
+
+    def drop_tree(self, category: str) -> None:
+        if self.root.remote:
+            self.root.ssh(self.runner, ["rm", "-rf", "--", self._sub(f"data/{category}")])
+        else:
+            shutil.rmtree(self._sub(f"data/{category}"), ignore_errors=True)
+
+    def drop_file(self, relpath: str) -> None:
+        if self.root.remote:
+            self.root.ssh(self.runner, ["rm", "-f", "--", self._sub(relpath)])
+        else:
+            Path(self._sub(relpath)).unlink(missing_ok=True)
+
     def commit(self, manifest: dict[str, Any]) -> None:
         text = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
         if self.root.remote:
@@ -350,6 +377,19 @@ class MirrorReader(CopyReader):
             return True
         except OSError:
             return False
+
+    def get_stream(self, relpath: str, command: list[str], runner: Runner) -> bool:
+        src = f"{self.target.path}/{relpath}"
+        if self.target.remote:
+            reader = shlex.join([*self.target.ssh_args(), self.target.ssh_host, shlex.join(["cat", src])])
+        else:
+            reader = shlex.join(["cat", src])
+        return runner.stream(["sh", "-o", "pipefail", "-c", f"{reader} | {shlex.join(command)}"]) == 0
+
+    def has_stream(self, relpath: str) -> bool:
+        if self.target.remote:
+            return self.target.ssh(self.runner, ["test", "-f", f"{self.target.path}/{relpath}"]).ok
+        return Path(self.target.path, relpath).is_file()
 
     def tree_size(self, category: str, root: str) -> int | None:
         if self.target.remote:

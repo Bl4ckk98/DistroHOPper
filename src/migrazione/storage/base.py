@@ -88,6 +88,16 @@ class CopyWriter(ABC):
         """Save one file (for example secure/secrets.tar.gpg), replacing it. Other files stay."""
 
     @abstractmethod
+    def put_stream(self, relpath: str, command: list[str], runner: Any) -> bool:
+        """Save the output of ``command`` (for example ``podman save``) as one file, without a local copy."""
+
+    def drop_tree(self, category: str) -> None:  # noqa: B027 - nothing to do for backends with snapshots
+        """Remove data/<category>/ (when that data moved elsewhere, for example into an encrypted file)."""
+
+    def drop_file(self, relpath: str) -> None:  # noqa: B027
+        """Remove one file of the copy if it exists."""
+
+    @abstractmethod
     def estimate(self, category: str, source_root: Path, roots: list[str], excludes: list[str]) -> int | None:
         """Bytes that a put_tree would write now. None when it cannot be known."""
 
@@ -150,6 +160,17 @@ class CopyReader(ABC):
     @abstractmethod
     def get_file(self, category: str, relpath: str, dest: Path) -> bool:
         """Extract one file of data/<category>/ (for example the old .bashrc) to ``dest``."""
+
+    @abstractmethod
+    def get_stream(self, relpath: str, command: list[str], runner: Any) -> bool:
+        """Feed a file saved with put_stream to the input of ``command`` (for example ``podman load``)."""
+
+    def has_stream(self, relpath: str) -> bool:
+        return relpath in (self.manifest.get("streams") or {})
+
+    def encrypted_parts(self) -> list[str]:
+        """Files of secure/ protected by a password (mirror backend)."""
+        return sorted(k for k, v in (self.manifest.get("secure") or {}).items() if isinstance(v, dict) and v.get("encrypted"))
 
     def versions(self) -> list[Version]:
         return []

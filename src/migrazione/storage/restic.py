@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import shutil
 import tempfile
 from collections.abc import Callable, Iterator
@@ -160,6 +161,7 @@ class ResticWriter(CopyWriter):
         self.retention = retention
         self.extra_excludes = list(extra_excludes or [])
         self.snapshots: dict[str, dict[str, Any]] = {}
+        self.streams: dict[str, str] = {}
 
     @property
     def encrypts_everything(self) -> bool:
@@ -246,6 +248,26 @@ class ResticWriter(CopyWriter):
         shutil.rmtree(dest, ignore_errors=True)
         shutil.copytree(local_dir, dest, symlinks=True)
 
+    def put_stream(self, relpath: str, command: list[str], runner: Runner) -> bool:
+        args = [self.restic.binary, "backup", "--json", "--host", self.host, "--tag", TAG, "--tag", f"stream:{relpath}",
+                "--stdin-from-command", "--stdin-filename", relpath.replace("/", "_"), "--", *command]
+        summary: dict[str, Any] = {}
+
+        def on_line(line: str) -> None:
+            if line.startswith("{"):
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    return
+                if msg.get("message_type") == "summary":
+                    summary.update(msg)
+
+        rc = runner.stream(args, on_line, env=self.restic.env(), mutate=False)
+        if rc == 0 and summary.get("snapshot_id"):
+            self.streams[relpath] = summary["snapshot_id"]
+            return True
+        return False
+
     def put_file(self, relpath: str, local_file: Path) -> None:
         dest = self.meta_dir / relpath
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -263,6 +285,7 @@ class ResticWriter(CopyWriter):
     def commit(self, manifest: dict[str, Any]) -> None:
         for category, snap in self.snapshots.items():
             manifest.setdefault("categories", {}).setdefault(category, {}).update(snap)
+        manifest.setdefault("streams", {}).update(self.streams)
         write_json(self.meta_dir / "manifest.json", manifest)
         rc, _summary = self._backup(META, [str(self.meta_dir)], [], None)
         if rc != 0:
@@ -442,6 +465,13 @@ class ResticReader(CopyReader):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(res.out, encoding="utf-8")
         return True
+
+    def get_stream(self, relpath: str, command: list[str], runner: Runner) -> bool:
+        snapshot = (self.manifest.get("streams") or {}).get(relpath)
+        if not snapshot:
+            return False
+        dump = shlex.join([self.restic.binary, "dump", snapshot, "/" + relpath.replace("/", "_")])
+        return runner.stream(["sh", "-o", "pipefail", "-c", f"{dump} | {shlex.join(command)}"], env=self.restic.env()) == 0
 
     def tree_size(self, category: str, root: str) -> int | None:
         return None
