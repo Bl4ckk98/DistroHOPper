@@ -13,16 +13,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from migrazione.core import i18n
-from migrazione.core.events import Report
-from migrazione.core.history import History
-from migrazione.core.model import Default, Inventory, Item, Section
-from migrazione.core.paths import AppPaths
-from migrazione.core.settings import Job
-from migrazione.gui import theme
-from migrazione.gui.app import MainWindow
-from migrazione.gui.state import AppState
-from migrazione.system.info import SystemInfo
+from distrohopper.core import i18n
+from distrohopper.core.events import Report
+from distrohopper.core.history import History
+from distrohopper.core.model import Default, Inventory, Item, Section
+from distrohopper.core.paths import AppPaths
+from distrohopper.core.settings import Job
+from distrohopper.gui import theme
+from distrohopper.gui.app import MainWindow
+from distrohopper.gui.state import AppState
+from distrohopper.system.info import SystemInfo
 
 
 def main():
@@ -32,7 +32,7 @@ def main():
     theme.load_fonts()
     output = Path(__file__).resolve().parents[1] / "screenshots"
     output.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="migrazione-preview-") as name:
+    with tempfile.TemporaryDirectory(prefix="distrohopper-preview-") as name:
         paths = AppPaths.from_env({}, home=Path(name))
         state = AppState(paths)
         state.detect = lambda: None
@@ -51,11 +51,9 @@ def main():
         state.jobs.save(job)
         history = History(paths)
         record = history.start("backup", "Copy of workstation", job.target)
-        history.finish(
-            record, "ok", Report(), backend="mirror", copy="/media/example/Backup/migrazione-linux-workstation"
-        )
+        history.finish(record, "ok", Report(), backend="mirror", copy="/media/example/Backup/distrohopper-workstation")
         # Preview only: no disk scans or network discovery, before any page exists.
-        from migrazione.gui.widgets import places
+        from distrohopper.gui.widgets import places
 
         places.DestinationPicker.refresh = lambda self: None
         places.CopyPicker.refresh = lambda self, *args, **kwargs: None

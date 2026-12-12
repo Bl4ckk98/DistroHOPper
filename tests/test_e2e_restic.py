@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from conftest import needs
-from migrazione.core.model import Plan
-from migrazione.core.settings import Retention
-from migrazione.engine import runs
-from migrazione.storage import scan_folder
-from migrazione.storage.target import Target
+from distrohopper.core.model import Plan
+from distrohopper.core.settings import Retention
+from distrohopper.engine import runs
+from distrohopper.storage import scan_folder
+from distrohopper.storage.target import Target
 
 
 @needs("restic")

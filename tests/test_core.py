@@ -4,14 +4,14 @@ import os
 import time
 from pathlib import Path
 
-from migrazione.core import i18n, tomlio
-from migrazione.core.files import dir_size, parse_env_file
-from migrazione.core.model import Default, Inventory, Item, Plan, Section
-from migrazione.core.patterns import Matcher, rsync_rules, to_restic
-from migrazione.core.settings import Job, JobStore, Retention
-from migrazione.knowledge import KnowledgeBase
-from migrazione.storage.merge import merge_tree
-from migrazione.storage.target import Target
+from distrohopper.core import i18n, tomlio
+from distrohopper.core.files import dir_size, parse_env_file
+from distrohopper.core.model import Default, Inventory, Item, Plan, Section
+from distrohopper.core.patterns import Matcher, rsync_rules, to_restic
+from distrohopper.core.settings import Job, JobStore, Retention
+from distrohopper.knowledge import KnowledgeBase
+from distrohopper.storage.merge import merge_tree
+from distrohopper.storage.target import Target
 
 
 def test_po_parser_handles_plurals_fuzzy_and_multiline():
@@ -109,7 +109,7 @@ def test_plan_remembers_previous_choices():
 
 
 def test_toml_roundtrip_of_a_job(tmp_path):
-    from migrazione.core.paths import AppPaths
+    from distrohopper.core.paths import AppPaths
 
     paths = AppPaths.from_env({}, home=tmp_path)
     store = JobStore(paths)

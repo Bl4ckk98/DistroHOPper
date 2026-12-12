@@ -15,14 +15,14 @@ from pathlib import Path
 import pytest
 
 from conftest import needs, write_stubs
-from migrazione.core.events import Emitter
-from migrazione.core.model import Default, Plan
-from migrazione.engine import runs
-from migrazione.privileged.client import HelperClient, HelperError
-from migrazione.storage import scan_folder
-from migrazione.storage.target import Target
-from migrazione.system.info import desktop_name
-from migrazione.system.packages import PackageManager
+from distrohopper.core.events import Emitter
+from distrohopper.core.model import Default, Plan
+from distrohopper.engine import runs
+from distrohopper.privileged.client import HelperClient, HelperError
+from distrohopper.storage import scan_folder
+from distrohopper.storage.target import Target
+from distrohopper.system.info import desktop_name
+from distrohopper.system.packages import PackageManager
 
 DESKTOP_FILES = {
     # KDE Plasma
@@ -80,7 +80,7 @@ def test_desktop_settings_survive_a_migration(tmp_path, make_context, monkeypatc
         ),
     )
     assert out.status in ("ok", "warning"), [n.text for n in out.report.errors]
-    copy_dir = disk / "migrazione-linux-vecchio"
+    copy_dir = disk / "distrohopper-vecchio"
     assert "color-scheme='prefer-dark'" in (copy_dir / "lists/dconf.ini").read_text()
     assert json.loads((copy_dir / "lists/desktop.json").read_text())["desktop"] == ""
 
@@ -128,7 +128,7 @@ class _Copy:
 
 
 def test_system_section_offers_keyboard_and_login_picture(tmp_path, make_context):
-    from migrazione.modules.system import SystemModule
+    from distrohopper.modules.system import SystemModule
 
     lists = tmp_path / "lists"
     lists.mkdir()
@@ -171,7 +171,7 @@ def test_restore_warns_when_the_desktop_changes(tmp_path, make_context):
 def helper(tmp_path):
     root = tmp_path / "root"
     (root / "etc").mkdir(parents=True)
-    client = HelperClient(Emitter(cancel=threading.Event()), env={**os.environ, "MIGRAZIONE_TEST_ROOT": str(root)})
+    client = HelperClient(Emitter(cancel=threading.Event()), env={**os.environ, "DISTROHOPPER_TEST_ROOT": str(root)})
     yield client, root, tmp_path
     client.close()
 

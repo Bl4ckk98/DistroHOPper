@@ -9,4 +9,5 @@ dist/
 .ruff_cache/
 *.mo
 /screenshots/
-/src/migrazione/locale/messages.pot
+/src/distrohopper/locale/messages.pot
+.venv-build-*/

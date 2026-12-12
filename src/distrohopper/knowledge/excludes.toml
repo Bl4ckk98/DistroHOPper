@@ -1,0 +1,103 @@
+# What is never copied.
+#
+# Patterns follow rsync rules:
+#   "/x/"     a folder x at the top of the home (anchored)
+#   "x/"      any folder named x, at any depth
+#   "x"       any file or folder named x
+#   "*", "?"  wildcards inside one name; "**" across folders
+# The same patterns are translated for restic.
+
+# Caches and lock files: rebuilt by the programs, never worth copying.
+cache = [
+    ".cache/",
+    "Cache/",
+    "cache/",
+    "Caches/",
+    "CacheStorage/",
+    "Code Cache/",
+    "GPUCache/",
+    "GrShaderCache/",
+    "GraphiteDawnCache/",
+    "DawnCache/",
+    "DawnGraphiteCache/",
+    "DawnWebGPUCache/",
+    "ShaderCache/",
+    "ScriptCache/",
+    "CachedData/",
+    "CachedExtensionVSIXs/",
+    "component_crx_cache/",
+    "Crash Reports/",
+    "Crashpad/",
+    "Singleton*",
+    ".parentlock",
+    "firefox/*/lock",
+    "thunderbird/*/lock",
+    ".thunderbird/*/lock",
+    ".librewolf/*/lock",
+    "__pycache__/",
+    ".Trash-*/",
+]
+
+# Inside the settings: data that belongs to other sections or is huge and
+# can be downloaded again.
+config = [
+    "/.local/share/Steam/",
+    "/.local/share/containers/",
+    "/.local/share/flatpak/",
+    "/.local/share/Trash/",
+    "/.local/share/baloo/",
+    "/.local/share/lutris/",
+    "/.local/share/wineprefixes/",
+    "/.local/share/umu/",
+    "/.local/share/waydroid/",
+    "/.local/share/kwalletd/",
+    "/.local/share/keyrings/",
+    "/.local/share/heroic/",
+    "/.config/gh/",
+    "/.npm/_cacache/",
+    "/.cargo/registry/",
+    "/.cargo/git/",
+    "/.rustup/downloads/",
+    "/.rustup/tmp/",
+    "/.gradle/caches/",
+    "/.m2/repository/",
+    "/.bun/install/cache/",
+    "/.local/share/pnpm/store/",
+    "/go/pkg/mod/cache/",
+]
+
+# Hidden items at the top of the home that never go with the settings
+# (they belong to other sections, or are runtime files).
+top_level = [
+    ".cache", ".var", ".steam", ".steampath", ".steampid", ".nv", ".wine", ".dbus", ".gvfs",
+    ".Xauthority", ".ICEauthority", ".ssh", ".gnupg", ".git-credentials", ".netrc", ".pgpass",
+    ".aws", ".kube", ".docker", ".password-store", ".migrazione-precedenti", ".distrohopper-snapshot",
+]
+top_level_prefixes = [".xsession-errors", ".Trash-", ".migrazione-staging"]
+
+# Steam libraries: installed games are a separate, optional section.
+steam = [
+    "steamapps/common/",
+    "steamapps/shadercache/",
+    "steamapps/downloading/",
+    "steamapps/temp/",
+    "steamapps/workshop/",
+    "steamapps/appmanifest_*.acf",
+    "appcache/httpcache/",
+    "depotcache/",
+]
+steam_games = [
+    "steamapps/shadercache/",
+    "steamapps/downloading/",
+    "steamapps/temp/",
+    "steamapps/compatdata/",
+    "steamapps/libraryfolders.vdf",
+]
+
+secrets = ["/.gnupg/S.*", "*.lock"]
+
+# Folders in the home that are probably synchronised online already.
+cloud_folders = ["Nextcloud*", "ownCloud*", "Dropbox", "OneDrive*", "pCloud*", "MEGA*", "Google Drive", "kDrive*", "Proton Drive*"]
+
+# Whole folders of the home never offered in the folder list.
+skip_folders = ["snap"]

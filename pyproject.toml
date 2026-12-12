@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "migrazione-linux"
+name = "distrohopper"
 dynamic = ["version"]
 description = "Back up a Linux system and move it to another distribution or computer"
 readme = "README.md"
@@ -12,20 +12,20 @@ dependencies = []
 
 [project.optional-dependencies]
 gui = ["PySide6-Essentials>=6.6"]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "fonttools>=4.50", "uharfbuzz>=0.40"]
 bundle = ["pyinstaller>=6.16", "PySide6-Essentials>=6.6"]
 
 [project.scripts]
-migrazione-linux = "migrazione.cli.main:main"
+distrohopper = "distrohopper.cli.main:main"
 
 [tool.setuptools.dynamic]
-version = { attr = "migrazione.__version__" }
+version = { attr = "distrohopper.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-migrazione = [
+distrohopper = [
     "knowledge/*.toml",
     "locale/*.po",
     "gui/fonts/*",

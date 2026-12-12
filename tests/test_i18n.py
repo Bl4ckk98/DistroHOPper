@@ -6,13 +6,13 @@ import re
 import sys
 from pathlib import Path
 
-from migrazione.core import fmt, i18n
+from distrohopper.core import fmt, i18n
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import i18n as extractor  # noqa: E402
 
-PO = ROOT / "src/migrazione/locale/it.po"
+PO = ROOT / "src/distrohopper/locale/it.po"
 PLACEHOLDER = re.compile(r"\{[a-z_]*\}")
 
 

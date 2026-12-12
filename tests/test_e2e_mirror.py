@@ -8,12 +8,12 @@ import time
 from pathlib import Path
 
 from conftest import needs
-from migrazione.core.events import Notice
-from migrazione.core.history import History
-from migrazione.core.model import Plan
-from migrazione.engine import runs
-from migrazione.storage import scan_folder
-from migrazione.storage.target import Target
+from distrohopper.core.events import Notice
+from distrohopper.core.history import History
+from distrohopper.core.model import Plan
+from distrohopper.engine import runs
+from distrohopper.storage import scan_folder
+from distrohopper.storage.target import Target
 
 
 def _files(home: Path, files: dict[str, str]) -> None:
@@ -61,7 +61,7 @@ def test_mirror_backup_restore_and_undo(tmp_path, make_context):
     )
     out = runs.run_export(ctx, req)
     assert out.status in ("ok", "warning"), [n.text for n in out.report.errors + out.report.warnings]
-    copy_dir = disk / "migrazione-linux-bob-pc"
+    copy_dir = disk / "distrohopper-bob-pc"
     manifest = json.loads((copy_dir / "manifest.json").read_text())
     assert manifest["format"] == 3 and manifest["backend"] == "mirror"
     assert (copy_dir / "data/config/.config/app/settings.conf").is_file()
@@ -153,9 +153,9 @@ def test_copy_without_password_keeps_secrets_private(tmp_path, make_context):
         ),
     )
     assert out.status in ("ok", "warning")
-    tar = disk / "migrazione-linux-pc/secure/secrets.tar"
+    tar = disk / "distrohopper-pc/secure/secrets.tar"
     assert tar.is_file() and oct(tar.stat().st_mode & 0o777) == "0o600"
-    assert oct((disk / "migrazione-linux-pc").stat().st_mode & 0o777) == "0o700"
+    assert oct((disk / "distrohopper-pc").stat().st_mode & 0o777) == "0o700"
 
 
 def test_fat_disks_are_refused(tmp_path, make_context):
@@ -177,22 +177,22 @@ def test_fat_disks_are_refused(tmp_path, make_context):
 def test_mirror_round_trip_preserves_user_attributes_and_hardlinks(tmp_path):
     import pytest
 
-    from migrazione.core.runner import Runner
-    from migrazione.storage.base import new_manifest
-    from migrazione.storage.mirror import MirrorReader, MirrorWriter
+    from distrohopper.core.runner import Runner
+    from distrohopper.storage.base import new_manifest
+    from distrohopper.storage.mirror import MirrorReader, MirrorWriter
 
     home = tmp_path / "old"
     (home / "Documents").mkdir(parents=True)
     original = home / "Documents/note.txt"
     original.write_text("note")
     try:
-        os.setxattr(original, "user.migrazione-test", b"fake-tag")
+        os.setxattr(original, "user.distrohopper-test", b"fake-tag")
     except OSError:
         pytest.skip("file system has no user extended attributes")
     os.link(original, home / "Documents/second-name.txt")
     disk = tmp_path / "disk"
     disk.mkdir()
-    writer = MirrorWriter(Target(str(disk)), "migrazione-linux-pc", Runner())
+    writer = MirrorWriter(Target(str(disk)), "distrohopper-pc", Runner())
     writer.open()
     assert writer.put_tree("folders", home, ["Documents"], []).ok
     writer.commit(new_manifest({"host": "pc"}, "mirror"))
@@ -203,5 +203,5 @@ def test_mirror_round_trip_preserves_user_attributes_and_hardlinks(tmp_path):
     result = reader.get_tree("folders", ["Documents"], new_home, [], tmp_path / "replaced", False)
     assert result.ok
     restored = new_home / "Documents/note.txt"
-    assert os.getxattr(restored, "user.migrazione-test") == b"fake-tag"
+    assert os.getxattr(restored, "user.distrohopper-test") == b"fake-tag"
     assert restored.stat().st_ino == (new_home / "Documents/second-name.txt").stat().st_ino

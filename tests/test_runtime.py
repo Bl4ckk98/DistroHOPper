@@ -9,12 +9,12 @@ import time
 
 import pytest
 
-from migrazione.core.events import Cancelled
-from migrazione.core.runner import Result, Runner
-from migrazione.core.settings import Job, Retention
-from migrazione.engine import runs, schedule
-from migrazione.storage.base import new_manifest
-from migrazione.storage.restic import Restic, ResticError
+from distrohopper.core.events import Cancelled
+from distrohopper.core.runner import Result, Runner
+from distrohopper.core.settings import Job, Retention
+from distrohopper.engine import runs, schedule
+from distrohopper.storage.base import new_manifest
+from distrohopper.storage.restic import Restic, ResticError
 
 
 def test_query_cancels_a_silent_process(tmp_path):
@@ -41,17 +41,17 @@ def test_query_timeout_and_binary_input():
 
 
 def test_restore_rebinds_preview_reader(make_context, tmp_path):
-    from migrazione.core.model import Plan
-    from migrazione.storage import scan_folder
-    from migrazione.storage.mirror import MirrorWriter
-    from migrazione.storage.target import Target
+    from distrohopper.core.model import Plan
+    from distrohopper.storage import scan_folder
+    from distrohopper.storage.mirror import MirrorWriter
+    from distrohopper.storage.target import Target
 
     home = tmp_path / "new-home"
     home.mkdir()
     (home / "Documents").mkdir()
     dest = tmp_path / "copies"
     dest.mkdir()
-    writer = MirrorWriter(Target(str(dest)), "migrazione-linux-pc", Runner())
+    writer = MirrorWriter(Target(str(dest)), "distrohopper-pc", Runner())
     writer.open()
     manifest = new_manifest({"host": "pc"}, "mirror")
     writer.commit(manifest)
@@ -65,9 +65,9 @@ def test_restore_rebinds_preview_reader(make_context, tmp_path):
 
 
 def test_snapshot_is_removed_after_interrupted_export(make_context, tmp_path, monkeypatch):
-    from migrazione.core.model import Plan
-    from migrazione.snapshot.btrfs import SnapshotPlan
-    from migrazione.storage.target import Target
+    from distrohopper.core.model import Plan
+    from distrohopper.snapshot.btrfs import SnapshotPlan
+    from distrohopper.storage.target import Target
 
     home = tmp_path / "home"
     home.mkdir()
@@ -102,7 +102,7 @@ class RetentionRunner(Runner):
     def query(self, args, **kwargs):
         command = args[1]
         if command == "forget":
-            assert "migrazione-linux,cat:meta" in args
+            assert "distrohopper,cat:meta" in args
             data = [{"keep": [{"id": "meta-new", "paths": ["/stage/meta"]}], "remove": [{"id": "meta-old"}]}]
         elif command == "dump":
             if self.broken:
@@ -113,7 +113,7 @@ class RetentionRunner(Runner):
             }
         elif command == "snapshots":
             data = [
-                {"id": name, "tags": ["migrazione-linux", tag]}
+                {"id": name, "tags": ["distrohopper", tag]}
                 for name, tag in [
                     ("meta-new", "cat:meta"),
                     ("meta-old", "cat:meta"),
@@ -153,16 +153,16 @@ def test_schedule_escapes_paths_and_rejects_job_id_injection(make_context, tmp_p
     monkeypatch.setattr(sys, "executable", "/opt/My Program/50%/python")
     job = Job("copy-test", "My copy\n[Service]\nExecStart=bad %i", "/backup", schedule="daily")
     schedule.write_units(ctx.paths, job)
-    service = (schedule.unit_dir(ctx.paths) / "migrazione-linux@.service").read_text()
+    service = (schedule.unit_dir(ctx.paths) / "distrohopper@.service").read_text()
     timer = (schedule.unit_dir(ctx.paths) / schedule.timer_name(job)).read_text()
-    assert '"/opt/My Program/50%%/python" -m migrazione' in service
+    assert '"/opt/My Program/50%%/python" -m distrohopper' in service
     assert "\nExecStart=bad" not in timer and "bad %%i" in timer
     with pytest.raises(ValueError):
         schedule.write_units(ctx.paths, Job("../../unsafe", "bad", "/backup"))
 
 
 def test_undo_rejects_missing_or_foreign_originals(make_context, tmp_path):
-    from migrazione.core.history import RunRecord
+    from distrohopper.core.history import RunRecord
 
     home = tmp_path / "home"
     home.mkdir()
@@ -180,9 +180,9 @@ def test_undo_rejects_missing_or_foreign_originals(make_context, tmp_path):
 
 
 def test_failed_undo_preserves_remaining_originals(make_context, tmp_path, monkeypatch):
-    from migrazione.core.history import RunRecord
-    from migrazione.storage import merge
-    from migrazione.storage.base import TreeResult
+    from distrohopper.core.history import RunRecord
+    from distrohopper.storage import merge
+    from distrohopper.storage.base import TreeResult
 
     home = tmp_path / "home"
     home.mkdir()
@@ -198,8 +198,8 @@ def test_failed_undo_preserves_remaining_originals(make_context, tmp_path, monke
 
 
 def test_failed_category_is_an_error_not_a_completed_copy(make_context, tmp_path):
-    from migrazione.modules.base import report_tree
-    from migrazione.storage.base import TreeResult
+    from distrohopper.modules.base import report_tree
+    from distrohopper.storage.base import TreeResult
 
     home = tmp_path / "home"
     home.mkdir()
@@ -209,7 +209,7 @@ def test_failed_category_is_an_error_not_a_completed_copy(make_context, tmp_path
 
 
 def test_portable_program_is_saved_beside_copy(make_context, tmp_path, monkeypatch):
-    from migrazione.storage.target import Target
+    from distrohopper.storage.target import Target
 
     home = tmp_path / "home"
     home.mkdir()
@@ -219,14 +219,14 @@ def test_portable_program_is_saved_beside_copy(make_context, tmp_path, monkeypat
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "executable", str(binary))
     monkeypatch.setattr(runs, "restic_for", lambda _ctx: None)
-    runs._save_program(ctx, Target(str(tmp_path)), "migrazione-linux-pc")
-    saved = tmp_path / "migrazione-linux-pc.program/migrazione-linux"
+    runs._save_program(ctx, Target(str(tmp_path)), "distrohopper-pc")
+    saved = tmp_path / "distrohopper-pc.program/distrohopper"
     assert saved.read_bytes() == binary.read_bytes()
     assert saved.stat().st_mode & 0o100
 
 
 def test_languages_work_when_bundle_has_no_catalog_directory(tmp_path, monkeypatch):
-    from migrazione.core import i18n
+    from distrohopper.core import i18n
 
     monkeypatch.setattr(i18n.resources, "files", lambda _package: tmp_path / "not-shipped")
     assert i18n.available_languages() == ["en"]

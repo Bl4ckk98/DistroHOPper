@@ -9,83 +9,16 @@ from __future__ import annotations
 
 import os
 import shutil
-import stat
 import threading
 from pathlib import Path
 
 import pytest
 
-from migrazione.core.events import Emitter
-from migrazione.core.paths import AppPaths
-from migrazione.core.settings import Settings
-from migrazione.system.info import SystemInfo
-
-STUBS = [
-    "systemctl",
-    "pgrep",
-    "pkill",
-    "kquitapp5",
-    "kquitapp6",
-    "kstart",
-    "plasmashell",
-    "gnome-shell",
-    "dconf",
-    "gsettings",
-    "flatpak",
-    "nmcli",
-    "bluetoothctl",
-    "podman",
-    "docker",
-    "distrobox",
-    "steam",
-    "crontab",
-    "lpstat",
-    "firewall-cmd",
-    "virsh",
-    "hostnamectl",
-    "timedatectl",
-    "localectl",
-    "lspci",
-    "snap",
-    "brew",
-    "pipx",
-    "uv",
-    "npm",
-    "cargo",
-    "rpm",
-    "dnf",
-    "dnf5",
-    "rpm-ostree",
-    "pacman",
-    "apt-get",
-    "apt-mark",
-    "apt-cache",
-    "dpkg-query",
-    "zypper",
-    "paru",
-    "yay",
-    "pkexec",
-    "sudo",
-    "notify-send",
-    "secret-tool",
-    "fc-list",
-    "btrfs",
-    "locale",
-    "nix",
-    "lsblk",
-    "findmnt",
-]
-
-
-def write_stubs(folder: Path, extra: dict[str, str] | None = None) -> Path:
-    folder.mkdir(parents=True, exist_ok=True)
-    scripts = {name: "#!/bin/sh\nexit 1\n" for name in STUBS}
-    scripts.update(extra or {})
-    for name, body in scripts.items():
-        p = folder / name
-        p.write_text(body)
-        p.chmod(p.stat().st_mode | stat.S_IXUSR)
-    return folder
+from distrohopper.core.events import Emitter
+from distrohopper.core.paths import AppPaths
+from distrohopper.core.settings import Settings
+from distrohopper.system.info import SystemInfo
+from stubs import STUBS, write_stubs  # noqa: F401
 
 
 def needs(*tools: str):
@@ -113,12 +46,12 @@ def system_for(home: Path, host: str = "pc", distro_id: str = "fedora") -> Syste
 @pytest.fixture
 def make_context(tmp_path, monkeypatch):
     """make_context(home, dry_run=False, host="pc") -> RunContext on a fake system."""
-    from migrazione.engine.context import RunContext
+    from distrohopper.engine.context import RunContext
 
     stubs = write_stubs(tmp_path / "stubs")
     path = f"{stubs}:{os.environ.get('PATH', '/usr/bin:/bin')}"
     monkeypatch.setenv("PATH", path)
-    monkeypatch.setenv("MIGRAZIONE_TEST_ROOT", str(tmp_path / "root"))
+    monkeypatch.setenv("DISTROHOPPER_TEST_ROOT", str(tmp_path / "root"))
     monkeypatch.delenv("XDG_CURRENT_DESKTOP", raising=False)
     created = []
 
@@ -128,7 +61,7 @@ def make_context(tmp_path, monkeypatch):
             "HOME": str(home),
             "USER": os.environ.get("USER", "user"),
             "LANG": "C.UTF-8",
-            "MIGRAZIONE_TEST_ROOT": str(tmp_path / "root"),
+            "DISTROHOPPER_TEST_ROOT": str(tmp_path / "root"),
         }
         paths = AppPaths.from_env(env, home=home)
         ctx = RunContext.create(

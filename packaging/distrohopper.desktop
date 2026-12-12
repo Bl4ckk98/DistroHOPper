@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=DistroHOPper
+GenericName=System migration
+GenericName[it]=Migrazione del sistema
+Comment=Change Linux distribution without starting from scratch: back up, move and restore apps, settings and files
+Comment[it]=Cambia distribuzione Linux senza ricominciare da zero: salva, sposta e ripristina app, impostazioni e file
+Exec=distrohopper gui
+Icon=distrohopper
+Terminal=false
+Categories=System;Utility;Archiving;
+Keywords=backup;restore;migration;distro;hop;restic;migrazione;ripristino;copia;
+StartupNotify=true
+StartupWMClass=distrohopper

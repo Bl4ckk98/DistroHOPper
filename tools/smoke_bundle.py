@@ -11,12 +11,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
-from conftest import write_stubs
+from stubs import write_stubs
 
 
 def main():
-    binary = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/migrazione-linux").resolve()
-    with tempfile.TemporaryDirectory(prefix="migrazione-bundle-test-") as name:
+    binary = Path(sys.argv[1] if len(sys.argv) > 1 else "dist/distrohopper").resolve()
+    with tempfile.TemporaryDirectory(prefix="distrohopper-bundle-test-") as name:
         root = Path(name)
         stubs = write_stubs(root / "stubs")
         env = dict(os.environ)
@@ -35,7 +35,7 @@ def main():
                 raise RuntimeError(result.stderr)
         # Boot the helper as the current user, using its fake root. An unknown
         # operation must be rejected before any administrative action is run.
-        helper_env = {**env, "MIGRAZIONE_TEST_ROOT": str(root / "fake-root")}
+        helper_env = {**env, "DISTROHOPPER_TEST_ROOT": str(root / "fake-root")}
         result = subprocess.run(
             [str(binary), "--privileged-helper"],
             env=helper_env,

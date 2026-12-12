@@ -8,10 +8,10 @@ import time
 import pytest
 
 from conftest import needs
-from migrazione.core.model import Plan
-from migrazione.engine import runs
-from migrazione.transfer import protocol, session
-from migrazione.transfer.server import Receiver
+from distrohopper.core.model import Plan
+from distrohopper.engine import runs
+from distrohopper.transfer import protocol, session
+from distrohopper.transfer.server import Receiver
 
 
 def test_code_and_proofs():

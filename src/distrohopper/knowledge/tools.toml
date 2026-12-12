@@ -1,0 +1,194 @@
+# Programs found by their command, even when installed outside the package
+# manager (an image, a manual install). On the new system, if the command is
+# missing, the package that provides it is offered.
+#
+# "command" is the executable to look for; the family keys name the package.
+# A value starting with "aur:" exists only in the AUR (Arch family).
+
+[[tool]]
+command = "flatpak"
+
+[[tool]]
+command = "rsync"
+
+[[tool]]
+command = "gpg"
+fedora = "gnupg2"
+arch = "gnupg"
+debian = "gnupg"
+suse = "gpg2"
+void = "gnupg"
+alpine = "gnupg"
+
+[[tool]]
+command = "zstd"
+
+[[tool]]
+command = "git"
+
+[[tool]]
+command = "curl"
+
+[[tool]]
+command = "restic"
+
+[[tool]]
+command = "distrobox"
+
+[[tool]]
+command = "podman"
+
+[[tool]]
+command = "docker"
+fedora = "moby-engine"
+debian = "docker.io"
+
+[[tool]]
+command = "steam"
+debian = "steam-installer"
+
+[[tool]]
+command = "lutris"
+
+[[tool]]
+command = "heroic"
+arch = "aur:heroic-games-launcher-bin"
+
+[[tool]]
+command = "gamescope"
+
+[[tool]]
+command = "mangohud"
+alpine = "mangohud"
+
+[[tool]]
+command = "gamemoded"
+fedora = "gamemode"
+arch = "gamemode"
+debian = "gamemode"
+void = "gamemode"
+
+[[tool]]
+command = "wine"
+
+[[tool]]
+command = "winetricks"
+
+[[tool]]
+command = "kdeconnect-cli"
+fedora = "kde-connect"
+arch = "kdeconnect"
+debian = "kdeconnect"
+suse = "kdeconnect-kde"
+void = "kdeconnect"
+
+[[tool]]
+command = "openrgb"
+suse = "OpenRGB"
+
+[[tool]]
+command = "tailscale"
+
+[[tool]]
+command = "syncthing"
+
+[[tool]]
+command = "btop"
+
+[[tool]]
+command = "nvtop"
+
+[[tool]]
+command = "fish"
+
+[[tool]]
+command = "zsh"
+
+[[tool]]
+command = "virsh"
+fedora = "libvirt"
+arch = "libvirt"
+debian = "libvirt-clients"
+suse = "libvirt"
+void = "libvirt"
+alpine = "libvirt"
+
+[[tool]]
+command = "qemu-system-x86_64"
+fedora = "qemu-kvm"
+arch = "qemu-full"
+debian = "qemu-system-x86"
+suse = "qemu-x86"
+void = "qemu"
+alpine = "qemu-system-x86_64"
+
+[[tool]]
+command = "ntfs-3g"
+
+[[tool]]
+command = "crontab"
+fedora = "cronie"
+arch = "cronie"
+debian = "cron"
+suse = "cronie"
+void = "cronie"
+alpine = "cronie"
+
+[[tool]]
+command = "pipx"
+arch = "python-pipx"
+suse = "python3-pipx"
+
+[[tool]]
+command = "uv"
+
+[[tool]]
+command = "fastfetch"
+
+[[tool]]
+command = "starship"
+
+[[tool]]
+command = "zoxide"
+
+[[tool]]
+command = "fzf"
+
+[[tool]]
+command = "atuin"
+
+[[tool]]
+command = "direnv"
+
+[[tool]]
+command = "input-remapper-control"
+fedora = "input-remapper"
+arch = "aur:input-remapper-git"
+debian = "input-remapper"
+suse = "input-remapper"
+
+[[tool]]
+command = "waydroid"
+
+[[tool]]
+command = "wg"
+fedora = "wireguard-tools"
+arch = "wireguard-tools"
+debian = "wireguard-tools"
+suse = "wireguard-tools"
+void = "wireguard-tools"
+alpine = "wireguard-tools"
+
+# Libraries needed by programs that live outside the package manager.
+# Each family lists its package names, the first available one is installed.
+
+[[library]]
+soname = "libfuse.so.2"
+reason = "appimage"
+fedora = ["fuse-libs"]
+arch = ["fuse2"]
+debian = ["libfuse2t64", "libfuse2"]
+suse = ["libfuse2"]
+void = ["fuse"]
+alpine = ["fuse"]
+solus = ["fuse2"]

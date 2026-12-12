@@ -1,6 +1,6 @@
 # Architettura e personalizzazione
 
-`src/migrazione/` contiene l'applicazione. `legacy/` conserva lo script iniziale; non partecipa al programma v3.
+`src/distrohopper/` contiene l'applicazione. `legacy/` conserva lo script iniziale; non partecipa al programma v3.
 
 | Cartella | Responsabilità |
 | --- | --- |
@@ -18,18 +18,18 @@
 
 Il programma rispetta `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` e `XDG_CACHE_HOME`.
 
-- Configurazione: `~/.config/migrazione-linux/`, con `settings.toml`, `jobs/` e `knowledge/`.
-- Cronologia, registri e file sostituiti: `~/.local/state/migrazione-linux/`.
-- Strumenti scaricati e copie ricevute: `~/.local/share/migrazione-linux/`.
-- Metadati estratti e area di lavoro: `~/.cache/migrazione-linux/`.
+- Configurazione: `~/.config/distrohopper/`, con `settings.toml`, `jobs/` e `knowledge/`.
+- Cronologia, registri e file sostituiti: `~/.local/state/distrohopper/`.
+- Strumenti scaricati e copie ricevute: `~/.local/share/distrohopper/`.
+- Metadati estratti e area di lavoro: `~/.cache/distrohopper/`.
 
 La cartella del programma contenente copie ricevute, log e cache viene esclusa dai backup della home. Le scelte salvate vengono portate, ma i timer importati restano spenti dopo un ripristino.
 
 ## Tabelle estendibili
 
-Copia i file pertinenti da `src/migrazione/knowledge/` a `~/.config/migrazione-linux/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili.
+Copia i file pertinenti da `src/distrohopper/knowledge/` a `~/.config/distrohopper/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili.
 
-Le traduzioni sono file `.po` in `src/migrazione/locale/`, letti direttamente. Le stringhe sorgente sono in inglese; il catalogo italiano è completo. Un nuovo catalogo rende la lingua disponibile nelle impostazioni, e il cambio di lingua ricostruisce la finestra senza riavvio. `tools/i18n.py` estrae le stringhe (`extract`), elenca quelle da tradurre (`check it`) e aggiunge le nuove a un catalogo (`update it`); `tests/test_i18n.py` controlla completezza e segnaposto.
+Le traduzioni sono file `.po` in `src/distrohopper/locale/`, letti direttamente. Le stringhe sorgente sono in inglese; il catalogo italiano è completo. Un nuovo catalogo rende la lingua disponibile nelle impostazioni, e il cambio di lingua ricostruisce la finestra senza riavvio. `tools/i18n.py` estrae le stringhe (`extract`), elenca quelle da tradurre (`check it`) e aggiunge le nuove a un catalogo (`update it`); `tests/test_i18n.py` controlla completezza e segnaposto.
 
 ## Formati delle copie
 

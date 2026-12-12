@@ -17,4 +17,11 @@ La riscrittura dello script 2.0 è ora un'applicazione Python con interfaccia Py
 - Impostazioni del desktop e di sistema: ripristino del layout di tastiera del desktop e della schermata di accesso, immagine dell'utente nella schermata di accesso, configurazioni di SDDM, GDM e LightDM modificate dall'utente (riconosciute anche quando appartengono a un pacchetto), avviso quando il nuovo sistema usa un altro desktop. Test di migrazione completa delle impostazioni di KDE Plasma, GNOME (dconf), Xfce e Hyprland.
 - Strumento di anteprima: tema applicato prima di creare la finestra (prima mostrava il carattere di ripiego), nessuna lettura dei dischi reali, lingua selezionabile.
 
+- Nuovo nome: DistroHOPper (comando `distrohopper`, cartelle `~/.config/distrohopper` e simili, copie `distrohopper-<computer>`). Le cartelle con il nome precedente vengono spostate al primo avvio, le copie `migrazione-linux-*` vengono ancora trovate e i blocchi della shell scritti dal vecchio script vengono riconosciuti.
+- Logo e identità: marchio a cartello con il salto tra due piattaforme, nella barra laterale, come icona della finestra e nel README, con schermate dell'app; voce di menu e icona installabili per l'utente (`distrohopper menu install` o dalle impostazioni).
+- Build portatile in un container AlmaLinux 9 con podman, adatta anche ai sistemi immutabili, oppure con il Python del sistema in un ambiente separato per versione; risolve l'errore `No module named PyInstaller` dovuto a un ambiente creato dentro l'editor in Flatpak.
+
+- AppImage: riconosciute dal loro contenuto, elencate nella copia con un avviso per quelle in cartelle escluse; al ripristino viene proposta la libreria FUSE 2 con il nome giusto per ogni distribuzione. Test del client Nextcloud in AppImage spostato da una home in `/var/home` a una in `/home`.
+- Build: la prova del pacchetto nel container gira come utente normale; un avvio della GUI non riuscito mostra la causa reale invece di un generico «serve PySide6».
+
 La versione resta identificata come sviluppo finché non viene validata su migrazioni reali e su più distribuzioni.

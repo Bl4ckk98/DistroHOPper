@@ -38,3 +38,12 @@ Revisione del lavoro precedente, aggiunta della traduzione italiana e delle impo
 - Controllo visivo degli screenshot in italiano, chiaro e scuro, a 1180 × 780 e 900 × 600: testi entro i propri spazi, menu a tendina aperto come elenco di 12 righe con barra di scorrimento.
 
 La migrazione delle impostazioni del desktop è provata su home fittizie con file reali di KDE Plasma, GNOME, Xfce e Hyprland; non è una prova su una sessione grafica reale. Layout di tastiera, immagine dell'utente e file del login grafico sono verificati sull'helper con radice fittizia: `localectl` e la scrittura in `/var/lib/AccountsService` reali restano da provare su un sistema di prova.
+
+## Terza verifica: DistroHOPper, build e AppImage
+
+- Ambiente Flatpak con PySide6: **62 test superati, 7 saltati** (rsync e restic assenti).
+- Host con rsync reale: **62 test superati, 2 saltati** (suite GUI senza PySide6 e restic assente). Comprende lo scenario Nextcloud in AppImage spostato da `/var/home/anna` a `/home/anna`: eseguibile, account, cartella sincronizzata con il suo database, avvio automatico e voce di menu tornano, con i percorsi aggiornati.
+- Build portatile con `tools/build-portable.sh` eseguita sull'host Bazzite con podman, in AlmaLinux 9: ELF di 58 MB; dentro il container la prova avvia CLI, helper e GUI fuori schermo come utente normale. Lo stesso ELF supera la prova anche sull'host.
+- `ruff check`, `ruff format --check`, `git diff --check` e catalogo italiano completo.
+
+Restano non provati: il ripristino restic end-to-end (restic assente), l'avvio di un'AppImage vera dopo l'installazione di FUSE 2, l'eseguibile su altre distribuzioni oltre a Bazzite e AlmaLinux 9.

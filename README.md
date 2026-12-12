@@ -1,20 +1,35 @@
-# Migrazione Linux
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/distrohopper-wordmark-dark.svg">
+    <img src="docs/assets/distrohopper-wordmark.svg" alt="DistroHOPper" width="440">
+  </picture>
+</p>
 
-Porta app, impostazioni e file da un sistema Linux a un altro. Un'unica applicazione con interfaccia grafica, comandi per il terminale, copie incrementali e report delle operazioni.
+<p align="center"><strong>Cambia distribuzione Linux senza ricominciare da zero.</strong></p>
 
-La versione 3 sostituisce il vecchio script unico. Il motore è indipendente dalla GUI: copie manuali, pianificate e trasferimenti usano le stesse scelte e verifiche.
+DistroHOPper salva app, impostazioni, chiavi e file del tuo sistema e li riporta su un'altra distribuzione o su un altro computer: traduce i nomi dei pacchetti, sposta i profili tra versioni Flatpak, Snap e native, unisce i file della shell e ti dice cosa resta da fare a mano. Copie su disco, su un server SSH o direttamente da un computer all'altro, con anteprima prima di ogni ripristino.
+
+<p align="center"><img src="docs/assets/screenshot-overview.png" alt="La panoramica di DistroHOPper: ultima copia, copie pianificate e dati del computer" width="820"></p>
+
+È la versione 3 del programma nato come Migrazione Linux: un motore unico per interfaccia grafica, terminale e copie pianificate.
 
 ## Avvio
 
-Serve Linux con Python 3.11 o successivo. Per installare dai sorgenti:
+Il modo più semplice è l'eseguibile portatile: un solo file, con Python e Qt inclusi, che funziona anche sui sistemi immutabili. Vedi [Costruire l'eseguibile](#costruire-leseguibile).
+
+Dai sorgenti serve Python 3.11 o successivo:
 
 ```sh
-python3 -m venv .venv
+python3 -m venv --clear .venv
 .venv/bin/python -m pip install '.[gui]'
-.venv/bin/migrazione-linux
+.venv/bin/distrohopper
 ```
 
-Senza desktop, il comando mostra l'aiuto. `migrazione-linux gui` apre esplicitamente la finestra. Avvia il programma come utente normale: la password amministratore viene chiesta quando una scelta richiede modifiche al sistema.
+Crea l'ambiente con il Python del sistema su cui lo userai. Un `.venv` creato dentro un editor in Flatpak (per esempio VS Code da Flathub) usa un altro Python e dal terminale dell'host non trova i suoi pacchetti: è l'errore `No module named PyInstaller`. In quel caso ricrealo con `--clear` da un terminale dell'host.
+
+Per aggiungere il programma al menu delle applicazioni: `distrohopper menu install`, oppure **Impostazioni → Menu delle applicazioni**.
+
+Senza desktop, il comando mostra l'aiuto. `distrohopper gui` apre esplicitamente la finestra. Avvia il programma come utente normale: la password amministratore viene chiesta quando una scelta richiede modifiche al sistema.
 
 Puoi anche usare l'eseguibile portatile prodotto da `tools/build-portable.sh`, senza installare Python o PySide6 sul computer di destinazione. Quando esegui una copia locale dal programma portatile, viene conservato anche l'eseguibile nella cartella accanto alla copia, con suffisso `.program`, insieme a restic se disponibile. Gli strumenti di sistema elencati sotto restano necessari per le rispettive funzioni. Consulta la [compatibilità della build](docs/development.md) prima di portare l'ELF su un altro sistema.
 
@@ -27,6 +42,29 @@ Puoi anche usare l'eseguibile portatile prodotto da `tools/build-portable.sh`, s
 5. Avvia la copia. I passaggi, i messaggi e il registro mostrano cosa accade. Il report rimane in **History** ed è esportabile in HTML o JSON.
 
 Una copia su un altro disco protegge anche dalla formattazione della sorgente. Una cartella sullo stesso disco non offre questa protezione.
+
+## Costruire l'eseguibile
+
+Su qualsiasi distribuzione, anche immutabile (Bazzite, Silverblue, Kinoite, Aurora, Bluefin), con podman o docker:
+
+```sh
+tools/build-portable.sh
+./dist/distrohopper
+```
+
+La build gira in un container AlmaLinux 9 e non installa nulla nel sistema: la prima volta scarica circa 400 MB, che restano in `~/.cache/distrohopper-build` per le build successive. Il file `dist/distrohopper` funziona sulle distribuzioni con glibc 2.34 o successiva: Ubuntu 22.04 e seguenti, Debian 12, Fedora, RHEL 9, Arch, CachyOS, openSUSE Tumbleweed. Non su Debian 11 né su openSUSE Leap 15.
+
+Per includere restic nell'eseguibile: `DISTROHOPPER_RESTIC=/percorso/restic tools/build-portable.sh`.
+
+Senza container, con il Python del sistema:
+
+```sh
+tools/build-portable.sh --native
+```
+
+È più veloce, ma l'eseguibile richiede una glibc almeno pari a quella del sistema su cui lo costruisci. Altre modalità e controlli sono nella [guida di sviluppo](docs/development.md).
+
+<p align="center"><img src="docs/assets/screenshot-content.png" alt="La scelta del contenuto da copiare, con dimensioni e spiegazione di ogni voce" width="820"></p>
 
 ## Quale formato scegliere
 
@@ -52,11 +90,15 @@ Dopo un ripristino le pianificazioni importate vengono disattivate. Riattivale q
 
 Sul computer nuovo scegli **Transfer → Receive here**. Su quello vecchio scegli **Send this computer**, seleziona il destinatario e inserisci il codice mostrato. Poi scegli il contenuto da inviare. Il destinatario conserva una copia locale che puoi ripristinare anche in seguito.
 
-Per l'individuazione automatica serve UDP 47811; la ricezione usa TCP 47810 oppure la porta libera mostrata nell'interfaccia. Puoi inserire l'indirizzo a mano. Il programma non modifica il firewall. La destinazione predefinita è `~/.local/share/migrazione-linux/received/`.
+Per l'individuazione automatica serve UDP 47811; la ricezione usa TCP 47810 oppure la porta libera mostrata nell'interfaccia. Puoi inserire l'indirizzo a mano. Il programma non modifica il firewall. La destinazione predefinita è `~/.local/share/distrohopper/received/`.
 
 ## Cosa viene portato
 
 Impostazioni della home, dati Flatpak, profili browser e app, shell e dotfile, cartelle personali, salvataggi e librerie Steam, chiavi SSH e GPG, portachiavi, Wi-Fi e VPN, container e volumi, elenchi di pacchetti e strumenti, impostazioni di sistema selezionate. La disponibilità dipende da ciò che è installato e dai permessi concessi.
+
+**AppImage.** Tornano con la cartella che le contiene (per esempio `~/Applications`, `~/AppImages` o `~/.local/bin`), le loro impostazioni con quelle delle app e le voci di menu e di avvio automatico con `~/.local/share` e `~/.config`, con i percorsi aggiornati se la home cambia posizione. La copia avvisa se un'AppImage sta in una cartella esclusa. Al ripristino viene proposta la libreria FUSE 2, che quasi tutte le AppImage richiedono e che alcune distribuzioni non installano di serie (su Arch e CachyOS è `fuse2`).
+
+Un client come Nextcloud torna collegato: account e cartelle sincronizzate stanno in `~/.config/Nextcloud`, il token di accesso nel portafoglio di KDE o nel portachiavi di GNOME, lo stato della sincronizzazione nella cartella stessa. Per ritrovarlo così com'è servono tre voci: le impostazioni, chiavi e password (con la stessa password di accesso, il portafoglio si sblocca da solo) e la cartella sincronizzata. Senza quest'ultima il client la riscarica dal server; senza il portafoglio chiede di accedere di nuovo.
 
 Le tabelle dei pacchetti distinguono Fedora, Arch, Debian e openSUSE; rilevano anche i sistemi Fedora a immagine.
 
@@ -85,16 +127,16 @@ L'interfaccia è in italiano e in inglese e segue la lingua del sistema. Puoi sc
 ## Terminale
 
 ```sh
-migrazione-linux inventory --fast
-migrazione-linux backup --to /percorso/disco --backend mirror --no-secrets
-migrazione-linux backup --to ssh://utente@server/srv/copie --backend restic --password-file /percorso/password
-migrazione-linux copies /percorso/disco
-migrazione-linux preview --from /percorso/disco
-migrazione-linux restore --from /percorso/disco
-migrazione-linux verify --from /percorso/disco --read-percent 5
-migrazione-linux jobs list
-migrazione-linux history
-migrazione-linux receive
+distrohopper inventory --fast
+distrohopper backup --to /percorso/disco --backend mirror --no-secrets
+distrohopper backup --to ssh://utente@server/srv/copie --backend restic --password-file /percorso/password
+distrohopper copies /percorso/disco
+distrohopper preview --from /percorso/disco
+distrohopper restore --from /percorso/disco
+distrohopper verify --from /percorso/disco --read-percent 5
+distrohopper jobs list
+distrohopper history
+distrohopper receive
 ```
 
 Usa `--select SEZIONE/VOCE` e `--exclude SEZIONE/VOCE` per modificare la selezione; gli identificativi sono mostrati da `inventory`. `--no-secrets` esclude le categorie sensibili. Per restic `restore --snapshot-id ID` sceglie uno snapshot dei metadati. I comandi espongono i dettagli con `--help`.
@@ -109,4 +151,4 @@ Usa `--select SEZIONE/VOCE` e `--exclude SEZIONE/VOCE` per modificare la selezio
 
 Le copie v2 vengono riconosciute leggendo il manifest come dati, senza eseguirlo. Il ripristino v2 non è implementato dalla v3; il vecchio script in `legacy/` è conservato come riferimento storico e contiene difetti noti. Non usarlo per aprire copie non fidate.
 
-I font Overpass e Overpass Mono sono distribuiti con la loro [licenza SIL Open Font License](src/migrazione/gui/fonts/OFL-Overpass.txt).
+I font Overpass e Overpass Mono sono distribuiti con la loro [licenza SIL Open Font License](src/distrohopper/gui/fonts/OFL-Overpass.txt).

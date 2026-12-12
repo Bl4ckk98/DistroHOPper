@@ -15,13 +15,13 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from conftest import system_for, write_stubs
-from migrazione.core.paths import AppPaths
-from migrazione.core.settings import Job
-from migrazione.gui import theme
-from migrazione.gui.app import MainWindow
-from migrazione.gui.state import AppState
-from migrazione.storage import scan_folder
-from migrazione.storage.target import Target
+from distrohopper.core.paths import AppPaths
+from distrohopper.core.settings import Job
+from distrohopper.gui import theme
+from distrohopper.gui.app import MainWindow
+from distrohopper.gui.state import AppState
+from distrohopper.storage import scan_folder
+from distrohopper.storage.target import Target
 
 pytestmark = pytest.mark.gui
 
@@ -47,7 +47,7 @@ def window(tmp_path, monkeypatch):
         monkeypatch.setenv(key, str(home / value))
     stubs = write_stubs(tmp_path / "stubs")
     monkeypatch.setenv("PATH", f"{stubs}:{os.environ.get('PATH', '/usr/bin:/bin')}")
-    monkeypatch.setenv("MIGRAZIONE_TEST_ROOT", str(tmp_path / "root"))
+    monkeypatch.setenv("DISTROHOPPER_TEST_ROOT", str(tmp_path / "root"))
     paths = AppPaths.from_env({}, home=home)
     state = AppState(paths)
     state.system = system_for(home)
@@ -175,8 +175,8 @@ def test_close_waits_for_cancelled_worker(window):
 
 
 def test_language_and_theme_change_rebuild_the_window(window):
-    from migrazione.core import i18n
-    from migrazione.gui.app import Shell
+    from distrohopper.core import i18n
+    from distrohopper.gui.app import Shell
 
     app = QApplication.instance()
     shell = Shell(app, window.state)
@@ -211,7 +211,7 @@ def test_wheel_over_an_unfocused_list_scrolls_the_page(window):
     from PySide6.QtCore import QPoint, QPointF, Qt
     from PySide6.QtGui import QWheelEvent
 
-    from migrazione.gui.app import InputGuard
+    from distrohopper.gui.app import InputGuard
 
     app = QApplication.instance()
     guard = InputGuard(app)

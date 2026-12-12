@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 
 from conftest import write_stubs
-from migrazione.core.model import Default, Plan
-from migrazione.modules.apps import ProgramsModule
-from migrazione.modules.shell import ShellModule, added_lines, drop_missing_sources
+from distrohopper.core.model import Default, Plan
+from distrohopper.modules.apps import ProgramsModule
+from distrohopper.modules.shell import ShellModule, added_lines, drop_missing_sources
 
 
 class FakeCopy:
@@ -115,4 +115,4 @@ def test_bashrc_is_merged_on_another_distribution(tmp_path, make_context):
     merged = (home / ".bashrc").read_text()
     assert merged.startswith("# Arch default bashrc")
     assert "alias gs='git status'" in merged and "export EDITOR=vim" in merged
-    assert merged.count("# >>> Migrazione Linux >>>") == 1
+    assert merged.count("# >>> DistroHOPper >>>") == 1

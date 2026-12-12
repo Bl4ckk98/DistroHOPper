@@ -7,8 +7,8 @@ import threading
 
 import pytest
 
-from migrazione.core.events import Emitter
-from migrazione.privileged.client import HelperClient, HelperError
+from distrohopper.core.events import Emitter
+from distrohopper.privileged.client import HelperClient, HelperError
 
 
 @pytest.fixture
@@ -17,7 +17,7 @@ def helper(tmp_path, monkeypatch):
     (root / "etc/NetworkManager/system-connections").mkdir(parents=True)
     (root / "etc/fstab").write_text("UUID=abc / btrfs defaults 0 0\n")
     (root / "etc/hosts").write_text("127.0.0.1 localhost\n")
-    env = {**os.environ, "MIGRAZIONE_TEST_ROOT": str(root)}
+    env = {**os.environ, "DISTROHOPPER_TEST_ROOT": str(root)}
     client = HelperClient(Emitter(cancel=threading.Event()), env=env)
     yield client, root, tmp_path
     client.close()
@@ -69,8 +69,8 @@ def test_fstab_lines_are_checked_and_get_nofail(helper):
     )
     assert res["added"] == ["/var/mnt/Data"]
     text = (root / "etc/fstab").read_text()
-    assert "defaults,nofail" in text and "/usr" not in text.split("Migrazione")[-1]
-    assert list((root / "etc").glob("fstab.before-migrazione-*"))
+    assert "defaults,nofail" in text and "/usr" not in text.split("DistroHOPper")[-1]
+    assert list((root / "etc").glob("fstab.before-distrohopper-*"))
 
 
 def test_hosts_lines_are_validated(helper):

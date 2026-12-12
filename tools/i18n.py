@@ -1,6 +1,6 @@
 """Translation catalogs: extract the strings of the program and check a catalog.
 
-    python3 tools/i18n.py extract            write src/migrazione/locale/messages.pot
+    python3 tools/i18n.py extract            write src/distrohopper/locale/messages.pot
     python3 tools/i18n.py check it           list strings missing from it.po (exit 1 if any)
     python3 tools/i18n.py update it          add missing strings to it.po, empty, ready for a PO editor
 
@@ -14,11 +14,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src" / "migrazione"
+SRC = ROOT / "src" / "distrohopper"
 LOCALE = SRC / "locale"
 sys.path.insert(0, str(ROOT / "src"))
 
-from migrazione.core.i18n import parse_po  # noqa: E402
+from distrohopper.core.i18n import parse_po  # noqa: E402
 
 
 def extract() -> dict[str, tuple[str | None, list[str]]]:
