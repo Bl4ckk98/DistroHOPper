@@ -107,6 +107,37 @@ def _package_manager(runner: Runner, root: Path) -> tuple[str, bool, bool]:
     return "none", False, False
 
 
+_DESKTOPS = {
+    "KDE": "KDE Plasma",
+    "GNOME": "GNOME",
+    "X-CINNAMON": "Cinnamon",
+    "CINNAMON": "Cinnamon",
+    "XFCE": "Xfce",
+    "MATE": "MATE",
+    "LXQT": "LXQt",
+    "LXDE": "LXDE",
+    "BUDGIE": "Budgie",
+    "HYPRLAND": "Hyprland",
+    "SWAY": "Sway",
+    "COSMIC": "COSMIC",
+    "PANTHEON": "Pantheon",
+    "DEEPIN": "Deepin",
+    "ENLIGHTENMENT": "Enlightenment",
+    "UNITY": "Unity",
+    "NIRI": "niri",
+    "I3": "i3",
+}
+
+
+def desktop_name(raw: str) -> str:
+    """A readable desktop name from XDG_CURRENT_DESKTOP ("ubuntu:GNOME" is GNOME, "X-Cinnamon" is Cinnamon)."""
+    parts = [p for p in raw.replace(";", ":").split(":") if p]
+    for part in reversed(parts):
+        if part.upper() in _DESKTOPS:
+            return _DESKTOPS[part.upper()]
+    return parts[-1] if parts else ""
+
+
 def desktop_version(runner: Runner, desktop: str) -> str:
     d = desktop.upper()
     if "KDE" in d and runner.which("plasmashell"):

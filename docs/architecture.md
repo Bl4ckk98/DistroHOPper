@@ -29,7 +29,7 @@ La cartella del programma contenente copie ricevute, log e cache viene esclusa d
 
 Copia i file pertinenti da `src/migrazione/knowledge/` a `~/.config/migrazione-linux/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili.
 
-Le traduzioni sono file `.po` in `src/migrazione/locale/`, letti direttamente. Le stringhe sorgente sono in inglese. Aggiungere un catalogo rende la lingua disponibile nelle impostazioni al prossimo avvio.
+Le traduzioni sono file `.po` in `src/migrazione/locale/`, letti direttamente. Le stringhe sorgente sono in inglese; il catalogo italiano è completo. Un nuovo catalogo rende la lingua disponibile nelle impostazioni, e il cambio di lingua ricostruisce la finestra senza riavvio. `tools/i18n.py` estrae le stringhe (`extract`), elenca quelle da tradurre (`check it`) e aggiunge le nuove a un catalogo (`update it`); `tests/test_i18n.py` controlla completezza e segnaposto.
 
 ## Formati delle copie
 

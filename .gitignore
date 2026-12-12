@@ -9,3 +9,4 @@ dist/
 .ruff_cache/
 *.mo
 /screenshots/
+/src/migrazione/locale/messages.pot

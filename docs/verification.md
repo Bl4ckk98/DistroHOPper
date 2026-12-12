@@ -26,3 +26,15 @@ Sono stati generati screenshot Qt con dati fittizi nei due temi e nelle due dime
 ## Cosa queste prove non dimostrano
 
 Non è stata eseguita una migrazione reale fra distribuzioni, né una prova con due computer fisici. Richieste polkit, portachiavi reale, installazioni di pacchetti, timer effettivi, riconfigurazione del desktop e snapshot btrfs amministrativi restano da validare in un ambiente dedicato. L'ELF locale è stato costruito con glibc 2.44; non è un binario compatibile automaticamente con distribuzioni più vecchie. La versione resta `3.0.0.dev0`.
+
+## Seconda verifica, 12 dicembre 2026
+
+Revisione del lavoro precedente, aggiunta della traduzione italiana e delle impostazioni di desktop e sistema mancanti.
+
+- Ambiente Flatpak con Python 3.14 e PySide6 6.12: **52 test superati, 6 saltati** perché richiedono rsync (5) o restic (1).
+- Host con Python 3.15 e rsync reale, senza PySide6: **51 test superati, 2 saltati** (la suite GUI e restic).
+- Unendo i due ambienti, l'unico codice non eseguito è il test end-to-end restic e il flusso GUI che richiede rsync: restic non era disponibile in nessuno dei due ambienti in questa sessione.
+- `ruff check`, `ruff format --check`, `git diff --check` e `tools/i18n.py check it` senza errori.
+- Controllo visivo degli screenshot in italiano, chiaro e scuro, a 1180 × 780 e 900 × 600: testi entro i propri spazi, menu a tendina aperto come elenco di 12 righe con barra di scorrimento.
+
+La migrazione delle impostazioni del desktop è provata su home fittizie con file reali di KDE Plasma, GNOME, Xfce e Hyprland; non è una prova su una sessione grafica reale. Layout di tastiera, immagine dell'utente e file del login grafico sono verificati sull'helper con radice fittizia: `localectl` e la scrittura in `/var/lib/AccountsService` reali restano da provare su un sistema di prova.

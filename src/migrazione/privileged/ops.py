@@ -241,6 +241,8 @@ _NEVER = ("/etc/shadow", "/etc/gshadow", "/etc/passwd", "/etc/group", "/etc/sudo
 def _etc_allowed(ctx: Context, path: str) -> bool:
     if path in _NEVER or ".." in path or not path.startswith("/etc/"):
         return False
+    if path in (ctx.kb.system("etc_files") or []):
+        return True
     return any(path.startswith(d.rstrip("/") + "/") for d in ctx.kb.system("etc_dirs") or [])
 
 
@@ -522,7 +524,40 @@ def op_system_settings(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
             raise OpError("bad keyboard layout")
         ctx.run(["localectl", "set-keymap", km], check=True)
         done.append("keymap")
+    if "x11_keymap" in args:
+        parts = args["x11_keymap"] if isinstance(args["x11_keymap"], dict) else {}
+        fields = [str(parts.get(k, "")) for k in ("layout", "model", "variant", "options")]
+        if not fields[0] or not all(re.fullmatch(r"[A-Za-z0-9_,:()+-]{0,200}", f) for f in fields):
+            raise OpError("bad keyboard layout")
+        while fields and not fields[-1]:
+            fields.pop()
+        ctx.run(["localectl", "set-x11-keymap", *fields], check=True)
+        done.append("x11_keymap")
     return {"done": done}
+
+
+_IMAGE_MAGIC = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"RIFF")
+
+
+def op_user_avatar(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
+    """The user's picture on the login screen (AccountsService, read by GDM and SDDM)."""
+    src = Path(str(args.get("source", "")))
+    ctx.user_dir(src.parent)
+    data = _read_nofollow(src)
+    if not data or len(data) > 2_000_000 or not data.startswith(_IMAGE_MAGIC):
+        raise OpError("the picture is not a PNG, JPEG, GIF or WebP image")
+    name = ctx.user.pw_name
+    _install(ctx, data, ctx.path(f"/var/lib/AccountsService/icons/{name}"), 0o644)
+    users = ctx.path(f"/var/lib/AccountsService/users/{name}")
+    lines = users.read_text(errors="replace").splitlines() if users.exists() else ["[User]"]
+    if not any(line.strip() == "[User]" for line in lines):
+        lines.insert(0, "[User]")
+    icon_line = f"Icon=/var/lib/AccountsService/icons/{name}"
+    lines = [line for line in lines if not line.startswith("Icon=")]
+    lines.insert(lines.index("[User]") + 1, icon_line)
+    ctx.backup(users)
+    _install(ctx, ("\n".join(lines) + "\n").encode(), users, 0o600)
+    return {}
 
 
 def _group_exists(name: str) -> bool:
@@ -654,4 +689,5 @@ OPERATIONS: dict[str, Callable[[Context, dict[str, Any]], dict[str, Any]]] = {
     "brew.prefix": op_brew_prefix,
     "btrfs.snapshot": op_btrfs_snapshot,
     "btrfs.delete": op_btrfs_delete,
+    "user.avatar": op_user_avatar,
 }

@@ -89,6 +89,30 @@ class PackageManager:
             return sorted(self.runner.query(["pacman", "-Qqem"]).lines())
         return []
 
+    def modified(self, paths: list[str]) -> set[str]:
+        """Among ``paths`` (files that belong to a package), those the user changed."""
+        r = self.runner
+        out: set[str] = set()
+        for path in paths:
+            if self.id in ("dnf", "rpm-ostree", "zypper") and r.which("rpm"):
+                for line in r.query(["rpm", "-Vf", "--nomtime", path], timeout=60).lines():
+                    flags, _sep, rest = line.partition(" ")
+                    if rest.strip().split()[-1:] == [path] and ("5" in flags or "S" in flags):
+                        out.add(path)
+            elif self.id == "pacman":
+                owner = r.query(["pacman", "-Qqo", path]).out.strip()
+                if owner:
+                    for line in r.query(["pacman", "-Qkk", owner], timeout=60).lines():
+                        if f" {path} (" in line and "mismatch" in line and "Modification time" not in line:
+                            out.add(path)
+            elif self.id == "apt":
+                owner = r.query(["dpkg-query", "-S", path]).out.split(":", 1)[0].strip()
+                if owner:
+                    for line in r.query(["dpkg", "--verify", owner], timeout=60).lines():
+                        if line.rstrip().endswith(f" {path}") and line[2:3] == "5":
+                            out.add(path)
+        return out
+
     def owned_files(self) -> set[str] | None:
         """Every file that belongs to a package, or None if we cannot tell."""
         r = self.runner

@@ -41,7 +41,19 @@ Il file `packaging/migrazione-linux.desktop` è il modello per il menu applicazi
 `tools/preview.py` produce screenshot con dati fittizi, senza rilevare il sistema reale:
 
 ```sh
-.venv/bin/python tools/preview.py
+.venv/bin/python tools/preview.py      # inglese
+.venv/bin/python tools/preview.py it   # italiano
 ```
+
+## Traduzioni
+
+Ogni testo dell'interfaccia passa da `_()` o `ngettext()`. Dopo aver aggiunto o cambiato testi:
+
+```sh
+python3 tools/i18n.py check it     # elenca le stringhe senza traduzione
+python3 tools/i18n.py update it    # le aggiunge vuote a it.po, da tradurre con un editor PO
+```
+
+`tests/test_i18n.py` fallisce se una stringa non è tradotta o se una traduzione cambia i segnaposto `{...}`.
 
 Le immagini sono in `screenshots/`, esclusa da Git. Gli screenshot verificano il rendering Qt fuori schermo; non sostituiscono le prove in una sessione KDE o GNOME reale, con polkit, portachiavi e ridimensionamento del desktop.

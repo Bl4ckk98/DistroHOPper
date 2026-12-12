@@ -172,3 +172,88 @@ def test_close_waits_for_cancelled_worker(window):
     window.close()
     until(lambda: not window.state.tasks.busy())
     until(lambda: not window.isVisible())
+
+
+def test_language_and_theme_change_rebuild_the_window(window):
+    from migrazione.core import i18n
+    from migrazione.gui.app import Shell
+
+    app = QApplication.instance()
+    shell = Shell(app, window.state)
+    shell.window.show()
+    first = shell.window
+    first.go("settings")
+    page = first.pages["settings"]
+    try:
+        page.language.setCurrentIndex(page.language.findData("it"))
+        QTest.qWait(50)
+        rebuilt = shell.window
+        assert rebuilt is not first
+        assert rebuilt.pages["settings"].header.title.text() == "Impostazioni"
+        assert rebuilt.side.buttons["restore"].text() == "Ripristina"
+        assert rebuilt.stack.currentWidget() is rebuilt.pages["settings"]
+        assert window.state.settings.language == "it"
+        page2 = rebuilt.pages["settings"]
+        page2.theme.setCurrentIndex(page2.theme.findData("dark"))
+        QTest.qWait(50)
+        assert theme.tokens().dark
+        assert shell.window.pages["settings"].header.title.text() == "Impostazioni"
+    finally:
+        window.state.settings.language, window.state.settings.theme = "", "system"
+        window.state.settings.save(window.state.paths)
+        i18n.setup("en")
+        theme.apply(app, "light")
+        window.state.appearance_changed.disconnect(shell.rebuild)
+        shell.window.close()
+
+
+def test_wheel_over_an_unfocused_list_scrolls_the_page(window):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+
+    from migrazione.gui.app import InputGuard
+
+    app = QApplication.instance()
+    guard = InputGuard(app)
+    app.installEventFilter(guard)
+    other = MainWindow(window.state)
+    try:
+        other.resize(900, 600)
+        other.show()
+        other.go("settings")
+        page = other.pages["settings"]
+        QTest.qWait(30)
+        combo = page.theme
+        before = combo.currentIndex()
+        assert combo.focusPolicy() == Qt.FocusPolicy.StrongFocus
+        assert combo.maxVisibleItems() == 12
+        event = QWheelEvent(
+            QPointF(5, 5),
+            QPointF(combo.mapToGlobal(QPoint(5, 5))),
+            QPoint(0, 0),
+            QPoint(0, -120),
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+            Qt.ScrollPhase.NoScrollPhase,
+            False,
+        )
+        QApplication.sendEvent(combo, event)
+        assert combo.currentIndex() == before
+        combo.setFocus()
+        QApplication.sendEvent(
+            combo,
+            QWheelEvent(
+                QPointF(5, 5),
+                QPointF(combo.mapToGlobal(QPoint(5, 5))),
+                QPoint(0, 0),
+                QPoint(0, -120),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            ),
+        )
+    finally:
+        app.removeEventFilter(guard)
+        other.pages["transfer"].shutdown()
+        other.close()

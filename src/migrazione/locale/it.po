@@ -1,0 +1,3174 @@
+# Italian translation of Migrazione Linux.
+# This file is distributed under the same terms as the program.
+msgid ""
+msgstr ""
+"Project-Id-Version: migrazione-linux 3\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: migrazione/cli/main.py:421
+msgid "Done."
+msgstr "Fatto."
+
+#: migrazione/cli/main.py:422
+msgid "Done, with something to check."
+msgstr "Fatto, con qualcosa da controllare."
+
+#: migrazione/cli/main.py:423
+msgid "Not completed."
+msgstr "Non completato."
+
+#: migrazione/cli/main.py:424
+msgid "Stopped."
+msgstr "Interrotto."
+
+#: migrazione/cli/main.py:425
+msgid "Postponed."
+msgstr "Rimandato."
+
+#: migrazione/cli/main.py:451
+msgid "Copy not completed"
+msgstr "Copia non completata"
+
+#: migrazione/cli/main.py:156
+msgid "Say where the copy goes with --to, or run a saved job with --job."
+msgstr "Indica dove salvare la copia con --to, oppure avvia un lavoro salvato con --job."
+
+#: migrazione/cli/main.py:209
+msgid "No copy found. Connect the disk or give its folder with --from."
+msgstr "Nessuna copia trovata. Collega il disco o indica la sua cartella con --from."
+
+#: migrazione/cli/main.py:211
+msgid "More copies found, the most recent is used (choose with --copy):"
+msgstr "Trovate più copie, uso la più recente (scegli con --copy):"
+
+#: migrazione/cli/main.py:302
+msgid "No copy found."
+msgstr "Nessuna copia trovata."
+
+#: migrazione/cli/main.py:304
+msgid "encrypted"
+msgstr "cifrata"
+
+#: migrazione/cli/main.py:441
+msgid "Restart the computer to apply everything."
+msgstr "Riavvia il computer per applicare tutto."
+
+#: migrazione/cli/main.py:464
+msgid "Back up this Linux system and bring it back on any distribution."
+msgstr "Salva questo sistema Linux e riportalo su qualsiasi distribuzione."
+
+#: migrazione/cli/main.py:468
+msgid "print events as JSON lines"
+msgstr "stampa gli eventi come righe JSON"
+
+#: migrazione/cli/main.py:469
+msgid "show every command and its output"
+msgstr "mostra ogni comando e il suo output"
+
+#: migrazione/cli/main.py:470
+msgid "read the password from this file"
+msgstr "leggi la password da questo file"
+
+#: migrazione/cli/main.py:471
+msgid "read the password from this environment variable"
+msgstr "leggi la password da questa variabile d'ambiente"
+
+#: migrazione/cli/main.py:474
+msgid "open the graphical interface"
+msgstr "apri l'interfaccia grafica"
+
+#: migrazione/cli/main.py:476
+msgid "save or update the copy of this system"
+msgstr "salva o aggiorna la copia di questo sistema"
+
+#: migrazione/cli/main.py:477
+msgid "destination: a folder, or ssh://user@host/path"
+msgstr "destinazione: una cartella, oppure ssh://utente@host/percorso"
+
+#: migrazione/cli/main.py:478
+msgid "run a saved job"
+msgstr "avvia un lavoro salvato"
+
+#: migrazione/cli/main.py:482
+msgid "leave keys, passwords and system data out"
+msgstr "escludi chiavi, password e dati di sistema"
+
+#: migrazione/cli/main.py:485
+msgid "scheduled copy: no questions, postpone if the disk is missing"
+msgstr "copia pianificata: nessuna domanda, rimanda se il disco manca"
+
+#: migrazione/cli/main.py:487
+msgid "show what would be copied and stop"
+msgstr "mostra cosa verrebbe copiato e fermati"
+
+#: migrazione/cli/main.py:491
+msgid "restore a copy on this system"
+msgstr "ripristina una copia su questo sistema"
+
+#: migrazione/cli/main.py:492
+msgid "show what a restore would do"
+msgstr "mostra cosa farebbe un ripristino"
+
+#: migrazione/cli/main.py:504
+msgid "list what can be saved (or restored from a copy)"
+msgstr "elenca cosa si può salvare (o ripristinare da una copia)"
+
+#: migrazione/cli/main.py:507
+msgid "skip measuring sizes"
+msgstr "non misurare le dimensioni"
+
+#: migrazione/cli/main.py:510
+msgid "list the copies on connected disks"
+msgstr "elenca le copie sui dischi collegati"
+
+#: migrazione/cli/main.py:515
+msgid "saved jobs and their schedule"
+msgstr "lavori salvati e loro pianificazione"
+
+#: migrazione/cli/main.py:521
+msgid "past operations"
+msgstr "operazioni passate"
+
+#: migrazione/cli/main.py:526
+msgid "put back the home files a restore replaced"
+msgstr "rimetti i file della home sostituiti da un ripristino"
+
+#: migrazione/cli/main.py:527
+msgid "id of the restore, from 'history'"
+msgstr "identificativo del ripristino, da 'history'"
+
+#: migrazione/cli/main.py:530
+msgid "check that a copy can be read back"
+msgstr "controlla che una copia si possa rileggere"
+
+#: migrazione/cli/main.py:536
+msgid "download the official restic build"
+msgstr "scarica la versione ufficiale di restic"
+
+#: migrazione/cli/main.py:539
+msgid "receive a copy from another computer on the network"
+msgstr "ricevi una copia da un altro computer in rete"
+
+#: migrazione/cli/main.py:540
+msgid "folder where the received copy is kept"
+msgstr "cartella in cui conservare la copia ricevuta"
+
+#: migrazione/cli/main.py:544
+msgid "send this system to another computer on the network"
+msgstr "invia questo sistema a un altro computer in rete"
+
+#: migrazione/cli/main.py:546
+msgid "address of the receiving computer (host:port); found automatically if omitted"
+msgstr "indirizzo del computer che riceve (host:porta); se manca viene cercato in automatico"
+
+#: migrazione/cli/main.py:548
+msgid "the code shown by the receiving computer"
+msgstr "il codice mostrato dal computer che riceve"
+
+#: migrazione/cli/main.py:100
+msgid "The two passwords do not match."
+msgstr "Le due password non coincidono."
+
+#: migrazione/cli/main.py:169
+msgid "Password of the copy (keys and passwords are encrypted with it)"
+msgstr "Password della copia (chiavi e password vengono cifrate con questa)"
+
+#: migrazione/cli/main.py:226
+msgid "This copy was made by version 2 of the program (the single script): restore it with legacy/migrazione-linux-v2.sh."
+msgstr "Questa copia è stata fatta dalla versione 2 del programma (lo script unico): ripristinala con legacy/migrazione-linux-v2.sh."
+
+#: migrazione/cli/main.py:235 migrazione/cli/main.py:384
+msgid "Password of the copy"
+msgstr "Password della copia"
+
+#: migrazione/cli/main.py:318
+msgid "on"
+msgstr "attivo"
+
+#: migrazione/cli/main.py:318
+msgid "off"
+msgstr "spento"
+
+#: migrazione/cli/main.py:401
+msgid "restic installed in {path}"
+msgstr "restic installato in {path}"
+
+#: migrazione/cli/main.py:431
+msgid "To do by hand:"
+msgstr "Da fare a mano:"
+
+#: migrazione/cli/main.py:435
+msgid "To check:"
+msgstr "Da controllare:"
+
+#: migrazione/cli/main.py:450
+msgid "Copy updated"
+msgstr "Copia aggiornata"
+
+#: migrazione/cli/main.py:450
+msgid "Copy updated with warnings"
+msgstr "Copia aggiornata con avvisi"
+
+#: migrazione/cli/main.py:450
+msgid "Copy postponed"
+msgstr "Copia rimandata"
+
+#: migrazione/cli/main.py:495
+msgid "folder or ssh://user@host/path with the copy"
+msgstr "cartella o ssh://utente@host/percorso con la copia"
+
+#: migrazione/cli/main.py:496
+msgid "which copy, by computer name or folder name"
+msgstr "quale copia, per nome del computer o della cartella"
+
+#: migrazione/cli/main.py:497
+msgid "restore this restic metadata snapshot instead of the latest"
+msgstr "ripristina questo snapshot dei metadati restic invece dell'ultimo"
+
+#: migrazione/cli/main.py:501
+msgid "do not ask for confirmation"
+msgstr "non chiedere conferma"
+
+#: migrazione/cli/main.py:99
+msgid "Repeat the password"
+msgstr "Ripeti la password"
+
+#: migrazione/cli/main.py:323 migrazione/cli/main.py:153
+msgid "No job with id {id}"
+msgstr "Nessun lavoro con identificativo {id}"
+
+#: migrazione/cli/main.py:367
+msgid "No restore with id {id}"
+msgstr "Nessun ripristino con identificativo {id}"
+
+#: migrazione/cli/main.py:570
+msgid "Run {app} as your normal user, not as root: it asks for the administrator password when needed."
+msgstr "Avvia {app} con il tuo utente normale, non come root: la password di amministratore viene chiesta quando serve."
+
+#: migrazione/cli/main.py:399
+msgid "Download failed: {error}"
+msgstr "Download non riuscito: {error}"
+
+#: migrazione/cli/main.py:439
+msgid "Full log: {path}"
+msgstr "Registro completo: {path}"
+
+#: migrazione/cli/main.py:583
+msgid "The graphical interface needs PySide6: pip install PySide6-Essentials"
+msgstr "L'interfaccia grafica richiede PySide6: pip install PySide6-Essentials"
+
+#: migrazione/cli/main.py:335
+msgid "The systemd timer could not be turned on."
+msgstr "Non è stato possibile attivare il timer di systemd."
+
+#: migrazione/cli/main.py:246
+msgid "Restore the selected items? [y/N] "
+msgstr "Ripristino le voci scelte? [s/N] "
+
+#: migrazione/core/fmt.py:50 migrazione/gui/pages/schedule.py:142
+msgid "never"
+msgstr "mai"
+
+#: migrazione/core/fmt.py:44
+msgid "{h} h {m} min"
+msgstr "{h} h {m} min"
+
+#: migrazione/core/fmt.py:33
+msgid "{size}/s"
+msgstr "{size}/s"
+
+#: migrazione/core/fmt.py:39
+msgid "{n} second"
+msgid_plural "{n} seconds"
+msgstr[0] "{n} secondo"
+msgstr[1] "{n} secondi"
+
+#: migrazione/core/fmt.py:57
+msgid "today at {time}"
+msgstr "oggi alle {time}"
+
+#: migrazione/core/fmt.py:59
+msgid "yesterday at {time}"
+msgstr "ieri alle {time}"
+
+#: migrazione/core/fmt.py:61
+msgid "{days} days ago"
+msgstr "{days} giorni fa"
+
+#: migrazione/core/fmt.py:42
+msgid "{m} min {s} s"
+msgstr "{m} min {s} s"
+
+#: migrazione/core/fmt.py:42
+msgid "{m} min"
+msgstr "{m} min"
+
+#: migrazione/engine/context.py:134
+msgid "{what}: skipped, the administrator password was not given"
+msgstr "{what}: saltato, la password di amministratore non è stata inserita"
+
+#: migrazione/engine/context.py:136
+msgid "{what}: not done ({error})"
+msgstr "{what}: non eseguito ({error})"
+
+#: migrazione/engine/runs.py:713
+msgid "Check of the copy"
+msgstr "Verifica della copia"
+
+#: migrazione/engine/runs.py:238
+msgid "rsync is needed for a mirror copy: install it, or choose an encrypted repository (restic)."
+msgstr "Per una copia a specchio serve rsync: installalo, oppure scegli un repository cifrato (restic)."
+
+#: migrazione/engine/runs.py:270
+msgid "The btrfs snapshot could not be made: the copy reads the files directly"
+msgstr "Non è stato possibile creare l'istantanea btrfs: la copia legge i file direttamente"
+
+#: migrazione/engine/runs.py:330
+msgid "Preparing the destination"
+msgstr "Preparazione della destinazione"
+
+#: migrazione/engine/runs.py:404
+msgid "Checking the space"
+msgstr "Controllo dello spazio"
+
+#: migrazione/engine/runs.py:460
+msgid "Saving the summary"
+msgstr "Salvataggio del riepilogo"
+
+#: migrazione/engine/runs.py:467
+msgid "The copy holds personal data, including logins saved by programs: keep the disk in a safe place."
+msgstr "La copia contiene dati personali, compresi gli accessi salvati dai programmi: conserva il disco in un posto sicuro."
+
+#: migrazione/engine/runs.py:497
+msgid "Copy made by {app} {version} on {host} ({distro}).\nLast update: {date}.\n\nTo restore it on the new system, open {app}, choose Restore and pick this disk.\nThe preview shows what will happen without changing anything.\n\nContents:\n  lists/     installed apps and packages, services, personal files of /etc\n  data/      files from the home, by section, with their paths\n  secure/    keys, passwords and system data (encrypted if you chose a password)\n  versions/  files changed or deleted since the previous copies\n\nThis copy holds personal data: keep the disk in a safe place.\n"
+msgstr "Copia creata da {app} {version} su {host} ({distro}).\nUltimo aggiornamento: {date}.\n\nPer ripristinarla sul nuovo sistema apri {app}, scegli Ripristina e seleziona questo disco.\nL'anteprima mostra cosa succederà senza modificare nulla.\n\nContenuto:\n  lists/     app e pacchetti installati, servizi, file personali di /etc\n  data/      file della home, per sezione, con i loro percorsi\n  secure/    chiavi, password e dati di sistema (cifrati se hai scelto una password)\n  versions/  file modificati o cancellati rispetto alle copie precedenti\n\nQuesta copia contiene dati personali: conserva il disco in un posto sicuro.\n"
+
+#: migrazione/engine/runs.py:630
+msgid "The scheduled copy of the old system was not turned back on, so it does not overwrite the copy you just used. Turn it on from Schedule when you are happy with the new system."
+msgstr "La copia pianificata del vecchio sistema non è stata riattivata, per non sovrascrivere la copia appena usata. Riattivala da Pianifica quando sei soddisfatto del nuovo sistema."
+
+#: migrazione/engine/runs.py:641
+msgid "Log out and back in (or restart) to see the restored desktop and settings."
+msgstr "Esci e rientra (o riavvia) per vedere il desktop e le impostazioni ripristinati."
+
+#: migrazione/engine/runs.py:664 migrazione/engine/runs.py:671
+msgid "The files replaced by this restore are no longer available."
+msgstr "I file sostituiti da questo ripristino non sono più disponibili."
+
+#: migrazione/engine/runs.py:710
+msgid "The verification percentage must be between 0 and 100."
+msgstr "La percentuale da verificare deve essere tra 0 e 100."
+
+#: migrazione/engine/runs.py:222
+msgid "restic is needed for this destination: install it from the settings or from your distribution."
+msgstr "Per questa destinazione serve restic: installalo dalle impostazioni o dalla tua distribuzione."
+
+#: migrazione/engine/runs.py:225
+msgid "A restic copy needs a password."
+msgstr "Una copia restic richiede una password."
+
+#: migrazione/engine/runs.py:257
+msgid "The home is not on btrfs: the copy reads the files directly"
+msgstr "La home non è su btrfs: la copia legge i file direttamente"
+
+#: migrazione/engine/runs.py:265
+msgid "Frozen picture of the home (btrfs snapshot)"
+msgstr "Istantanea della home (snapshot btrfs)"
+
+#: migrazione/engine/runs.py:277
+msgid "Removing the snapshot of the home"
+msgstr "Rimozione dell'istantanea della home"
+
+#: migrazione/engine/runs.py:286
+msgid "Copy of {host}"
+msgstr "Copia di {host}"
+
+#: migrazione/engine/runs.py:306
+msgid "Stopped: what was copied so far stays, the rest is missing."
+msgstr "Interrotto: quello che è già stato copiato resta, il resto manca."
+
+#: migrazione/engine/runs.py:398
+msgid "Looking at what there is to copy"
+msgstr "Analisi di cosa c'è da copiare"
+
+#: migrazione/engine/runs.py:434
+msgid "Freezing the home"
+msgstr "Istantanea della home"
+
+#: migrazione/engine/runs.py:529
+msgid "The ssh program is not installed."
+msgstr "Il programma ssh non è installato."
+
+#: migrazione/engine/runs.py:530
+msgid "The folder {path} on {host} cannot be written."
+msgstr "La cartella {path} su {host} non è scrivibile."
+
+#: migrazione/engine/runs.py:550
+msgid "restic is needed to open this copy: install it from the settings."
+msgstr "Per aprire questa copia serve restic: installalo dalle impostazioni."
+
+#: migrazione/engine/runs.py:570 migrazione/engine/runs.py:556
+msgid "The password is wrong."
+msgstr "La password è sbagliata."
+
+#: migrazione/engine/runs.py:590
+msgid "Preview of the restore of {host}"
+msgstr "Anteprima del ripristino di {host}"
+
+#: migrazione/engine/runs.py:590
+msgid "Restore of {host}"
+msgstr "Ripristino di {host}"
+
+#: migrazione/engine/runs.py:611
+msgid "Stopped: what was restored so far stays, the rest is not done."
+msgstr "Interrotto: quello che è già stato ripristinato resta, il resto non viene fatto."
+
+#: migrazione/engine/runs.py:673
+msgid "Undo of: {title}"
+msgstr "Annullamento di: {title}"
+
+#: migrazione/engine/runs.py:677
+msgid "Putting back the replaced files"
+msgstr "Ripristino dei file sostituiti"
+
+#: migrazione/engine/runs.py:717 migrazione/gui/pages/restore.py:478
+msgid "Checking the copy"
+msgstr "Verifica della copia"
+
+#: migrazione/engine/runs.py:76
+msgid "Another copy or restore is running (maybe the scheduled copy). Try again when it ends."
+msgstr "È in corso un'altra copia o un altro ripristino (forse la copia pianificata). Riprova quando finisce."
+
+#: migrazione/engine/runs.py:149
+msgid "The copy comes from {old}: package names are translated for {new}."
+msgstr "La copia proviene da {old}: i nomi dei pacchetti vengono tradotti per {new}."
+
+#: migrazione/engine/runs.py:156
+msgid "The copy comes from {old}, this system uses {new}. The settings of {old} are restored too, but they apply only after you install {old} and choose it on the login screen."
+msgstr "La copia proviene da {old}, questo sistema usa {new}. Anche le impostazioni di {old} vengono ripristinate, ma valgono solo dopo che installi {old} e lo scegli nella schermata di accesso."
+
+#: migrazione/engine/runs.py:170
+msgid "This Plasma ({new}) is older than the one of the copy ({old}): some settings may not be read."
+msgstr "Questo Plasma ({new}) è più vecchio di quello della copia ({old}): alcune impostazioni potrebbero non essere lette."
+
+#: migrazione/engine/runs.py:280
+msgid "The snapshot {path} was not removed: delete it with 'btrfs subvolume delete'"
+msgstr "L'istantanea {path} non è stata rimossa: cancellala con 'btrfs subvolume delete'"
+
+#: migrazione/engine/runs.py:379
+msgid "The destination holds the copy of another system: open the program to decide."
+msgstr "La destinazione contiene la copia di un altro sistema: apri il programma per decidere."
+
+#: migrazione/engine/runs.py:439
+msgid "The copy reads a frozen picture of the home: apps can stay open"
+msgstr "La copia legge un'istantanea della home: le app possono restare aperte"
+
+#: migrazione/engine/runs.py:441
+msgid "The copy reads the files directly: close browsers and mail apps for a consistent copy"
+msgstr "La copia legge i file direttamente: chiudi browser e programmi di posta per una copia coerente"
+
+#: migrazione/engine/runs.py:466
+msgid "Copy complete: {where}"
+msgstr "Copia completata: {where}"
+
+#: migrazione/engine/runs.py:556
+msgid "This copy is protected by a password."
+msgstr "Questa copia è protetta da una password."
+
+#: migrazione/engine/runs.py:652
+msgid "The files that were replaced are kept in {path}"
+msgstr "I file sostituiti sono conservati in {path}"
+
+#: migrazione/engine/runs.py:97
+msgid "{what}: stopped by an unexpected problem ({error}). The other sections go on."
+msgstr "{what}: interrotto da un problema imprevisto ({error}). Le altre sezioni proseguono."
+
+#: migrazione/engine/runs.py:337
+msgid "Sending to {host}"
+msgstr "Invio a {host}"
+
+#: migrazione/engine/runs.py:357
+msgid "The disk is formatted FAT32 and cannot hold files over 4 GB. Use ext4, btrfs, NTFS or exFAT."
+msgstr "Il disco è formattato FAT32 e non può contenere file oltre i 4 GB. Usa ext4, btrfs, NTFS o exFAT."
+
+#: migrazione/engine/runs.py:368
+msgid "Choose a password to encrypt keys and passwords, or save them without encryption."
+msgstr "Scegli una password per cifrare chiavi e password, oppure salvale senza cifratura."
+
+#: migrazione/engine/runs.py:391
+msgid "Destination: {where} ({kind})"
+msgstr "Destinazione: {where} ({kind})"
+
+#: migrazione/engine/runs.py:428
+msgid "To write: {need}"
+msgstr "Da scrivere: {need}"
+
+#: migrazione/engine/runs.py:523
+msgid "Could not log in to {host} without a password. Set up an SSH key (ssh-copy-id {host}) and try again."
+msgstr "Accesso a {host} senza password non riuscito. Configura una chiave SSH (ssh-copy-id {host}) e riprova."
+
+#: migrazione/engine/runs.py:526
+msgid "The server {host} does not answer. Check the address and that it is switched on."
+msgstr "Il server {host} non risponde. Controlla l'indirizzo e che sia acceso."
+
+#: migrazione/engine/runs.py:646
+msgid "Your {old} settings are in place: install {old} and choose it on the login screen to use them."
+msgstr "Le tue impostazioni di {old} sono al loro posto: installa {old} e sceglilo nella schermata di accesso per usarle."
+
+#: migrazione/engine/runs.py:387
+msgid "The destination holds the copy of another system: this one goes to {name}"
+msgstr "La destinazione contiene la copia di un altro sistema: questa va in {name}"
+
+#: migrazione/engine/runs.py:392 migrazione/gui/widgets/places.py:266
+msgid "encrypted repository"
+msgstr "repository cifrato"
+
+#: migrazione/engine/runs.py:392 migrazione/gui/widgets/places.py:267
+msgid "mirror copy"
+msgstr "copia a specchio"
+
+#: migrazione/engine/runs.py:416
+msgid "Not enough space: {need} needed, {free} free. Free some space, choose another disk or leave something out (games or large folders, for example)."
+msgstr "Spazio insufficiente: servono {need}, liberi {free}. Libera spazio, scegli un altro disco o escludi qualcosa (per esempio giochi o cartelle grandi)."
+
+#: migrazione/engine/runs.py:423
+msgid "Up to {need} to write and {free} free: the repository stores only new data, so it may fit."
+msgstr "Fino a {need} da scrivere e {free} liberi: il repository salva solo i dati nuovi, quindi potrebbe bastare."
+
+#: migrazione/engine/runs.py:429
+msgid ", free: {free}"
+msgstr ", liberi: {free}"
+
+#: migrazione/engine/runs.py:688
+msgid "{n} files put back"
+msgstr "{n} file rimessi al loro posto"
+
+#: migrazione/engine/runs.py:691
+msgid "Some files could not be put back. The remaining originals are kept in {path}."
+msgstr "Alcuni file non sono stati rimessi al loro posto. Gli originali rimasti sono conservati in {path}."
+
+#: migrazione/engine/runs.py:746
+msgid "All files of the remote copy can be read"
+msgstr "Tutti i file della copia remota si possono leggere"
+
+#: migrazione/engine/runs.py:752
+msgid "The copy is no longer available."
+msgstr "La copia non è più disponibile."
+
+#: migrazione/engine/runs.py:342
+msgid "The server {host} is not reachable: copy postponed."
+msgstr "Il server {host} non è raggiungibile: copia rimandata."
+
+#: migrazione/engine/runs.py:350
+msgid "The destination disk ({path}) is not connected: copy postponed."
+msgstr "Il disco di destinazione ({path}) non è collegato: copia rimandata."
+
+#: migrazione/engine/runs.py:354
+msgid "The destination folder does not exist: {path}"
+msgstr "La cartella di destinazione non esiste: {path}"
+
+#: migrazione/engine/runs.py:721
+msgid "The repository is intact ({n}% of the data read back)"
+msgstr "Il repository è integro ({n}% dei dati riletti)"
+
+#: migrazione/engine/runs.py:724
+msgid "The repository has errors: {detail}"
+msgstr "Il repository ha degli errori: {detail}"
+
+#: migrazione/engine/runs.py:748
+msgid "The remote copy could not be read: {error}"
+msgstr "Non è stato possibile leggere la copia remota: {error}"
+
+#: migrazione/engine/runs.py:769
+msgid "{n} files of the copy cannot be read: the disk may be damaged"
+msgstr "{n} file della copia non si possono leggere: il disco potrebbe essere danneggiato"
+
+#: migrazione/engine/runs.py:772
+msgid "All {n} files of the copy can be read"
+msgstr "Tutti i {n} file della copia si possono leggere"
+
+#: migrazione/gui/app.py:202
+msgid "Administrator password"
+msgstr "Password di amministratore"
+
+#: migrazione/gui/app.py:57 migrazione/gui/pages/overview.py:39
+msgid "Overview"
+msgstr "Panoramica"
+
+#: migrazione/gui/app.py:58 migrazione/gui/pages/backup.py:93
+msgid "Back up"
+msgstr "Copia"
+
+#: migrazione/gui/app.py:59 migrazione/gui/pages/overview.py:18
+msgid "Restore"
+msgstr "Ripristina"
+
+#: migrazione/gui/app.py:60 migrazione/gui/pages/transfer.py:60
+msgid "Transfer"
+msgstr "Trasferisci"
+
+#: migrazione/gui/app.py:61 migrazione/gui/pages/schedule.py:42
+msgid "Schedule"
+msgstr "Pianifica"
+
+#: migrazione/gui/app.py:62 migrazione/gui/pages/history.py:63
+msgid "History"
+msgstr "Cronologia"
+
+#: migrazione/gui/app.py:114
+msgid "An operation is running. Closing the window stops it: what is done so far stays. Close anyway?"
+msgstr "Un'operazione è in corso. Chiudendo la finestra la interrompi: quello che è già fatto resta. Chiudo comunque?"
+
+#: migrazione/gui/app.py:64 migrazione/gui/pages/settings.py:29
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: migrazione/gui/pages/backup.py:497
+msgid "on the destination"
+msgstr "sulla destinazione"
+
+#: migrazione/gui/pages/backup.py:59
+msgid "Password"
+msgstr "Password"
+
+#: migrazione/gui/pages/backup.py:60
+msgid "Repeat it"
+msgstr "Ripetila"
+
+#: migrazione/gui/pages/backup.py:62
+msgid "Show the password"
+msgstr "Mostra la password"
+
+#: migrazione/gui/pages/backup.py:84
+msgid "Keep it somewhere safe: without it the protected data cannot be restored."
+msgstr "Conservala in un posto sicuro: senza di essa i dati protetti non si possono ripristinare."
+
+#: migrazione/gui/pages/backup.py:94
+msgid "Save this computer's apps, settings and files, to bring them back here or on another distribution."
+msgstr "Salva app, impostazioni e file di questo computer, per riportarli qui o su un'altra distribuzione."
+
+#: migrazione/gui/pages/backup.py:113 migrazione/gui/pages/restore.py:148
+msgid "Back"
+msgstr "Indietro"
+
+#: migrazione/gui/pages/backup.py:117
+msgid "Open the copy"
+msgstr "Apri la copia"
+
+#: migrazione/gui/pages/backup.py:122 migrazione/gui/pages/backup.py:292
+msgid "Continue"
+msgstr "Continua"
+
+#: migrazione/gui/pages/backup.py:140 migrazione/gui/pages/backup.py:395
+msgid "Choose where the copy goes."
+msgstr "Scegli dove salvare la copia."
+
+#: migrazione/gui/pages/backup.py:145
+msgid "Automatic (recommended)"
+msgstr "Automatico (consigliato)"
+
+#: migrazione/gui/pages/backup.py:146
+msgid "Mirror: plain folders you can browse"
+msgstr "Specchio: cartelle normali da sfogliare"
+
+#: migrazione/gui/pages/backup.py:147 migrazione/gui/pages/backup.py:556
+msgid "Encrypted repository with versions (restic)"
+msgstr "Repository cifrato con versioni (restic)"
+
+#: migrazione/gui/pages/backup.py:156 migrazione/gui/pages/settings.py:76
+msgid "Download restic"
+msgstr "Scarica restic"
+
+#: migrazione/gui/pages/backup.py:170
+msgid "Measuring the home: with many files it takes a few minutes."
+msgstr "Misuro la home: con molti file servono alcuni minuti."
+
+#: migrazione/gui/pages/backup.py:178
+msgid "Freeze the home while copying (btrfs snapshot): apps can stay open"
+msgstr "Congela la home durante la copia (istantanea btrfs): le app possono restare aperte"
+
+#: migrazione/gui/pages/backup.py:180
+msgid "The copy reads a frozen picture of the home, so browsers and databases are saved in a consistent state. It may ask for the administrator password."
+msgstr "La copia legge un'istantanea della home, così browser e database vengono salvati in uno stato coerente. Può chiedere la password di amministratore."
+
+#: migrazione/gui/pages/backup.py:199
+msgid "Encrypt them with a password (recommended)"
+msgstr "Cifrali con una password (consigliato)"
+
+#: migrazione/gui/pages/backup.py:200
+msgid "Save them without encryption: anyone with the disk can read them"
+msgstr "Salvali senza cifratura: chiunque abbia il disco può leggerli"
+
+#: migrazione/gui/pages/backup.py:211
+msgid "Remember the password in the keyring (needed for scheduled copies)"
+msgstr "Ricorda la password nel portachiavi (serve per le copie pianificate)"
+
+#: migrazione/gui/pages/backup.py:236
+msgid "Save these choices as a job"
+msgstr "Salva queste scelte come lavoro"
+
+#: migrazione/gui/pages/backup.py:241 migrazione/gui/pages/overview.py:128
+msgid "Name"
+msgstr "Nome"
+
+#: migrazione/gui/pages/backup.py:250 migrazione/gui/pages/schedule.py:84
+msgid "Repeat"
+msgstr "Ripeti"
+
+#: migrazione/gui/pages/backup.py:252
+msgid "Leave them out (the last manual copy stays valid)"
+msgstr "Escludili (resta valida l'ultima copia manuale)"
+
+#: migrazione/gui/pages/backup.py:253 migrazione/gui/pages/schedule.py:87
+msgid "Include them"
+msgstr "Includili"
+
+#: migrazione/gui/pages/backup.py:254 migrazione/gui/pages/schedule.py:88
+msgid "Keys in scheduled copies"
+msgstr "Chiavi nelle copie pianificate"
+
+#: migrazione/gui/pages/backup.py:257
+msgid "A scheduled copy runs only when the destination is connected, and sends only the differences."
+msgstr "Una copia pianificata parte solo quando la destinazione è collegata e invia solo le differenze."
+
+#: migrazione/gui/pages/backup.py:295
+msgid "Start the copy"
+msgstr "Avvia la copia"
+
+#: migrazione/gui/pages/backup.py:296 migrazione/gui/pages/restore.py:201
+msgid "Stop"
+msgstr "Interrompi"
+
+#: migrazione/gui/pages/backup.py:297 migrazione/gui/pages/history.py:56
+msgid "Done"
+msgstr "Fatto"
+
+#: migrazione/gui/pages/backup.py:430
+msgid "Downloading restic from its official releases..."
+msgstr "Scarico restic dalle versioni ufficiali..."
+
+#: migrazione/gui/pages/backup.py:556 migrazione/gui/pages/overview.py:99
+msgid "Mirror copy"
+msgstr "Copia a specchio"
+
+#: migrazione/gui/pages/backup.py:620 migrazione/gui/pages/transfer.py:286
+msgid "Preparing"
+msgstr "Preparazione"
+
+#: migrazione/gui/pages/backup.py:82
+msgid "The two passwords are different."
+msgstr "Le due password sono diverse."
+
+#: migrazione/gui/pages/backup.py:103 migrazione/gui/pages/backup.py:555
+msgid "Destination"
+msgstr "Destinazione"
+
+#: migrazione/gui/pages/backup.py:103 migrazione/gui/pages/backup.py:565
+msgid "Content"
+msgstr "Contenuto"
+
+#: migrazione/gui/pages/backup.py:103
+msgid "Protection"
+msgstr "Protezione"
+
+#: migrazione/gui/pages/backup.py:103 migrazione/gui/pages/restore.py:51
+msgid "Review"
+msgstr "Riepilogo"
+
+#: migrazione/gui/pages/backup.py:103 migrazione/gui/pages/overview.py:17
+msgid "Copy"
+msgstr "Copia"
+
+#: migrazione/gui/pages/backup.py:143
+msgid "Kind of copy"
+msgstr "Tipo di copia"
+
+#: migrazione/gui/pages/backup.py:187
+msgid "The lists of apps, packages, services and system settings are always saved."
+msgstr "Gli elenchi di app, pacchetti, servizi e impostazioni di sistema vengono salvati sempre."
+
+#: migrazione/gui/pages/backup.py:225
+msgid "What happens"
+msgstr "Cosa succede"
+
+#: migrazione/gui/pages/backup.py:235
+msgid "Keep the copy up to date"
+msgstr "Mantieni la copia aggiornata"
+
+#: migrazione/gui/pages/backup.py:244 migrazione/gui/pages/schedule.py:32
+msgid "Only when I start it"
+msgstr "Solo quando la avvio io"
+
+#: migrazione/gui/pages/backup.py:245 migrazione/gui/pages/schedule.py:33
+msgid "Every day"
+msgstr "Ogni giorno"
+
+#: migrazione/gui/pages/backup.py:246 migrazione/gui/pages/schedule.py:34
+msgid "Every week"
+msgstr "Ogni settimana"
+
+#: migrazione/gui/pages/backup.py:247 migrazione/gui/pages/schedule.py:35
+msgid "Every month"
+msgstr "Ogni mese"
+
+#: migrazione/gui/pages/backup.py:406
+msgid "Everything is encrypted with your password, later copies store only what changed, and older versions stay available. Works on any disk and over SSH."
+msgstr "Tutto viene cifrato con la tua password, le copie successive salvano solo ciò che è cambiato e le versioni precedenti restano disponibili. Funziona su qualsiasi disco e via SSH."
+
+#: migrazione/gui/pages/backup.py:413
+msgid "Plain folders you can open without this program. Later copies send only the differences; files changed or deleted are kept for the last 3 copies."
+msgstr "Cartelle normali che puoi aprire anche senza questo programma. Le copie successive inviano solo le differenze; i file modificati o cancellati restano per le ultime 3 copie."
+
+#: migrazione/gui/pages/backup.py:420
+msgid "This kind of copy needs restic, which is not installed."
+msgstr "Questo tipo di copia richiede restic, che non è installato."
+
+#: migrazione/gui/pages/backup.py:519
+msgid "Password of the repository"
+msgstr "Password del repository"
+
+#: migrazione/gui/pages/backup.py:521
+msgid "Everything in the repository is encrypted with this password. Without it the copy cannot be opened by anyone, you included."
+msgstr "Tutto il contenuto del repository viene cifrato con questa password. Senza di essa nessuno può aprire la copia, nemmeno tu."
+
+#: migrazione/gui/pages/backup.py:530
+msgid "Keys, saved passwords and network data"
+msgstr "Chiavi, password salvate e dati di rete"
+
+#: migrazione/gui/pages/backup.py:532
+msgid "SSH and GPG keys, the passwords saved in the keyring and the Wi-Fi passwords are sensitive. With a password, whoever finds the disk cannot read them."
+msgstr "Chiavi SSH e GPG, password salvate nel portachiavi e password del Wi-Fi sono dati sensibili. Con una password, chi trova il disco non può leggerli."
+
+#: migrazione/gui/pages/backup.py:567
+msgid "encrypted with your password"
+msgstr "cifrate con la tua password"
+
+#: migrazione/gui/pages/backup.py:567
+msgid "not encrypted"
+msgstr "non cifrate"
+
+#: migrazione/gui/pages/backup.py:571
+msgid "yes: apps can stay open"
+msgstr "sì: le app possono restare aperte"
+
+#: migrazione/gui/pages/backup.py:573
+msgid "no: close browsers and mail apps first"
+msgstr "no: chiudi prima browser e programmi di posta"
+
+#: migrazione/gui/pages/backup.py:578
+msgid "disk"
+msgstr "disco"
+
+#: migrazione/gui/pages/backup.py:403
+msgid "The copy goes in {path}"
+msgstr "La copia va in {path}"
+
+#: migrazione/gui/pages/backup.py:557
+msgid "Kind"
+msgstr "Tipo"
+
+#: migrazione/gui/pages/backup.py:669
+msgid "The copy is in {path}."
+msgstr "La copia è in {path}."
+
+#: migrazione/gui/pages/backup.py:79
+msgid "At least {n} characters."
+msgstr "Almeno {n} caratteri."
+
+#: migrazione/gui/pages/backup.py:443
+msgid "The download failed: {error}. Install restic from your distribution."
+msgstr "Il download non è riuscito: {error}. Installa restic dalla tua distribuzione."
+
+#: migrazione/gui/pages/backup.py:483
+msgid "The home could not be measured: {error}"
+msgstr "Non è stato possibile misurare la home: {error}"
+
+#: migrazione/gui/pages/backup.py:568
+msgid "Keys and passwords"
+msgstr "Chiavi e password"
+
+#: migrazione/gui/pages/backup.py:575
+msgid "Frozen home"
+msgstr "Home congelata"
+
+#: migrazione/gui/pages/backup.py:579
+msgid "Copy on {disk}"
+msgstr "Copia su {disk}"
+
+#: migrazione/gui/pages/backup.py:648
+msgid "The copy was saved, but its schedule could not be enabled. Check the user systemd session."
+msgstr "La copia è stata salvata, ma non è stato possibile attivarne la pianificazione. Controlla la sessione utente di systemd."
+
+#: migrazione/gui/pages/backup.py:365 migrazione/gui/pages/restore.py:247
+msgid "Stopping..."
+msgstr "Interruzione in corso..."
+
+#: migrazione/gui/pages/backup.py:634
+msgid "The password could not be saved in the keyring. Unlock the keyring, or turn off scheduling and remembering the password."
+msgstr "Non è stato possibile salvare la password nel portachiavi. Sblocca il portachiavi, oppure disattiva la pianificazione e il ricordo della password."
+
+#: migrazione/gui/pages/history.py:63
+msgid "Every copy, restore and transfer made on this computer, with what happened."
+msgstr "Ogni copia, ripristino e trasferimento fatto su questo computer, con quello che è successo."
+
+#: migrazione/gui/pages/history.py:98
+msgid "Undo this restore"
+msgstr "Annulla questo ripristino"
+
+#: migrazione/gui/pages/history.py:108
+msgid "Nothing here yet"
+msgstr "Ancora niente"
+
+#: migrazione/gui/pages/history.py:109
+msgid "Copies, restores and transfers will be listed here with their reports."
+msgstr "Copie, ripristini e trasferimenti compariranno qui con i loro resoconti."
+
+#: migrazione/gui/pages/history.py:189 migrazione/gui/pages/history.py:102
+msgid "Save the report"
+msgstr "Salva il resoconto"
+
+#: migrazione/gui/pages/history.py:55 migrazione/gui/widgets/runview.py:259
+msgid "Something went wrong"
+msgstr "Qualcosa non è andato"
+
+#: migrazione/gui/pages/history.py:55 migrazione/gui/widgets/runview.py:260
+msgid "To do by hand"
+msgstr "Da fare a mano"
+
+#: migrazione/gui/pages/history.py:55 migrazione/gui/widgets/runview.py:261
+msgid "To check"
+msgstr "Da controllare"
+
+#: migrazione/gui/pages/history.py:57 migrazione/gui/widgets/core.py:296
+msgid "Steps"
+msgstr "Passaggi"
+
+#: migrazione/gui/pages/history.py:70
+msgid "Operation"
+msgstr "Operazione"
+
+#: migrazione/gui/pages/history.py:70
+msgid "When"
+msgstr "Quando"
+
+#: migrazione/gui/pages/history.py:70 migrazione/gui/widgets/runview.py:235
+msgid "Result"
+msgstr "Esito"
+
+#: migrazione/gui/pages/history.py:70
+msgid "Took"
+msgstr "Durata"
+
+#: migrazione/gui/pages/history.py:101
+msgid "Open the log"
+msgstr "Apri il registro"
+
+#: migrazione/gui/pages/history.py:209
+msgid "Put back the files of the home that this restore replaced? Installed programs and system settings stay as they are."
+msgstr "Rimetto al loro posto i file della home sostituiti da questo ripristino? Programmi installati e impostazioni di sistema restano come sono."
+
+#: migrazione/gui/pages/history.py:230
+msgid "The replaced files are back."
+msgstr "I file sostituiti sono tornati al loro posto."
+
+#: migrazione/gui/pages/history.py:232
+msgid "The undo was not completed."
+msgstr "L'annullamento non è stato completato."
+
+#: migrazione/gui/pages/overview.py:39
+msgid "The state of your copies and of this computer."
+msgstr "Lo stato delle tue copie e di questo computer."
+
+#: migrazione/gui/pages/overview.py:61 migrazione/gui/pages/overview.py:124
+msgid "Schedule the copy"
+msgstr "Pianifica la copia"
+
+#: migrazione/gui/pages/overview.py:80 migrazione/gui/pages/overview.py:77
+msgid "Recent activity"
+msgstr "Attività recenti"
+
+#: migrazione/gui/pages/overview.py:19 migrazione/gui/pages/restore.py:155
+msgid "Preview"
+msgstr "Anteprima"
+
+#: migrazione/gui/pages/overview.py:20
+msgid "Sent"
+msgstr "Inviato"
+
+#: migrazione/gui/pages/overview.py:21
+msgid "Received"
+msgstr "Ricevuto"
+
+#: migrazione/gui/pages/overview.py:22
+msgid "Check"
+msgstr "Verifica"
+
+#: migrazione/gui/pages/overview.py:28 migrazione/gui/pages/schedule.py:173
+msgid "completed"
+msgstr "completata"
+
+#: migrazione/gui/pages/overview.py:29 migrazione/gui/pages/schedule.py:174
+msgid "completed, with something to check"
+msgstr "completata, con qualcosa da controllare"
+
+#: migrazione/gui/pages/overview.py:30 migrazione/gui/pages/schedule.py:175
+msgid "not completed"
+msgstr "non completata"
+
+#: migrazione/gui/pages/overview.py:31
+msgid "stopped"
+msgstr "interrotta"
+
+#: migrazione/gui/pages/overview.py:32
+msgid "postponed"
+msgstr "rimandata"
+
+#: migrazione/gui/pages/overview.py:33
+msgid "running"
+msgstr "in corso"
+
+#: migrazione/gui/pages/overview.py:43
+msgid "Back up now"
+msgstr "Copia ora"
+
+#: migrazione/gui/pages/overview.py:51
+msgid "Last copy of this computer"
+msgstr "Ultima copia di questo computer"
+
+#: migrazione/gui/pages/overview.py:70
+msgid "This computer"
+msgstr "Questo computer"
+
+#: migrazione/gui/pages/overview.py:99
+msgid "Encrypted repository"
+msgstr "Repository cifrato"
+
+#: migrazione/gui/pages/overview.py:107
+msgid "No copy yet"
+msgstr "Ancora nessuna copia"
+
+#: migrazione/gui/pages/overview.py:110
+msgid "Make the first copy on an external disk, a second internal disk or a server reachable by SSH."
+msgstr "Fai la prima copia su un disco esterno, un secondo disco interno o un server raggiungibile via SSH."
+
+#: migrazione/gui/pages/overview.py:121
+msgid "Manage scheduled copies"
+msgstr "Gestisci le copie pianificate"
+
+#: migrazione/gui/pages/overview.py:123
+msgid "No scheduled copy: the copy is updated only when you start it."
+msgstr "Nessuna copia pianificata: la copia si aggiorna solo quando la avvii tu."
+
+#: migrazione/gui/pages/overview.py:129 migrazione/gui/pages/overview.py:140
+msgid "System"
+msgstr "Sistema"
+
+#: migrazione/gui/pages/overview.py:130
+msgid "unknown"
+msgstr "sconosciuto"
+
+#: migrazione/gui/pages/overview.py:131
+msgid "Desktop"
+msgstr "Desktop"
+
+#: migrazione/gui/pages/overview.py:133
+msgid "Packages"
+msgstr "Pacchetti"
+
+#: migrazione/gui/pages/overview.py:134
+msgid "Home"
+msgstr "Home"
+
+#: migrazione/gui/pages/overview.py:136
+msgid "Frozen copies"
+msgstr "Copie congelate"
+
+#: migrazione/gui/pages/overview.py:138
+msgid "Encrypted copies"
+msgstr "Copie cifrate"
+
+#: migrazione/gui/pages/overview.py:140
+msgid "Looking at this computer..."
+msgstr "Analizzo questo computer..."
+
+#: migrazione/gui/pages/overview.py:151
+msgid "Nothing yet: copies, restores and transfers will be listed here."
+msgstr "Ancora niente: copie, ripristini e trasferimenti compariranno qui."
+
+#: migrazione/gui/pages/overview.py:104
+msgid "everything was saved"
+msgstr "è stato salvato tutto"
+
+#: migrazione/gui/pages/overview.py:104
+msgid "something to check, see History"
+msgstr "qualcosa da controllare, vedi Cronologia"
+
+#: migrazione/gui/pages/overview.py:132
+msgid " (image-based system)"
+msgstr " (sistema a immagine)"
+
+#: migrazione/gui/pages/overview.py:136
+msgid "available (btrfs)"
+msgstr "disponibili (btrfs)"
+
+#: migrazione/gui/pages/overview.py:136
+msgid "not available"
+msgstr "non disponibili"
+
+#: migrazione/gui/pages/overview.py:138
+msgid "ready (restic)"
+msgstr "pronte (restic)"
+
+#: migrazione/gui/pages/overview.py:138
+msgid "restic not installed"
+msgstr "restic non installato"
+
+#: migrazione/gui/pages/overview.py:143
+msgid "{kind} {status}, {when}"
+msgstr "{kind} {status}, {when}"
+
+#: migrazione/gui/pages/overview.py:96
+msgid "{when}, on {disk}"
+msgstr "{when}, su {disk}"
+
+#: migrazione/gui/pages/overview.py:103
+msgid "took {time}"
+msgstr "durata {time}"
+
+#: migrazione/gui/pages/overview.py:115
+msgid "every day"
+msgstr "ogni giorno"
+
+#: migrazione/gui/pages/overview.py:115
+msgid "every week"
+msgstr "ogni settimana"
+
+#: migrazione/gui/pages/overview.py:115
+msgid "every month"
+msgstr "ogni mese"
+
+#: migrazione/gui/pages/overview.py:119
+msgid "Scheduled copy: {name}, {every}, to {target}."
+msgstr "Copia pianificata: {name}, {every}, su {target}."
+
+#: migrazione/gui/pages/overview.py:102
+msgid "{size} written"
+msgstr "{size} scritti"
+
+#: migrazione/gui/pages/restore.py:39
+msgid "Bring a copy back on this computer: programs, settings, browsers, keys and files."
+msgstr "Riporta una copia su questo computer: programmi, impostazioni, browser, chiavi e file."
+
+#: migrazione/gui/pages/restore.py:83
+msgid "Continue without the password"
+msgstr "Continua senza la password"
+
+#: migrazione/gui/pages/restore.py:84
+msgid "Keys, saved passwords and network data will not be restored."
+msgstr "Chiavi, password salvate e dati di rete non verranno ripristinati."
+
+#: migrazione/gui/pages/restore.py:96 migrazione/gui/pages/restore.py:94
+msgid "Version to restore"
+msgstr "Versione da ripristinare"
+
+#: migrazione/gui/pages/restore.py:106
+msgid "Comparing the copy with this system: checking which programs exist here takes a minute."
+msgstr "Confronto la copia con questo sistema: controllare quali programmi esistono qui richiede un minuto."
+
+#: migrazione/gui/pages/restore.py:137
+msgid "I closed the programs whose data is being restored"
+msgstr "Ho chiuso i programmi di cui ripristino i dati"
+
+#: migrazione/gui/pages/restore.py:156
+msgid "Shows what the restore would do, without changing anything"
+msgstr "Mostra cosa farebbe il ripristino, senza modificare nulla"
+
+#: migrazione/gui/pages/restore.py:158
+msgid "Verify the copy"
+msgstr "Verifica la copia"
+
+#: migrazione/gui/pages/restore.py:160
+msgid "Restart now"
+msgstr "Riavvia ora"
+
+#: migrazione/gui/pages/restore.py:198 migrazione/gui/pages/restore.py:51
+msgid "Unlock"
+msgstr "Sblocca"
+
+#: migrazione/gui/pages/restore.py:410
+msgid "in the home"
+msgstr "nella home"
+
+#: migrazione/gui/pages/restore.py:432
+msgid "Files that get replaced are kept, and the restore can be undone from History."
+msgstr "I file sostituiti vengono conservati e il ripristino si può annullare da Cronologia."
+
+#: migrazione/gui/pages/restore.py:495
+msgid "Nothing was changed. Restore now, or go back to change the choices."
+msgstr "Non è stato modificato nulla. Ripristina ora, oppure torna indietro per cambiare le scelte."
+
+#: migrazione/gui/pages/restore.py:504
+msgid "Copy checked"
+msgstr "Copia verificata"
+
+#: migrazione/gui/pages/restore.py:51
+msgid "Choose"
+msgstr "Scegli"
+
+#: migrazione/gui/pages/restore.py:124
+msgid "What will be restored"
+msgstr "Cosa verrà ripristinato"
+
+#: migrazione/gui/pages/restore.py:134
+msgid "Before you start"
+msgstr "Prima di iniziare"
+
+#: migrazione/gui/pages/restore.py:202
+msgid "Restore now"
+msgstr "Ripristina ora"
+
+#: migrazione/gui/pages/restore.py:272
+msgid "This copy is encrypted"
+msgstr "Questa copia è cifrata"
+
+#: migrazione/gui/pages/restore.py:274
+msgid "Type the password chosen when the copy was made. Everything in this repository is encrypted with it."
+msgstr "Scrivi la password scelta quando hai fatto la copia. Tutto il contenuto di questo repository è cifrato con essa."
+
+#: migrazione/gui/pages/restore.py:281
+msgid "Keys and passwords are encrypted"
+msgstr "Chiavi e password sono cifrate"
+
+#: migrazione/gui/pages/restore.py:283
+msgid "Type the password chosen when the copy was made. Without it, everything else can still be restored, but not keys, saved passwords and network data."
+msgstr "Scrivi la password scelta quando hai fatto la copia. Senza di essa si può ripristinare tutto il resto, ma non chiavi, password salvate e dati di rete."
+
+#: migrazione/gui/pages/restore.py:434
+msgid "The Plasma panel closes while the settings are copied; restart at the end."
+msgstr "Il pannello di Plasma si chiude mentre vengono copiate le impostazioni; alla fine riavvia."
+
+#: migrazione/gui/pages/restore.py:436
+msgid "The administrator password is asked once, when the first change to the system is needed."
+msgstr "La password di amministratore viene chiesta una volta sola, alla prima modifica del sistema."
+
+#: migrazione/gui/pages/restore.py:448
+msgid "Programs that are open may overwrite what is restored when they close. Restore anyway? Flatpak apps and Steam are closed automatically."
+msgstr "I programmi aperti potrebbero sovrascrivere quello che viene ripristinato quando si chiudono. Ripristino comunque? Le app Flatpak e Steam vengono chiuse automaticamente."
+
+#: migrazione/gui/pages/restore.py:460
+msgid "Preview of the restore"
+msgstr "Anteprima del ripristino"
+
+#: migrazione/gui/pages/restore.py:460
+msgid "Restoring"
+msgstr "Ripristino in corso"
+
+#: migrazione/gui/pages/restore.py:518
+msgid "Restart the computer now? Save your work in other programs first."
+msgstr "Riavvio il computer adesso? Prima salva il lavoro negli altri programmi."
+
+#: migrazione/gui/pages/restore.py:324
+msgid "Current copy"
+msgstr "Copia attuale"
+
+#: migrazione/gui/pages/restore.py:420
+msgid "From"
+msgstr "Da"
+
+#: migrazione/gui/pages/restore.py:424
+msgid "To"
+msgstr "Su"
+
+#: migrazione/gui/pages/restore.py:398
+msgid "The copy could not be compared with this system: {error}"
+msgstr "Non è stato possibile confrontare la copia con questo sistema: {error}"
+
+#: migrazione/gui/pages/restore.py:430
+msgid "Sections"
+msgstr "Sezioni"
+
+#: migrazione/gui/pages/restore.py:498
+msgid "Replaced files are in {path}."
+msgstr "I file sostituiti sono in {path}."
+
+#: migrazione/gui/pages/schedule.py:43
+msgid "Saved copies and how often they run. A scheduled copy waits for its disk or server to be reachable, then sends only what changed."
+msgstr "Le copie salvate e ogni quanto partono. Una copia pianificata aspetta che disco o server siano raggiungibili, poi invia solo ciò che è cambiato."
+
+#: migrazione/gui/pages/schedule.py:66
+msgid "Saved copies"
+msgstr "Copie salvate"
+
+#: migrazione/gui/pages/schedule.py:86
+msgid "Leave them out"
+msgstr "Escludili"
+
+#: migrazione/gui/pages/schedule.py:113
+msgid "No saved copy yet"
+msgstr "Ancora nessuna copia salvata"
+
+#: migrazione/gui/pages/schedule.py:114
+msgid "Make a copy and keep 'Save these choices as a job' on: it appears here, and it can run every day, week or month."
+msgstr "Fai una copia lasciando attivo 'Salva queste scelte come lavoro': comparirà qui e potrà partire ogni giorno, settimana o mese."
+
+#: migrazione/gui/pages/schedule.py:51
+msgid "New copy"
+msgstr "Nuova copia"
+
+#: migrazione/gui/pages/schedule.py:56
+msgid "Last copy"
+msgstr "Ultima copia"
+
+#: migrazione/gui/pages/schedule.py:91
+msgid "Daily versions to keep"
+msgstr "Versioni giornaliere da tenere"
+
+#: migrazione/gui/pages/schedule.py:92
+msgid "Weekly versions to keep"
+msgstr "Versioni settimanali da tenere"
+
+#: migrazione/gui/pages/schedule.py:93
+msgid "Monthly versions to keep"
+msgstr "Versioni mensili da tenere"
+
+#: migrazione/gui/pages/schedule.py:104
+msgid "Delete"
+msgstr "Elimina"
+
+#: migrazione/gui/pages/schedule.py:106
+msgid "Change content"
+msgstr "Cambia contenuto"
+
+#: migrazione/gui/pages/schedule.py:107
+msgid "Run now"
+msgstr "Avvia ora"
+
+#: migrazione/gui/pages/schedule.py:108
+msgid "Save"
+msgstr "Salva"
+
+#: migrazione/gui/pages/schedule.py:118
+msgid "Make the first copy"
+msgstr "Fai la prima copia"
+
+#: migrazione/gui/pages/schedule.py:181
+msgid "This job has not run yet."
+msgstr "Questo lavoro non è ancora partito."
+
+#: migrazione/gui/pages/schedule.py:176
+msgid "postponed: the destination was not reachable"
+msgstr "rimandata: la destinazione non era raggiungibile"
+
+#: migrazione/gui/pages/schedule.py:199
+msgid "The systemd timer could not be turned on. See the log for details."
+msgstr "Non è stato possibile attivare il timer di systemd. I dettagli sono nel registro."
+
+#: migrazione/gui/pages/schedule.py:214
+msgid "The copy started in the background: a notification arrives when it ends."
+msgstr "La copia è partita in background: alla fine arriva una notifica."
+
+#: migrazione/gui/pages/schedule.py:216
+msgid "The copy could not be started. Check the user systemd session."
+msgstr "Non è stato possibile avviare la copia. Controlla la sessione utente di systemd."
+
+#: migrazione/gui/pages/schedule.py:179
+msgid "Last copy: {when}, {status}."
+msgstr "Ultima copia: {when}, {status}."
+
+#: migrazione/gui/pages/schedule.py:234
+msgid "Delete the job {name}? The copy on the destination stays where it is."
+msgstr "Elimino il lavoro {name}? La copia sulla destinazione resta dov'è."
+
+#: migrazione/gui/pages/settings.py:29
+msgid "How the program looks and works. Changes are saved at once."
+msgstr "Aspetto e funzionamento del programma. Le modifiche vengono salvate subito."
+
+#: migrazione/gui/pages/settings.py:42
+msgid "General"
+msgstr "Generale"
+
+#: migrazione/gui/pages/settings.py:46 migrazione/gui/pages/settings.py:53
+msgid "Same as the system"
+msgstr "Come il sistema"
+
+#: migrazione/gui/pages/settings.py:51
+msgid "Language"
+msgstr "Lingua"
+
+#: migrazione/gui/pages/settings.py:57
+msgid "Appearance"
+msgstr "Aspetto"
+
+#: migrazione/gui/pages/settings.py:58
+msgid "Show a notification when a scheduled copy ends"
+msgstr "Avvisa alla fine delle copie pianificate"
+
+#: migrazione/gui/pages/settings.py:67
+msgid "Keep history and logs for"
+msgstr "Conserva cronologia e registri per"
+
+#: migrazione/gui/pages/settings.py:72
+msgid "Encrypted repositories (restic)"
+msgstr "Repository cifrati (restic)"
+
+#: migrazione/gui/pages/settings.py:91
+msgid "Never copy"
+msgstr "Non copiare mai"
+
+#: migrazione/gui/pages/settings.py:106
+msgid "Knowledge base"
+msgstr "Base di conoscenza"
+
+#: migrazione/gui/pages/settings.py:122
+msgid "About"
+msgstr "Informazioni"
+
+#: migrazione/gui/pages/settings.py:170
+msgid "Downloading..."
+msgstr "Download in corso..."
+
+#: migrazione/gui/pages/settings.py:53
+msgid "Light"
+msgstr "Chiaro"
+
+#: migrazione/gui/pages/settings.py:53
+msgid "Dark"
+msgstr "Scuro"
+
+#: migrazione/gui/pages/settings.py:64
+msgid "days"
+msgstr "giorni"
+
+#: migrazione/gui/pages/settings.py:82
+msgid "restic is the program that keeps encrypted repositories with versions. Your distribution's package is used when installed; otherwise the official build is downloaded once and checked against its published checksum."
+msgstr "restic è il programma che gestisce i repository cifrati con versioni. Se è installato si usa il pacchetto della distribuzione; altrimenti la versione ufficiale viene scaricata una volta e controllata con il suo checksum pubblicato."
+
+#: migrazione/gui/pages/settings.py:94
+msgid "One pattern per line, relative to the home. '/Videos/Raw/' is that folder; 'node_modules/' is any folder with that name; '*.iso' any file ending in .iso."
+msgstr "Uno schema per riga, relativo alla home. '/Video/Grezzi/' è quella cartella; 'node_modules/' è qualsiasi cartella con quel nome; '*.iso' qualsiasi file che finisce in .iso."
+
+#: migrazione/gui/pages/settings.py:109
+msgid "The tables that translate package names between distributions, the apps with profiles in several places and the exclusions are plain files. Add your own in this folder: they are read after the built-in ones."
+msgstr "Le tabelle che traducono i nomi dei pacchetti tra distribuzioni, le app con profili in più posti e le esclusioni sono semplici file. Aggiungi i tuoi in questa cartella: vengono letti dopo quelli predefiniti."
+
+#: migrazione/gui/pages/settings.py:119
+msgid "Open the folder"
+msgstr "Apri la cartella"
+
+#: migrazione/gui/pages/settings.py:126
+msgid "Overpass and Overpass Mono typefaces by Delve Withrington and Red Hat, under the SIL Open Font License."
+msgstr "Caratteri Overpass e Overpass Mono di Delve Withrington e Red Hat, con licenza SIL Open Font License."
+
+#: migrazione/gui/pages/settings.py:149
+msgid "Not installed."
+msgstr "Non installato."
+
+#: migrazione/gui/pages/settings.py:163
+msgid "The change is applied when the operation in progress ends."
+msgstr "La modifica viene applicata quando finisce l'operazione in corso."
+
+#: migrazione/gui/pages/settings.py:149
+msgid "Ready: {path}"
+msgstr "Pronto: {path}"
+
+#: migrazione/gui/pages/settings.py:182
+msgid "The download failed: {error}"
+msgstr "Il download non è riuscito: {error}"
+
+#: migrazione/gui/pages/transfer.py:61
+msgid "Move this system straight to another computer on the same network, without an external disk."
+msgstr "Sposta questo sistema direttamente su un altro computer della stessa rete, senza disco esterno."
+
+#: migrazione/gui/pages/transfer.py:77
+msgid "Send this computer"
+msgstr "Invia questo computer"
+
+#: migrazione/gui/pages/transfer.py:77
+msgid "Run this on the old computer: it sends apps, settings and files."
+msgstr "Sul vecchio computer: invia app, impostazioni e file."
+
+#: migrazione/gui/pages/transfer.py:80
+msgid "Receive here"
+msgstr "Ricevi qui"
+
+#: migrazione/gui/pages/transfer.py:80
+msgid "Run this on the new computer: it shows a code to type on the old one."
+msgstr "Sul nuovo computer: mostra il codice da scrivere sul vecchio."
+
+#: migrazione/gui/pages/transfer.py:103
+msgid "Pairing code"
+msgstr "Codice di abbinamento"
+
+#: migrazione/gui/pages/transfer.py:110 migrazione/gui/pages/transfer.py:312
+msgid "Waiting for the other computer"
+msgstr "In attesa dell'altro computer"
+
+#: migrazione/gui/pages/transfer.py:138 migrazione/gui/pages/transfer.py:132
+msgid "Computers waiting to receive"
+msgstr "Computer in attesa di ricevere"
+
+#: migrazione/gui/pages/transfer.py:174
+msgid "Measuring the home..."
+msgstr "Misuro la home..."
+
+#: migrazione/gui/pages/transfer.py:225
+msgid "Stop waiting"
+msgstr "Smetti di aspettare"
+
+#: migrazione/gui/pages/transfer.py:226
+msgid "Connect"
+msgstr "Collega"
+
+#: migrazione/gui/pages/transfer.py:227
+msgid "Send"
+msgstr "Invia"
+
+#: migrazione/gui/pages/transfer.py:232
+msgid "Restore it now"
+msgstr "Ripristinala ora"
+
+#: migrazione/gui/pages/transfer.py:399
+msgid "Connecting..."
+msgstr "Collegamento in corso..."
+
+#: migrazione/gui/pages/transfer.py:470
+msgid "Sending"
+msgstr "Invio in corso"
+
+#: migrazione/gui/pages/transfer.py:100
+msgid "Type this code on the computer that sends"
+msgstr "Scrivi questo codice sul computer che invia"
+
+#: migrazione/gui/pages/transfer.py:116
+msgid "The two computers must be on the same network. If the other computer cannot find this one, a firewall may block the port shown above: allow it, or type the address there by hand."
+msgstr "I due computer devono essere sulla stessa rete. Se l'altro computer non trova questo, un firewall potrebbe bloccare la porta indicata sopra: consentila, oppure scrivi l'indirizzo a mano sull'altro computer."
+
+#: migrazione/gui/pages/transfer.py:144
+msgid "Address (if it is not listed)"
+msgstr "Indirizzo (se non è in elenco)"
+
+#: migrazione/gui/pages/transfer.py:150
+msgid "Code shown on the other computer"
+msgstr "Codice mostrato sull'altro computer"
+
+#: migrazione/gui/pages/transfer.py:392
+msgid "Choose the receiving computer and type the 12 characters of its code."
+msgstr "Scegli il computer che riceve e scrivi i 12 caratteri del suo codice."
+
+#: migrazione/gui/pages/transfer.py:496
+msgid "On the other computer, choose Restore it now."
+msgstr "Sull'altro computer scegli Ripristinala ora."
+
+#: migrazione/gui/pages/transfer.py:360
+msgid "No computer found yet. On the new computer open Transfer and choose Receive here."
+msgstr "Nessun computer trovato finora. Sul nuovo computer apri Trasferisci e scegli Ricevi qui."
+
+#: migrazione/gui/pages/transfer.py:423
+msgid "The code is wrong. Check it on the other computer and type it again."
+msgstr "Il codice è sbagliato. Controllalo sull'altro computer e riscrivilo."
+
+#: migrazione/gui/pages/transfer.py:492
+msgid "The copy of {host} is ready. Restore it now to choose what to bring back."
+msgstr "La copia di {host} è pronta. Ripristinala ora per scegliere cosa riportare."
+
+#: migrazione/gui/pages/transfer.py:315
+msgid "Receiving"
+msgstr "Ricezione in corso"
+
+#: migrazione/gui/pages/transfer.py:409
+msgid "Connected to {host} ({distro}). Choose what to send."
+msgstr "Collegato a {host} ({distro}). Scegli cosa inviare."
+
+#: migrazione/gui/pages/transfer.py:311
+msgid "Address of this computer: {addr}"
+msgstr "Indirizzo di questo computer: {addr}"
+
+#: migrazione/gui/pages/transfer.py:427
+msgid "Cannot reach {host}: {error}. Check that it is waiting, and that a firewall does not block port {port}."
+msgstr "{host} non è raggiungibile: {error}. Controlla che sia in attesa e che un firewall non blocchi la porta {port}."
+
+#: migrazione/gui/widgets/core.py:301
+msgid "Step {n} of {total}: {name}"
+msgstr "Passaggio {n} di {total}: {name}"
+
+#: migrazione/gui/widgets/core.py:375
+msgid "{need} selected"
+msgstr "{need} scelti"
+
+#: migrazione/gui/widgets/core.py:377
+msgid "{need} selected, only {free} free {where}: leave something out or choose another disk"
+msgstr "{need} scelti, solo {free} liberi {where}: escludi qualcosa o scegli un altro disco"
+
+#: migrazione/gui/widgets/core.py:381
+msgid "{need} selected, {free} free {where}"
+msgstr "{need} scelti, {free} liberi {where}"
+
+#: migrazione/gui/widgets/places.py:56
+msgid "Destinations"
+msgstr "Destinazioni"
+
+#: migrazione/gui/widgets/places.py:63
+msgid "user@server:/folder/for/copies"
+msgstr "utente@server:/cartella/per/le/copie"
+
+#: migrazione/gui/widgets/places.py:64
+msgid "SSH address"
+msgstr "Indirizzo SSH"
+
+#: migrazione/gui/widgets/places.py:153
+msgid "Folder for the copy"
+msgstr "Cartella per la copia"
+
+#: migrazione/gui/widgets/places.py:222
+msgid "Copies"
+msgstr "Copie"
+
+#: migrazione/gui/widgets/places.py:229
+msgid "user@server:/folder/with/copies"
+msgstr "utente@server:/cartella/con/le/copie"
+
+#: migrazione/gui/widgets/places.py:301
+msgid "Folder with the copy"
+msgstr "Cartella con la copia"
+
+#: migrazione/gui/widgets/places.py:46
+msgid "Disks connected to this computer"
+msgstr "Dischi collegati a questo computer"
+
+#: migrazione/gui/widgets/places.py:50
+msgid "Refresh"
+msgstr "Aggiorna"
+
+#: migrazione/gui/widgets/places.py:51
+msgid "Another folder..."
+msgstr "Altra cartella..."
+
+#: migrazione/gui/widgets/places.py:60
+msgid "Or a computer reachable by SSH (a NAS, a server)"
+msgstr "Oppure un computer raggiungibile via SSH (un NAS, un server)"
+
+#: migrazione/gui/widgets/places.py:67
+msgid "Check the connection"
+msgstr "Controlla il collegamento"
+
+#: migrazione/gui/widgets/places.py:123
+msgid "{fs}, {free} free of {size}"
+msgstr "{fs}, {free} liberi su {size}"
+
+#: migrazione/gui/widgets/places.py:125
+msgid "FAT32 cannot hold files over 4 GB: not usable"
+msgstr "FAT32 non può contenere file oltre i 4 GB: non utilizzabile"
+
+#: migrazione/gui/widgets/places.py:129
+msgid "Same physical disk as the home: if you format it, the copy is lost too"
+msgstr "Stesso disco fisico della home: se lo formatti, perdi anche la copia"
+
+#: migrazione/gui/widgets/places.py:178 migrazione/gui/widgets/places.py:323
+msgid "Write the address as user@server:/folder"
+msgstr "Scrivi l'indirizzo come utente@server:/cartella"
+
+#: migrazione/gui/widgets/places.py:212
+msgid "Copies found"
+msgstr "Copie trovate"
+
+#: migrazione/gui/widgets/places.py:216
+msgid "Look again"
+msgstr "Cerca di nuovo"
+
+#: migrazione/gui/widgets/places.py:217
+msgid "Look in a folder..."
+msgstr "Cerca in una cartella..."
+
+#: migrazione/gui/widgets/places.py:226
+msgid "Or a copy on a computer reachable by SSH"
+msgstr "Oppure una copia su un computer raggiungibile via SSH"
+
+#: migrazione/gui/widgets/places.py:232
+msgid "Look there"
+msgstr "Cerca lì"
+
+#: migrazione/gui/widgets/places.py:283
+msgid "No copy found. Connect the disk with the copy, or look in a folder or on a server."
+msgstr "Nessuna copia trovata. Collega il disco con la copia, oppure cerca in una cartella o su un server."
+
+#: migrazione/gui/widgets/places.py:94
+msgid "No other disk is connected. Connect one, or choose a folder or a server."
+msgstr "Non è collegato nessun altro disco. Collegane uno, oppure scegli una cartella o un server."
+
+#: migrazione/gui/widgets/places.py:127
+msgid "Not a Linux file system: an encrypted repository is used"
+msgstr "Non è un file system Linux: si usa un repository cifrato"
+
+#: migrazione/gui/widgets/places.py:142
+msgid "{free} free of {size}"
+msgstr "{free} liberi su {size}"
+
+#: migrazione/gui/widgets/places.py:180
+msgid "Connecting to {host}..."
+msgstr "Collegamento a {host}..."
+
+#: migrazione/gui/widgets/places.py:189
+msgid "Connected: the folder can be written."
+msgstr "Collegato: la cartella è scrivibile."
+
+#: migrazione/gui/widgets/places.py:264
+msgid "protected by a password"
+msgstr "protetta da password"
+
+#: migrazione/gui/widgets/places.py:271
+msgid "Updated {when}, {kind}{lock}"
+msgstr "Aggiornata {when}, {kind}{lock}"
+
+#: migrazione/gui/widgets/places.py:279
+msgid "Restore it with legacy/migrazione-linux-v2.sh, the program that made it."
+msgstr "Ripristinala con legacy/migrazione-linux-v2.sh, il programma che l'ha creata."
+
+#: migrazione/gui/widgets/places.py:325
+msgid "Looking on {host}..."
+msgstr "Cerco su {host}..."
+
+#: migrazione/gui/widgets/places.py:332
+msgid "No copy found there (or the server cannot be reached without a password)."
+msgstr "Nessuna copia trovata lì (oppure il server non è raggiungibile senza password)."
+
+#: migrazione/gui/widgets/places.py:100
+msgid "Selected folder"
+msgstr "Cartella scelta"
+
+#: migrazione/gui/widgets/places.py:268
+msgid "made by version 2"
+msgstr "creata dalla versione 2"
+
+#: migrazione/gui/widgets/places.py:306
+msgid "There is no copy of {app} in this folder."
+msgstr "In questa cartella non c'è nessuna copia di {app}."
+
+#: migrazione/gui/widgets/places.py:92
+msgid "Used by the job {name}"
+msgstr "Usata dal lavoro {name}"
+
+#: migrazione/gui/widgets/runview.py:269
+msgid "Stopped"
+msgstr "Interrotto"
+
+#: migrazione/gui/widgets/runview.py:271
+msgid "Postponed"
+msgstr "Rimandato"
+
+#: migrazione/gui/widgets/runview.py:286
+msgid "The copy is complete"
+msgstr "La copia è completa"
+
+#: migrazione/gui/widgets/runview.py:287
+msgid "The copy is complete, with something to check"
+msgstr "La copia è completa, con qualcosa da controllare"
+
+#: migrazione/gui/widgets/runview.py:288
+msgid "The restore is complete"
+msgstr "Il ripristino è completo"
+
+#: migrazione/gui/widgets/runview.py:289
+msgid "The restore is complete, with something to check"
+msgstr "Il ripristino è completo, con qualcosa da controllare"
+
+#: migrazione/gui/widgets/runview.py:290
+msgid "The system was sent"
+msgstr "Il sistema è stato inviato"
+
+#: migrazione/gui/widgets/runview.py:291
+msgid "The system was sent, with something to check"
+msgstr "Il sistema è stato inviato, con qualcosa da controllare"
+
+#: migrazione/gui/widgets/runview.py:292
+msgid "The copy was received"
+msgstr "La copia è stata ricevuta"
+
+#: migrazione/gui/widgets/runview.py:293
+msgid "The copy was received, with something to check"
+msgstr "La copia è stata ricevuta, con qualcosa da controllare"
+
+#: migrazione/gui/widgets/runview.py:75
+msgid "Starting"
+msgstr "Avvio"
+
+#: migrazione/gui/widgets/runview.py:83
+msgid "Progress"
+msgstr "Avanzamento"
+
+#: migrazione/gui/widgets/runview.py:93 migrazione/gui/widgets/runview.py:89
+msgid "Messages"
+msgstr "Messaggi"
+
+#: migrazione/gui/widgets/runview.py:115 migrazione/gui/widgets/runview.py:120
+msgid "Show the log"
+msgstr "Mostra il registro"
+
+#: migrazione/gui/widgets/runview.py:278
+msgid "Not completed"
+msgstr "Non completato"
+
+#: migrazione/gui/widgets/runview.py:281
+msgid "This is what the restore would do"
+msgstr "Ecco cosa farebbe il ripristino"
+
+#: migrazione/gui/widgets/runview.py:283
+msgid "The restore would leave something to check"
+msgstr "Il ripristino lascerebbe qualcosa da controllare"
+
+#: migrazione/gui/widgets/runview.py:120
+msgid "Hide the log"
+msgstr "Nascondi il registro"
+
+#: migrazione/gui/widgets/runview.py:263
+msgid "Done ({n})"
+msgid_plural "Done ({n})"
+msgstr[0] "Fatto ({n})"
+msgstr[1] "Fatti ({n})"
+
+#: migrazione/gui/widgets/runview.py:274
+msgid "The copy is not complete"
+msgstr "La copia non è completa"
+
+#: migrazione/gui/widgets/runview.py:275
+msgid "The restore is not complete"
+msgstr "Il ripristino non è completo"
+
+#: migrazione/gui/widgets/runview.py:276
+msgid "The transfer is not complete"
+msgstr "Il trasferimento non è completo"
+
+#: migrazione/gui/widgets/runview.py:277
+msgid "Nothing was received"
+msgstr "Non è stato ricevuto nulla"
+
+#: migrazione/gui/widgets/runview.py:174
+msgid "Took {time}"
+msgstr "Durata {time}"
+
+#: migrazione/gui/widgets/runview.py:183
+msgid "{done} of {total}"
+msgstr "{done} di {total}"
+
+#: migrazione/gui/widgets/runview.py:203
+msgid "The administrator password is needed for: {reason}. Type it in the window that opened."
+msgstr "Serve la password di amministratore per: {reason}. Scrivila nella finestra che si è aperta."
+
+#: migrazione/gui/widgets/selection.py:52
+msgid "Pick an item"
+msgstr "Scegli una voce"
+
+#: migrazione/gui/widgets/selection.py:54
+msgid "Select an item to see what it holds and why it is chosen or not."
+msgstr "Seleziona una voce per vedere cosa contiene e perché è scelta o no."
+
+#: migrazione/gui/widgets/selection.py:58
+msgid "Section"
+msgstr "Sezione"
+
+#: migrazione/gui/widgets/selection.py:87
+msgid "Search the items"
+msgstr "Cerca tra le voci"
+
+#: migrazione/gui/widgets/selection.py:106
+msgid "Items to choose"
+msgstr "Voci da scegliere"
+
+#: migrazione/gui/widgets/selection.py:92
+msgid "Recommended"
+msgstr "Consigliate"
+
+#: migrazione/gui/widgets/selection.py:93
+msgid "All"
+msgstr "Tutte"
+
+#: migrazione/gui/widgets/selection.py:94
+msgid "None"
+msgstr "Nessuna"
+
+#: migrazione/gui/widgets/selection.py:100
+msgid "Item"
+msgstr "Voce"
+
+#: migrazione/gui/widgets/selection.py:100
+msgid "Size"
+msgstr "Dimensione"
+
+#: migrazione/gui/widgets/selection.py:271
+msgid "{n} item"
+msgid_plural "{n} items"
+msgstr[0] "{n} voce"
+msgstr[1] "{n} voci"
+
+#: migrazione/gui/widgets/selection.py:69
+msgid "To do by hand: this cannot be done automatically."
+msgstr "Da fare a mano: non si può fare in automatico."
+
+#: migrazione/gui/widgets/selection.py:60
+msgid "{size} selected"
+msgstr "{size} scelti"
+
+#: migrazione/gui/worker.py:44
+msgid "The operation was stopped."
+msgstr "L'operazione è stata interrotta."
+
+#: migrazione/modules/apps.py:40
+msgid "System programs"
+msgstr "Programmi di sistema"
+
+#: migrazione/modules/apps.py:43
+msgid "Programs you had installed on the old system and that this distribution offers, with their names translated for it."
+msgstr "Programmi che avevi installato sul vecchio sistema e che questa distribuzione offre, con i nomi tradotti per lei."
+
+#: migrazione/modules/apps.py:260
+msgid "Flatpak apps to install"
+msgstr "App Flatpak da installare"
+
+#: migrazione/modules/apps.py:263
+msgid "Flatpak apps and extensions (themes, plugins) of the old system that are not installed here yet."
+msgstr "App ed estensioni Flatpak (temi, plugin) del vecchio sistema che qui non sono ancora installate."
+
+#: migrazione/modules/apps.py:390
+msgid "Homebrew"
+msgstr "Homebrew"
+
+#: migrazione/modules/apps.py:393
+msgid "Packages installed with Homebrew. If Homebrew is missing, it is installed in its standard place."
+msgstr "Pacchetti installati con Homebrew. Se Homebrew manca, viene installato nella sua posizione standard."
+
+#: migrazione/modules/apps.py:456
+msgid "Developer tools"
+msgstr "Strumenti per sviluppatori"
+
+#: migrazione/modules/apps.py:459
+msgid "Tools installed with pipx or uv are installed again with the Python of this system."
+msgstr "Gli strumenti installati con pipx o uv vengono reinstallati con il Python di questo sistema."
+
+#: migrazione/modules/apps.py:551
+msgid "App profiles between Flatpak, Snap and native versions"
+msgstr "Profili delle app tra versioni Flatpak, Snap e native"
+
+#: migrazione/modules/apps.py:554
+msgid "If this system uses another version of an app (for example native Firefox instead of Flatpak), its profile is moved where the new version looks for it."
+msgstr "Se qui usi un'altra versione di un'app (per esempio Firefox nativo invece che Flatpak), il profilo viene spostato dove lo cerca la nuova versione."
+
+#: migrazione/modules/apps.py:110
+msgid "On an image-based system install only what you need: every package is added to the system image."
+msgstr "Su un sistema a immagine installa solo il necessario: ogni pacchetto si aggiunge all'immagine del sistema."
+
+#: migrazione/modules/apps.py:214
+msgid "Installing programs"
+msgstr "Installazione dei programmi"
+
+#: migrazione/modules/apps.py:368
+msgid "Custom Flatpak permissions (your user)"
+msgstr "Permessi Flatpak personalizzati (il tuo utente)"
+
+#: migrazione/modules/apps.py:447
+msgid "Some Homebrew packages were not installed, see the log"
+msgstr "Alcuni pacchetti Homebrew non sono stati installati, vedi il registro"
+
+#: migrazione/modules/apps.py:624
+msgid "Every app finds its profile already"
+msgstr "Ogni app trova già il suo profilo"
+
+#: migrazione/modules/apps.py:297
+msgid "Installed by hand on the old system (themes, plugins, Vulkan layers)."
+msgstr "Installata a mano sul vecchio sistema (temi, plugin, livelli Vulkan)."
+
+#: migrazione/modules/apps.py:425
+msgid "Install Homebrew, then run: brew bundle install --file=<copy>/lists/Brewfile"
+msgstr "Installa Homebrew, poi esegui: brew bundle install --file=<copia>/lists/Brewfile"
+
+#: migrazione/modules/apps.py:430
+msgid "Homebrew could not be installed"
+msgstr "Non è stato possibile installare Homebrew"
+
+#: migrazione/modules/apps.py:498
+msgid "Listed in lists/devtools.json of the copy: reinstall them with pipx or in a virtual environment."
+msgstr "Elencati in lists/devtools.json della copia: reinstallali con pipx o in un ambiente virtuale."
+
+#: migrazione/modules/apps.py:510
+msgid "If you used nvm they come back with the settings, otherwise reinstall them with npm -g."
+msgstr "Se usavi nvm tornano con le impostazioni, altrimenti reinstallali con npm -g."
+
+#: migrazione/modules/apps.py:520
+msgid "They come back with ~/.cargo; if they do not start, reinstall them with cargo install."
+msgstr "Tornano con ~/.cargo; se non partono, reinstallali con cargo install."
+
+#: migrazione/modules/apps.py:534
+msgid "pipx is not available: pipx tools were not reinstalled"
+msgstr "pipx non è disponibile: gli strumenti pipx non sono stati reinstallati"
+
+#: migrazione/modules/apps.py:540
+msgid "uv tools reinstalled"
+msgstr "Strumenti uv reinstallati"
+
+#: migrazione/modules/apps.py:542
+msgid "uv is not available: uv tools were not reinstalled"
+msgstr "uv non è disponibile: gli strumenti uv non sono stati reinstallati"
+
+#: migrazione/modules/apps.py:58
+msgid "package {name}"
+msgstr "pacchetto {name}"
+
+#: migrazione/modules/apps.py:70
+msgid "VPN {kind}"
+msgstr "VPN {kind}"
+
+#: migrazione/modules/apps.py:181
+msgid "Snap is not available here: look for the Flatpak version on Flathub."
+msgstr "Qui Snap non è disponibile: cerca la versione Flatpak su Flathub."
+
+#: migrazione/modules/apps.py:228
+msgid "The new programs become available after a restart."
+msgstr "I nuovi programmi saranno disponibili dopo un riavvio."
+
+#: migrazione/modules/apps.py:233
+msgid "Snap {name}"
+msgstr "Snap {name}"
+
+#: migrazione/modules/apps.py:277
+msgid "{name} (for your user only)"
+msgstr "{name} (solo per il tuo utente)"
+
+#: migrazione/modules/apps.py:330
+msgid "Flatpak is not installed: apps for your user were not installed"
+msgstr "Flatpak non è installato: le app per il tuo utente non sono state installate"
+
+#: migrazione/modules/apps.py:421 migrazione/modules/apps.py:445
+msgid "Homebrew packages: {n}"
+msgstr "Pacchetti Homebrew: {n}"
+
+#: migrazione/modules/apps.py:441
+msgid "Homebrew installed in {path}"
+msgstr "Homebrew installato in {path}"
+
+#: migrazione/modules/apps.py:531
+msgid "pipx tools reinstalled"
+msgstr "Strumenti pipx reinstallati"
+
+#: migrazione/modules/apps.py:531
+msgid "Some pipx tools were not reinstalled"
+msgstr "Alcuni strumenti pipx non sono stati reinstallati"
+
+#: migrazione/modules/apps.py:67
+msgid "command {name}"
+msgstr "comando {name}"
+
+#: migrazione/modules/apps.py:153
+msgid "{n} program has no package with the same name here"
+msgid_plural "{n} programs have no package with the same name here"
+msgstr[0] "{n} programma non ha qui un pacchetto con lo stesso nome"
+msgstr[1] "{n} programmi non hanno qui un pacchetto con lo stesso nome"
+
+#: migrazione/modules/apps.py:160
+msgid "Look for an equivalent, or use Flatpak, Homebrew or a container: {names}"
+msgstr "Cerca un equivalente, oppure usa Flatpak, Homebrew o un container: {names}"
+
+#: migrazione/modules/apps.py:240 migrazione/modules/apps.py:246
+msgid "From the AUR: {names}"
+msgstr "Da AUR: {names}"
+
+#: migrazione/modules/apps.py:284
+msgid "{id} from {origin}"
+msgstr "{id} da {origin}"
+
+#: migrazione/modules/apps.py:294
+msgid "Extension {id}"
+msgstr "Estensione {id}"
+
+#: migrazione/modules/apps.py:321
+msgid "Flatpak apps from {remote}"
+msgstr "App Flatpak da {remote}"
+
+#: migrazione/modules/apps.py:346
+msgid "{n} Flatpak app installed"
+msgid_plural "{n} Flatpak apps installed"
+msgstr[0] "{n} app Flatpak installata"
+msgstr[1] "{n} app Flatpak installate"
+
+#: migrazione/modules/apps.py:351
+msgid "Flatpak app not installed: {id}"
+msgstr "App Flatpak non installata: {id}"
+
+#: migrazione/modules/apps.py:424
+msgid "Folder for Homebrew ({path})"
+msgstr "Cartella per Homebrew ({path})"
+
+#: migrazione/modules/apps.py:471
+msgid "Reinstall the pipx tools ({n})"
+msgstr "Reinstalla gli strumenti pipx ({n})"
+
+#: migrazione/modules/apps.py:474
+msgid "Their environments are rebuilt with the Python of this system ({version})."
+msgstr "I loro ambienti vengono ricreati con il Python di questo sistema ({version})."
+
+#: migrazione/modules/apps.py:483
+msgid "Reinstall the uv tools: {names}"
+msgstr "Reinstalla gli strumenti uv: {names}"
+
+#: migrazione/modules/apps.py:486
+msgid "Useful when the Python version changed ({old} to {new})."
+msgstr "Utile se la versione di Python è cambiata (da {old} a {new})."
+
+#: migrazione/modules/apps.py:495
+msgid "Packages installed with pip --user: {n}"
+msgstr "Pacchetti installati con pip --user: {n}"
+
+#: migrazione/modules/apps.py:507
+msgid "Global npm packages: {names}"
+msgstr "Pacchetti npm globali: {names}"
+
+#: migrazione/modules/apps.py:517
+msgid "Programs installed with cargo: {names}"
+msgstr "Programmi installati con cargo: {names}"
+
+#: migrazione/modules/apps.py:605
+msgid "{name}: the profile would move from ~/{src} to ~/{dest}"
+msgstr "{name}: il profilo verrebbe spostato da ~/{src} a ~/{dest}"
+
+#: migrazione/modules/apps.py:617
+msgid "{name}: profile moved from ~/{src} to ~/{dest}, where the version installed here looks for it"
+msgstr "{name}: profilo spostato da ~/{src} a ~/{dest}, dove lo cerca la versione installata qui"
+
+#: migrazione/modules/apps.py:121 migrazione/modules/apps.py:132
+msgid "From the old system: {origin}."
+msgstr "Dal vecchio sistema: {origin}."
+
+#: migrazione/modules/apps.py:140
+msgid "{name} (AUR)"
+msgstr "{name} (AUR)"
+
+#: migrazione/modules/apps.py:143
+msgid "Built from the AUR with {helper}."
+msgstr "Compilato da AUR con {helper}."
+
+#: migrazione/modules/apps.py:168
+msgid "{name} (Snap)"
+msgstr "{name} (Snap)"
+
+#: migrazione/modules/apps.py:178
+msgid "{name}: it was a Snap"
+msgstr "{name}: era uno Snap"
+
+#: migrazione/modules/apps.py:218
+msgid "{n} program installed"
+msgid_plural "{n} programs installed"
+msgstr[0] "{n} programma installato"
+msgstr[1] "{n} programmi installati"
+
+#: migrazione/modules/apps.py:223
+msgid "{name}: not installed"
+msgstr "{name}: non installato"
+
+#: migrazione/modules/apps.py:250
+msgid "Install from the AUR: {cmd}"
+msgstr "Installa da AUR: {cmd}"
+
+#: migrazione/modules/apps.py:378
+msgid "Custom Flatpak permissions for {app}"
+msgstr "Permessi Flatpak personalizzati per {app}"
+
+#: migrazione/modules/apps.py:570
+msgid "{name}: move the profile if this system uses another version"
+msgstr "{name}: sposta il profilo se qui usi un'altra versione"
+
+#: migrazione/modules/apps.py:573
+msgid "Native ~/{native}, Flatpak ~/{flatpak}"
+msgstr "Nativa ~/{native}, Flatpak ~/{flatpak}"
+
+#: migrazione/modules/apps.py:622
+msgid "{name}: profile not moved ({error})"
+msgstr "{name}: profilo non spostato ({error})"
+
+#: migrazione/modules/apps.py:248
+msgid "AUR programs not installed: {names}"
+msgstr "Programmi AUR non installati: {names}"
+
+#: migrazione/modules/apps.py:539
+msgid "uv tool {name} not reinstalled"
+msgstr "Strumento uv {name} non reinstallato"
+
+#: migrazione/modules/base.py:75
+msgid "{what}: not completed ({error})"
+msgstr "{what}: non completato ({error})"
+
+#: migrazione/modules/base.py:80
+msgid "{what}: some files could not be read or written, see the log"
+msgstr "{what}: alcuni file non sono stati letti o scritti, vedi il registro"
+
+#: migrazione/modules/base.py:83
+msgid "{what}: {files} files ({size}), {replaced} of them replace files that exist here"
+msgstr "{what}: {files} file ({size}), di cui {replaced} sostituiscono file già presenti qui"
+
+#: migrazione/modules/checks.py:127
+msgid "Final checks"
+msgstr "Controlli finali"
+
+#: migrazione/modules/checks.py:130
+msgid "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes and fonts, and updates the old home path in the settings."
+msgstr "Sistema le voci del menu e dell'avvio automatico, recupera gli sfondi, controlla temi e caratteri mancanti e aggiorna il vecchio percorso della home nelle impostazioni."
+
+#: migrazione/modules/checks.py:140
+msgid "Turn off menu and autostart entries that point to missing programs"
+msgstr "Disattiva le voci del menu e dell'avvio automatico che puntano a programmi assenti"
+
+#: migrazione/modules/checks.py:143
+msgid "The entries are moved to the folder of replaced files, not deleted."
+msgstr "Le voci vengono spostate nella cartella dei file sostituiti, non cancellate."
+
+#: migrazione/modules/checks.py:157
+msgid "Check for missing themes, icons and fonts"
+msgstr "Controlla temi, icone e caratteri mancanti"
+
+#: migrazione/modules/checks.py:172
+msgid "Check the commands in ~/.local/bin"
+msgstr "Controlla i comandi in ~/.local/bin"
+
+#: migrazione/modules/checks.py:175
+msgid "Finds scripts whose interpreter is missing here (for example tools installed with pip)."
+msgstr "Trova gli script il cui interprete qui manca (per esempio strumenti installati con pip)."
+
+#: migrazione/modules/checks.py:260
+msgid "No entry to fix"
+msgstr "Nessuna voce da sistemare"
+
+#: migrazione/modules/checks.py:318
+msgid "Plasma global theme {name}"
+msgstr "tema globale di Plasma {name}"
+
+#: migrazione/modules/checks.py:319
+msgid "icon theme {name}"
+msgstr "tema di icone {name}"
+
+#: migrazione/modules/checks.py:320
+msgid "color scheme {name}"
+msgstr "schema di colori {name}"
+
+#: migrazione/modules/checks.py:321
+msgid "cursor theme {name}"
+msgstr "tema del puntatore {name}"
+
+#: migrazione/modules/checks.py:356
+msgid "Themes, icons and fonts are all here"
+msgstr "Temi, icone e caratteri sono tutti presenti"
+
+#: migrazione/modules/checks.py:151
+msgid "Bring back the wallpapers that were outside the home"
+msgstr "Recupera gli sfondi che stavano fuori dalla home"
+
+#: migrazione/modules/checks.py:154
+msgid "They are copied to ~/.local/share/wallpapers/migrazione."
+msgstr "Vengono copiati in ~/.local/share/wallpapers/migrazione."
+
+#: migrazione/modules/checks.py:163
+msgid "Update the old home path in the settings"
+msgstr "Aggiorna il vecchio percorso della home nelle impostazioni"
+
+#: migrazione/modules/checks.py:326
+msgid "Plasma theme {name}"
+msgstr "tema di Plasma {name}"
+
+#: migrazione/modules/checks.py:328
+msgid "GTK theme {name}"
+msgstr "tema GTK {name}"
+
+#: migrazione/modules/checks.py:195
+msgid "Old home path updated in {n} settings file"
+msgid_plural "Old home path updated in {n} settings files"
+msgstr[0] "Vecchio percorso della home aggiornato in {n} file di impostazioni"
+msgstr[1] "Vecchio percorso della home aggiornato in {n} file di impostazioni"
+
+#: migrazione/modules/checks.py:245
+msgid "{n} entry adapted to the commands of this system"
+msgid_plural "{n} entries adapted to the commands of this system"
+msgstr[0] "{n} voce adattata ai comandi di questo sistema"
+msgstr[1] "{n} voci adattate ai comandi di questo sistema"
+
+#: migrazione/modules/checks.py:253
+msgid "{n} menu or autostart entry pointed to a missing program: it was moved to {path}"
+msgid_plural "{n} menu or autostart entries pointed to missing programs: they were moved to {path}"
+msgstr[0] "{n} voce del menu o dell'avvio automatico puntava a un programma assente: è stata spostata in {path}"
+msgstr[1] "{n} voci del menu o dell'avvio automatico puntavano a programmi assenti: sono state spostate in {path}"
+
+#: migrazione/modules/checks.py:295
+msgid "{n} wallpaper brought back"
+msgid_plural "{n} wallpapers brought back"
+msgstr[0] "{n} sfondo recuperato"
+msgstr[1] "{n} sfondi recuperati"
+
+#: migrazione/modules/checks.py:350
+msgid "Not installed here: {list}. Install them with the package manager or from the desktop settings; meanwhile the defaults are used."
+msgstr "Non installati qui: {list}. Installali con il gestore di pacchetti o dalle impostazioni del desktop; nel frattempo si usano quelli predefiniti."
+
+#: migrazione/modules/checks.py:379
+msgid "In ~/.local/bin these commands point to an interpreter or a file that is not here: {names}. Install them again (for example with pipx or uv)."
+msgstr "In ~/.local/bin questi comandi puntano a un interprete o a un file che qui non c'è: {names}. Reinstallali (per esempio con pipx o uv)."
+
+#: migrazione/modules/checks.py:166
+msgid "{old} becomes {new}"
+msgstr "{old} diventa {new}"
+
+#: migrazione/modules/checks.py:347
+msgid "font {name}"
+msgstr "carattere {name}"
+
+#: migrazione/modules/containers.py:47
+msgid "Containers and volumes"
+msgstr "Container e volumi"
+
+#: migrazione/modules/containers.py:50
+msgid "Distrobox containers, complete with the programs installed inside, and podman volumes with their data."
+msgstr "Container distrobox, completi dei programmi installati al loro interno, e volumi podman con i loro dati."
+
+#: migrazione/modules/containers.py:133
+msgid "{name} ({image}), with the programs installed"
+msgstr "{name} ({image}), con i programmi installati"
+
+#: migrazione/modules/containers.py:133
+msgid "{name} ({image})"
+msgstr "{name} ({image})"
+
+#: migrazione/modules/containers.py:206
+msgid "Containers created from their original image are empty: reinstall the programs you used inside."
+msgstr "I container ricreati dall'immagine originale sono vuoti: reinstalla al loro interno i programmi che usavi."
+
+#: migrazione/modules/containers.py:68
+msgid "Without this item the container is created again, empty, from its original image."
+msgstr "Senza questa voce il container viene ricreato vuoto dalla sua immagine originale."
+
+#: migrazione/modules/containers.py:76
+msgid "A volume created automatically by a container."
+msgstr "Un volume creato automaticamente da un container."
+
+#: migrazione/modules/containers.py:78
+msgid "Data of a container (for example a database)."
+msgstr "Dati di un container (per esempio un database)."
+
+#: migrazione/modules/containers.py:158
+msgid "podman is not installed: containers were not created again"
+msgstr "podman non è installato: i container non sono stati ricreati"
+
+#: migrazione/modules/containers.py:63
+msgid "Container {name}, with the programs installed in it ({image})"
+msgstr "Container {name}, con i programmi installati al suo interno ({image})"
+
+#: migrazione/modules/containers.py:74
+msgid "Anonymous volume {id}"
+msgstr "Volume anonimo {id}"
+
+#: migrazione/modules/containers.py:74 migrazione/modules/containers.py:145
+msgid "Volume {name}"
+msgstr "Volume {name}"
+
+#: migrazione/modules/containers.py:115
+msgid "{name}: not saved"
+msgstr "{name}: non salvato"
+
+#: migrazione/modules/containers.py:141
+msgid "It is created again from the original image: reinstall the programs inside."
+msgstr "Viene ricreato dall'immagine originale: reinstalla i programmi al suo interno."
+
+#: migrazione/modules/containers.py:153
+msgid "Containers would be created again: {list}"
+msgstr "Verrebbero ricreati i container: {list}"
+
+#: migrazione/modules/containers.py:98
+msgid "Container {name} not saved"
+msgstr "Container {name} non salvato"
+
+#: migrazione/modules/containers.py:112 migrazione/modules/containers.py:187
+msgid "Container {name}"
+msgstr "Container {name}"
+
+#: migrazione/modules/containers.py:174
+msgid "distrobox is not installed: container {name} was not created"
+msgstr "distrobox non è installato: il container {name} non è stato creato"
+
+#: migrazione/modules/containers.py:178
+msgid "Container {name} already exists"
+msgstr "Il container {name} esiste già"
+
+#: migrazione/modules/containers.py:189
+msgid "Container {name} was not created"
+msgstr "Il container {name} non è stato creato"
+
+#: migrazione/modules/containers.py:203
+msgid "Volume {name} was not imported"
+msgstr "Il volume {name} non è stato importato"
+
+#: migrazione/modules/homedata.py:146
+msgid "Desktop and app settings"
+msgstr "Impostazioni del desktop e delle app"
+
+#: migrazione/modules/homedata.py:149
+msgid "Files in ~/.config, ~/.local and the hidden files of the home: desktop layout, themes, shortcuts, terminal and the settings of every program. Caches are left out."
+msgstr "File in ~/.config, ~/.local e file nascosti della home: disposizione del desktop, temi, scorciatoie, terminale e impostazioni di ogni programma. Le cache sono escluse."
+
+#: migrazione/modules/homedata.py:281
+msgid "Flatpak app data (browsers included)"
+msgstr "Dati delle app Flatpak (browser compresi)"
+
+#: migrazione/modules/homedata.py:284
+msgid "The content of ~/.var/app: for browsers this means tabs, sessions, extensions and logins. Caches are left out."
+msgstr "Il contenuto di ~/.var/app: per i browser significa schede, sessioni, estensioni e accessi. Le cache sono escluse."
+
+#: migrazione/modules/homedata.py:340
+msgid "Games: saves and settings"
+msgstr "Giochi: salvataggi e impostazioni"
+
+#: migrazione/modules/homedata.py:343
+msgid "Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
+msgstr "Steam (impostazioni, salvataggi, prefix di Proton), Lutris, Heroic, Wine e umu. I giochi Steam installati sono una sezione a parte."
+
+#: migrazione/modules/homedata.py:393
+msgid "Installed Steam games"
+msgstr "Giochi Steam installati"
+
+#: migrazione/modules/homedata.py:396
+msgid "Games installed in the home. They take a lot of space, but save downloading them again."
+msgstr "Giochi installati nella home. Occupano molto spazio, ma evitano di riscaricarli."
+
+#: migrazione/modules/homedata.py:441
+msgid "Personal folders"
+msgstr "Cartelle personali"
+
+#: migrazione/modules/homedata.py:444
+msgid "The visible folders of the home, one by one, and the loose files."
+msgstr "Le cartelle visibili della home, una per una, e i file sciolti."
+
+#: migrazione/modules/homedata.py:40
+msgid "Nothing to copy"
+msgstr "Niente da copiare"
+
+#: migrazione/modules/homedata.py:173
+msgid "All the other settings (desktop, terminal, programs)"
+msgstr "Tutte le altre impostazioni (desktop, terminale, programmi)"
+
+#: migrazione/modules/homedata.py:470
+msgid "Probably synchronised online already: you can also download it again."
+msgstr "Probabilmente già sincronizzata online: puoi anche riscaricarla."
+
+#: migrazione/modules/homedata.py:175
+msgid "Settings of KDE, GNOME or any other desktop, of the terminal and of the programs, plus the hidden files of the home."
+msgstr "Impostazioni di KDE, GNOME o qualsiasi altro desktop, del terminale e dei programmi, più i file nascosti della home."
+
+#: migrazione/modules/homedata.py:231
+msgid "Desktop and app settings (~/.config, ~/.local)"
+msgstr "Impostazioni del desktop e delle app (~/.config, ~/.local)"
+
+#: migrazione/modules/homedata.py:267
+msgid "GNOME and GTK app settings (dconf)"
+msgstr "Impostazioni di GNOME e delle app GTK (dconf)"
+
+#: migrazione/modules/homedata.py:269
+msgid "GNOME and GTK app settings (dconf) were not loaded"
+msgstr "Le impostazioni di GNOME e delle app GTK (dconf) non sono state caricate"
+
+#: migrazione/modules/homedata.py:423
+msgid "Saves downloading them again, but takes a lot of space."
+msgstr "Evita di riscaricarli, ma occupa molto spazio."
+
+#: migrazione/modules/homedata.py:233
+msgid "Some desktop settings apply at the next login: restart when the restore is done."
+msgstr "Alcune impostazioni del desktop si applicano al prossimo accesso: riavvia a ripristino finito."
+
+#: migrazione/modules/homedata.py:308
+msgid "{app}: the app is no longer installed, only its data is left."
+msgstr "{app}: l'app non è più installata, restano solo i suoi dati."
+
+#: migrazione/modules/homedata.py:365
+msgid "Without the installed games, which are a separate section."
+msgstr "Senza i giochi installati, che sono una sezione a parte."
+
+#: migrazione/modules/homedata.py:363
+msgid "Steam: settings, saves, Proton prefixes (~/{path})"
+msgstr "Steam: impostazioni, salvataggi, prefix di Proton (~/{path})"
+
+#: migrazione/modules/homedata.py:420
+msgid "Games installed in ~/{path}"
+msgstr "Giochi installati in ~/{path}"
+
+#: migrazione/modules/homedata.py:476
+msgid "Loose files in the home ({n})"
+msgstr "File sciolti nella home ({n})"
+
+#: migrazione/modules/homedata.py:187
+msgid "A large item inside the settings ({size}). Leave it out if you do not need it on the new system."
+msgstr "Un elemento grande tra le impostazioni ({size}). Escludilo se sul nuovo sistema non ti serve."
+
+#: migrazione/modules/lists.py:346
+msgid "Lists of apps, packages and system settings"
+msgstr "Elenchi di app, pacchetti e impostazioni di sistema"
+
+#: migrazione/modules/lists.py:351
+msgid "Lists: {packages} packages, {flatpak} Flatpak apps, {etc} personal files in /etc"
+msgstr "Elenchi: {packages} pacchetti, {flatpak} app Flatpak, {etc} file personali in /etc"
+
+#: migrazione/modules/secure.py:47
+msgid "SSH keys"
+msgstr "Chiavi SSH"
+
+#: migrazione/modules/secure.py:48
+msgid "GPG keys"
+msgstr "Chiavi GPG"
+
+#: migrazione/modules/secure.py:49
+msgid "Git credentials"
+msgstr "Credenziali di Git"
+
+#: migrazione/modules/secure.py:50
+msgid ".netrc credentials"
+msgstr "Credenziali .netrc"
+
+#: migrazione/modules/secure.py:51
+msgid "PostgreSQL passwords"
+msgstr "Password di PostgreSQL"
+
+#: migrazione/modules/secure.py:52
+msgid "AWS credentials"
+msgstr "Credenziali AWS"
+
+#: migrazione/modules/secure.py:53
+msgid "Kubernetes configuration"
+msgstr "Configurazione di Kubernetes"
+
+#: migrazione/modules/secure.py:54
+msgid "Docker credentials"
+msgstr "Credenziali di Docker"
+
+#: migrazione/modules/secure.py:55
+msgid "pass password store"
+msgstr "Archivio password di pass"
+
+#: migrazione/modules/secure.py:56
+msgid "KDE Wallet (browser, Wi-Fi and app passwords)"
+msgstr "Portafoglio di KDE (password di browser, Wi-Fi e app)"
+
+#: migrazione/modules/secure.py:57
+msgid "GNOME Keyring"
+msgstr "Portachiavi di GNOME"
+
+#: migrazione/modules/secure.py:58
+msgid "GitHub CLI login"
+msgstr "Accesso a GitHub CLI"
+
+#: migrazione/modules/secure.py:147
+msgid "Keys, keyrings and saved passwords"
+msgstr "Chiavi, portachiavi e password salvate"
+
+#: migrazione/modules/secure.py:150
+msgid "SSH and GPG keys, the KDE Wallet or the GNOME Keyring, Git and GitHub credentials. They are encrypted with a password of your choice."
+msgstr "Chiavi SSH e GPG, portafoglio di KDE o portachiavi di GNOME, credenziali di Git e GitHub. Vengono cifrati con una password scelta da te."
+
+#: migrazione/modules/secure.py:283
+msgid "Network, Bluetooth, printers and computer identity"
+msgstr "Rete, Bluetooth, stampanti e identità del computer"
+
+#: migrazione/modules/secure.py:286
+msgid "Wi-Fi and VPN connections, paired Bluetooth devices, the SSH and Tailscale identity of the computer, printers. Reading them needs the administrator password."
+msgstr "Connessioni Wi-Fi e VPN, dispositivi Bluetooth associati, identità SSH e Tailscale del computer, stampanti. Per leggerli serve la password di amministratore."
+
+#: migrazione/modules/secure.py:364
+msgid "Reading network connections and system files"
+msgstr "Lettura delle connessioni di rete e dei file di sistema"
+
+#: migrazione/modules/secure.py:169
+msgid "Left out of this copy: the previous copy of the keys stays valid"
+msgstr "Escluse da questa copia: resta valida la copia precedente delle chiavi"
+
+#: migrazione/modules/secure.py:249
+msgid "At the first login use the same password as on the old system: the keyring unlocks by itself and browsers find their saved passwords again."
+msgstr "Al primo accesso usa la stessa password del vecchio sistema: il portachiavi si sblocca da solo e i browser ritrovano le password salvate."
+
+#: migrazione/modules/secure.py:357
+msgid "Left out of this copy: the previous copy of these data stays valid"
+msgstr "Esclusi da questa copia: resta valida la copia precedente di questi dati"
+
+#: migrazione/modules/secure.py:370
+msgid "Network and system data were not saved"
+msgstr "I dati di rete e di sistema non sono stati salvati"
+
+#: migrazione/modules/secure.py:405
+msgid "Network connections (Wi-Fi, VPN, wired)"
+msgstr "Connessioni di rete (Wi-Fi, VPN, cablate)"
+
+#: migrazione/modules/secure.py:406
+msgid "Connections with the same name that already exist here are left alone."
+msgstr "Le connessioni con lo stesso nome già presenti qui non vengono toccate."
+
+#: migrazione/modules/secure.py:408 migrazione/modules/secure.py:467
+msgid "SSH identity of the computer"
+msgstr "Identità SSH del computer"
+
+#: migrazione/modules/secure.py:408
+msgid "The SSH server keys become those of before."
+msgstr "Le chiavi del server SSH tornano quelle di prima."
+
+#: migrazione/modules/secure.py:410 migrazione/modules/secure.py:468
+msgid "Tailscale identity of the computer"
+msgstr "Identità Tailscale del computer"
+
+#: migrazione/modules/secure.py:411
+msgid "Needs tailscale installed: the computer comes back with the same name and address."
+msgstr "Serve tailscale installato: il computer torna con lo stesso nome e indirizzo."
+
+#: migrazione/modules/secure.py:413 migrazione/modules/secure.py:469
+msgid "Printers"
+msgstr "Stampanti"
+
+#: migrazione/modules/secure.py:413
+msgid "Needs CUPS installed."
+msgstr "Serve CUPS installato."
+
+#: migrazione/modules/secure.py:414 migrazione/modules/secure.py:470
+msgid "Wi-Fi networks of iwd"
+msgstr "Reti Wi-Fi di iwd"
+
+#: migrazione/modules/secure.py:414
+msgid "Only if this system uses iwd without NetworkManager."
+msgstr "Solo se questo sistema usa iwd senza NetworkManager."
+
+#: migrazione/modules/secure.py:415 migrazione/modules/secure.py:471
+msgid "WireGuard tunnels"
+msgstr "Tunnel WireGuard"
+
+#: migrazione/modules/secure.py:443 migrazione/modules/secure.py:208
+msgid "Encrypted: type the copy password to restore it."
+msgstr "Cifrato: scrivi la password della copia per ripristinarlo."
+
+#: migrazione/modules/secure.py:450
+msgid "Network and system data skipped: the copy password is missing or wrong"
+msgstr "Dati di rete e di sistema saltati: la password della copia manca o è sbagliata"
+
+#: migrazione/modules/secure.py:461
+msgid "Network connections"
+msgstr "Connessioni di rete"
+
+#: migrazione/modules/secure.py:464 migrazione/modules/secure.py:310
+msgid "Paired Bluetooth devices"
+msgstr "Dispositivi Bluetooth associati"
+
+#: migrazione/modules/secure.py:188
+msgid "Keys and passwords (encrypted)"
+msgstr "Chiavi e password (cifrate)"
+
+#: migrazione/modules/secure.py:188
+msgid "Keys and passwords (not encrypted)"
+msgstr "Chiavi e password (non cifrate)"
+
+#: migrazione/modules/secure.py:225
+msgid "Keys and passwords skipped: the copy password is missing or wrong"
+msgstr "Chiavi e password saltate: la password della copia manca o è sbagliata"
+
+#: migrazione/modules/secure.py:323
+msgid "SSH identity of this computer"
+msgstr "Identità SSH di questo computer"
+
+#: migrazione/modules/secure.py:326
+msgid "Whoever connects to this computer by SSH will not see the 'identity changed' warning."
+msgstr "Chi si collega a questo computer via SSH non vedrà l'avviso di identità cambiata."
+
+#: migrazione/modules/secure.py:352
+msgid "WireGuard tunnels (/etc/wireguard)"
+msgstr "Tunnel WireGuard (/etc/wireguard)"
+
+#: migrazione/modules/secure.py:130
+msgid "{what}: not saved ({error})"
+msgstr "{what}: non salvato ({error})"
+
+#: migrazione/modules/secure.py:302
+msgid "With the Wi-Fi passwords and the VPN settings."
+msgstr "Con le password del Wi-Fi e le impostazioni delle VPN."
+
+#: migrazione/modules/secure.py:312
+msgid "Works on the same computer: headphones and controllers stay paired."
+msgstr "Funziona sullo stesso computer: cuffie e controller restano associati."
+
+#: migrazione/modules/secure.py:335
+msgid "The computer keeps its name and address in your Tailscale network."
+msgstr "Il computer mantiene nome e indirizzo nella tua rete Tailscale."
+
+#: migrazione/modules/secure.py:453
+msgid "Network and system data: {n} items would be restored"
+msgstr "Dati di rete e di sistema: verrebbero ripristinate {n} voci"
+
+#: migrazione/modules/secure.py:229
+msgid "Keys and passwords: the password is right, {n} items would be restored"
+msgstr "Chiavi e password: la password è giusta, verrebbero ripristinate {n} voci"
+
+#: migrazione/modules/secure.py:300
+msgid "Saved network connections ({n}: Wi-Fi, VPN, wired)"
+msgstr "Connessioni di rete salvate ({n}: Wi-Fi, VPN, cablate)"
+
+#: migrazione/modules/secure.py:346
+msgid "CUPS settings and PPD drivers."
+msgstr "Impostazioni di CUPS e driver PPD."
+
+#: migrazione/modules/secure.py:427
+msgid "Same Bluetooth adapter: devices stay paired."
+msgstr "Stesso adattatore Bluetooth: i dispositivi restano associati."
+
+#: migrazione/modules/secure.py:434
+msgid "Bluetooth devices: pair them again"
+msgstr "Dispositivi Bluetooth: vanno associati di nuovo"
+
+#: migrazione/modules/secure.py:437
+msgid "The Bluetooth adapter is different (or off): pairings cannot move to it."
+msgstr "L'adattatore Bluetooth è diverso (o spento): gli abbinamenti non si possono trasferire."
+
+#: migrazione/modules/secure.py:483
+msgid "Network connections: {added} added, {skipped} already here"
+msgstr "Connessioni di rete: {added} aggiunte, {skipped} già presenti"
+
+#: migrazione/modules/secure.py:344
+msgid "Configured printers ({n})"
+msgstr "Stampanti configurate ({n})"
+
+#: migrazione/modules/session.py:19
+msgid "Closing the Plasma panel while the settings are copied"
+msgstr "Chiudo il pannello di Plasma mentre copio le impostazioni"
+
+#: migrazione/modules/session.py:68
+msgid "Closing Steam"
+msgstr "Chiudo Steam"
+
+#: migrazione/modules/session.py:60
+msgid "Closed the apps whose data is being restored: {apps}"
+msgstr "Chiuse le app di cui ripristino i dati: {apps}"
+
+#: migrazione/modules/shell.py:120
+msgid "Terminal and shell"
+msgstr "Terminale e shell"
+
+#: migrazione/modules/shell.py:123
+msgid ".bashrc and similar files, aliases and terminal tools. Merging keeps the defaults of this distribution and adds your own lines."
+msgstr ".bashrc e file simili, alias e strumenti del terminale. L'unione tiene le impostazioni predefinite di questa distribuzione e aggiunge le tue righe."
+
+#: migrazione/modules/shell.py:314
+msgid "Bash aliases and variables copied for fish (~/.config/fish/conf.d/migrazione-linux.fish)"
+msgstr "Alias e variabili di bash copiati per fish (~/.config/fish/conf.d/migrazione-linux.fish)"
+
+#: migrazione/modules/shell.py:212
+msgid "Brought from the old system ({distro})"
+msgstr "Portato dal vecchio sistema ({distro})"
+
+#: migrazione/modules/shell.py:236 migrazione/modules/shell.py:241
+msgid "Aliases and terminal tools added to ~/.bashrc"
+msgstr "Alias e strumenti del terminale aggiunti a ~/.bashrc"
+
+#: migrazione/modules/shell.py:282
+msgid "~/{file}: the one of {distro} with your lines at the end (your complete version is in the copy)"
+msgstr "~/{file}: quello di {distro} con le tue righe in fondo (la tua versione completa è nella copia)"
+
+#: migrazione/modules/shell.py:159
+msgid "Without this item the file is replaced with the one of the old system."
+msgstr "Senza questa voce il file viene sostituito con quello del vecchio sistema."
+
+#: migrazione/modules/shell.py:195
+msgid "It was enabled by the distribution, not by your files."
+msgstr "Lo attivava la distribuzione, non i tuoi file."
+
+#: migrazione/modules/shell.py:274
+msgid "~/{file}: keep the one of {distro} and add {n} of your lines"
+msgstr "~/{file}: tengo quello di {distro} e aggiungo {n} righe tue"
+
+#: migrazione/modules/shell.py:268
+msgid "~/{file}: the files could not be merged, your complete version stays"
+msgstr "~/{file}: non è stato possibile unire i file, resta la tua versione completa"
+
+#: migrazione/modules/shell.py:156
+msgid "~/{file}: keep the one of this system and add your {n} lines"
+msgstr "~/{file}: tieni quello di questo sistema e aggiungi le tue {n} righe"
+
+#: migrazione/modules/shell.py:178
+msgid "Alias {name} that the old system gave you"
+msgstr "Alias {name} che il vecchio sistema ti dava"
+
+#: migrazione/modules/shell.py:192
+msgid "Turn on {tool} in the terminal, as on the old system"
+msgstr "Attiva {tool} nel terminale, come sul vecchio sistema"
+
+#: migrazione/modules/system.py:67
+msgid "System settings"
+msgstr "Impostazioni di sistema"
+
+#: migrazione/modules/system.py:70
+msgid "Data disks, groups, login shell, services, personal files in /etc, computer name, time zone and language."
+msgstr "Dischi dati, gruppi, shell di accesso, servizi, file personali in /etc, nome del computer, fuso orario e lingua."
+
+#: migrazione/modules/system.py:220
+msgid "replaces the one of this system"
+msgstr "sostituisce quello di questo sistema"
+
+#: migrazione/modules/system.py:220
+msgid "new file"
+msgstr "file nuovo"
+
+#: migrazione/modules/system.py:422
+msgid "Install the NVIDIA driver of the distribution."
+msgstr "Installa il driver NVIDIA della distribuzione."
+
+#: migrazione/modules/system.py:551 migrazione/modules/system.py:553
+msgid "Computer name, time zone and language"
+msgstr "Nome del computer, fuso orario e lingua"
+
+#: migrazione/modules/system.py:577
+msgid "You had scheduled tasks (crontab): install cronie and restore them from lists/crontab.txt of the copy."
+msgstr "Avevi attività pianificate (crontab): installa cronie e ripristinale da lists/crontab.txt della copia."
+
+#: migrazione/modules/system.py:145
+msgid "Groups you were in on the old system (for Docker, libvirt or devices, for example)."
+msgstr "Gruppi di cui facevi parte sul vecchio sistema (per esempio per Docker, libvirt o dispositivi)."
+
+#: migrazione/modules/system.py:172
+msgid "It was on in the old system."
+msgstr "Era attivo sul vecchio sistema."
+
+#: migrazione/modules/system.py:227
+msgid "Personal file on the old system."
+msgstr "File personale sul vecchio sistema."
+
+#: migrazione/modules/system.py:263
+msgid "Useful for KDE Connect, Syncthing and whoever connects to this computer."
+msgstr "Utile per KDE Connect, Syncthing e per chi si collega a questo computer."
+
+#: migrazione/modules/system.py:280
+msgid "Hardware clock in local time (dual boot with Windows)"
+msgstr "Orologio hardware in ora locale (dual boot con Windows)"
+
+#: migrazione/modules/system.py:283
+msgid "As on the old system: Windows keeps showing the right time."
+msgstr "Come sul vecchio sistema: Windows continua a mostrare l'ora giusta."
+
+#: migrazione/modules/system.py:347 migrazione/modules/system.py:543
+msgid "Your picture on the login screen"
+msgstr "La tua immagine nella schermata di accesso"
+
+#: migrazione/modules/system.py:350
+msgid "The same picture as on the old system, shown by the login screen and the user menu."
+msgstr "La stessa immagine del vecchio sistema, mostrata nella schermata di accesso e nel menu utente."
+
+#: migrazione/modules/system.py:361 migrazione/modules/system.py:547
+msgid "User ranges for rootless containers"
+msgstr "Intervalli di utenti per i container senza root"
+
+#: migrazione/modules/system.py:364
+msgid "podman and distrobox need them."
+msgstr "Servono a podman e distrobox."
+
+#: migrazione/modules/system.py:371 migrazione/modules/system.py:584
+msgid "Scheduled tasks (crontab)"
+msgstr "Attività pianificate (crontab)"
+
+#: migrazione/modules/system.py:384
+msgid "Add them in the boot loader settings if you still need them."
+msgstr "Aggiungili nelle impostazioni del boot loader se ti servono ancora."
+
+#: migrazione/modules/system.py:391
+msgid "Ports open in the firewall of the old system"
+msgstr "Porte aperte nel firewall del vecchio sistema"
+
+#: migrazione/modules/system.py:401
+msgid "They live in /var/lib/libvirt and are not copied: export them with virsh dumpxml and copy the disk images by hand."
+msgstr "Stanno in /var/lib/libvirt e non vengono copiate: esportale con virsh dumpxml e copia a mano le immagini dei dischi."
+
+#: migrazione/modules/system.py:410
+msgid "You used Nix"
+msgstr "Usavi Nix"
+
+#: migrazione/modules/system.py:413
+msgid "Install Nix again and rebuild the profile (or home-manager) from your configuration."
+msgstr "Reinstalla Nix e ricrea il profilo (o home-manager) dalla tua configurazione."
+
+#: migrazione/modules/system.py:423
+msgid "NVIDIA driver not active"
+msgstr "Driver NVIDIA non attivo"
+
+#: migrazione/modules/system.py:582
+msgid "This system already has a crontab: compare it with lists/crontab.txt of the copy."
+msgstr "Questo sistema ha già un crontab: confrontalo con lists/crontab.txt della copia."
+
+#: migrazione/modules/system.py:87
+msgid "Programs that remember the old path keep working."
+msgstr "I programmi che ricordano il vecchio percorso continuano a funzionare."
+
+#: migrazione/modules/system.py:305
+msgid "Install it from the language settings of the distribution."
+msgstr "Installala dalle impostazioni della lingua della distribuzione."
+
+#: migrazione/modules/system.py:337
+msgid "Your desktop may also keep its own layouts (KDE and GNOME do): they come back with the settings."
+msgstr "Il desktop può avere anche i suoi layout (KDE e GNOME li hanno): tornano con le impostazioni."
+
+#: migrazione/modules/system.py:419
+msgid "Install the NVIDIA driver of the distribution (on CachyOS with CachyOS Hello or chwd)."
+msgstr "Installa il driver NVIDIA della distribuzione (su CachyOS con CachyOS Hello o chwd)."
+
+#: migrazione/modules/system.py:420
+msgid "Install akmod-nvidia from RPM Fusion."
+msgstr "Installa akmod-nvidia da RPM Fusion."
+
+#: migrazione/modules/system.py:421
+msgid "Install the driver with ubuntu-drivers or the nvidia-driver package."
+msgstr "Installa il driver con ubuntu-drivers o con il pacchetto nvidia-driver."
+
+#: migrazione/modules/system.py:568
+msgid "User services turned on: {units}"
+msgstr "Servizi utente attivati: {units}"
+
+#: migrazione/modules/system.py:571
+msgid "User services of the old system that do not exist here: {units}"
+msgstr "Servizi utente del vecchio sistema che qui non esistono: {units}"
+
+#: migrazione/modules/system.py:142
+msgid "Add me to the groups: {groups}"
+msgstr "Aggiungimi ai gruppi: {groups}"
+
+#: migrazione/modules/system.py:154
+msgid "Use {old} as login shell (here it is {new})"
+msgstr "Usa {old} come shell di accesso (qui è {new})"
+
+#: migrazione/modules/system.py:157
+msgid "Your terminal settings are written for {old}."
+msgstr "Le tue impostazioni del terminale sono scritte per {old}."
+
+#: migrazione/modules/system.py:169
+msgid "Turn on the service {unit}"
+msgstr "Attiva il servizio {unit}"
+
+#: migrazione/modules/system.py:180
+msgid "Turn on your user services again ({n})"
+msgstr "Riattiva i tuoi servizi utente ({n})"
+
+#: migrazione/modules/system.py:201
+msgid "Readable only by the administrator: saved with the system data."
+msgstr "Leggibile solo dall'amministratore: salvato con i dati di sistema."
+
+#: migrazione/modules/system.py:211
+msgid "Readable only by the administrator: save the network and system data section too to include it."
+msgstr "Leggibile solo dall'amministratore: per includerlo salva anche la sezione dei dati di rete e di sistema."
+
+#: migrazione/modules/system.py:236
+msgid "Personal lines of /etc/hosts ({n})"
+msgstr "Righe personali di /etc/hosts ({n})"
+
+#: migrazione/modules/system.py:247
+msgid "Variables of /etc/environment ({n})"
+msgstr "Variabili di /etc/environment ({n})"
+
+#: migrazione/modules/system.py:260
+msgid "Computer name: {old} (here it is {new})"
+msgstr "Nome del computer: {old} (qui è {new})"
+
+#: migrazione/modules/system.py:270
+msgid "Time zone: {old} (here it is {new})"
+msgstr "Fuso orario: {old} (qui è {new})"
+
+#: migrazione/modules/system.py:312
+msgid "Console keyboard: {old} (here it is {new})"
+msgstr "Tastiera della console: {old} (qui è {new})"
+
+#: migrazione/modules/system.py:381
+msgid "Kernel parameters you had: {args}"
+msgstr "Parametri del kernel che avevi: {args}"
+
+#: migrazione/modules/system.py:398
+msgid "System virtual machines: {names}"
+msgstr "Macchine virtuali di sistema: {names}"
+
+#: migrazione/modules/system.py:463
+msgid "Groups"
+msgstr "Gruppi"
+
+#: migrazione/modules/system.py:84
+msgid "Link from the old home path ({path})"
+msgstr "Collegamento dal vecchio percorso della home ({path})"
+
+#: migrazione/modules/system.py:105
+msgid "Mount the data disk at {path} at startup"
+msgstr "Monta il disco dati in {path} all'avvio"
+
+#: migrazione/modules/system.py:108
+msgid "{line}: the same path as before, so game libraries and links keep working. 'nofail' is added."
+msgstr "{line}: lo stesso percorso di prima, così librerie dei giochi e collegamenti continuano a funzionare. Viene aggiunto 'nofail'."
+
+#: migrazione/modules/system.py:292
+msgid "System language: {old} (here it is {new})"
+msgstr "Lingua del sistema: {old} (qui è {new})"
+
+#: migrazione/modules/system.py:302
+msgid "Language {lang}: not installed here"
+msgstr "Lingua {lang}: qui non è installata"
+
+#: migrazione/modules/system.py:332
+msgid "Keyboard layout of the desktop and of the login screen: {old} (here it is {new})"
+msgstr "Layout di tastiera del desktop e della schermata di accesso: {old} (qui è {new})"
+
+#: migrazione/modules/system.py:446
+msgid "Link {old} to the new home"
+msgstr "Collega {old} alla nuova home"
+
+#: migrazione/modules/system.py:447
+msgid "Link {old} to {new}"
+msgstr "Collegamento da {old} a {new}"
+
+#: migrazione/modules/system.py:457
+msgid "Data disk at {path}"
+msgstr "Disco dati in {path}"
+
+#: migrazione/modules/system.py:117
+msgid "Disk {path}: not connected"
+msgstr "Disco {path}: non collegato"
+
+#: migrazione/modules/system.py:120
+msgid "When you connect it, mount it again at {path} ({spec})."
+msgstr "Quando lo colleghi, montalo di nuovo in {path} ({spec})."
+
+#: migrazione/modules/system.py:127
+msgid "Network share {path}"
+msgstr "Condivisione di rete {path}"
+
+#: migrazione/modules/system.py:130
+msgid "{spec}: set it up again by hand, credentials are not copied."
+msgstr "{spec}: configurala di nuovo a mano, le credenziali non vengono copiate."
+
+#: migrazione/modules/system.py:198
+msgid "{path} (protected file)"
+msgstr "{path} (file protetto)"
+
+#: migrazione/modules/system.py:208
+msgid "{path}: not saved"
+msgstr "{path}: non salvato"
+
+#: migrazione/modules/system.py:459
+msgid "Data disk at {path} (the previous fstab is kept next to it)"
+msgstr "Disco dati in {path} (il fstab precedente resta accanto)"
+
+#: migrazione/modules/system.py:465
+msgid "Groups: {groups}"
+msgstr "Gruppi: {groups}"
+
+#: migrazione/modules/system.py:476
+msgid "The {shell} shell is not installed: install it and set it with chsh."
+msgstr "La shell {shell} non è installata: installala e impostala con chsh."
+
+#: migrazione/modules/system.py:481
+msgid "Service {unit}"
+msgstr "Servizio {unit}"
+
+#: migrazione/modules/system.py:478
+msgid "Login shell {shell}"
+msgstr "Shell di accesso {shell}"
+
+#: migrazione/modules/system.py:479
+msgid "Login shell: {shell} (from the next login)"
+msgstr "Shell di accesso: {shell} (dal prossimo accesso)"
+
+#: migrazione/modules/system.py:483
+msgid "Service {unit} turned on"
+msgstr "Servizio {unit} attivato"
+
+#: migrazione/modules/system.py:517 migrazione/modules/system.py:518
+msgid "Personal lines of /etc/hosts"
+msgstr "Righe personali di /etc/hosts"
+
+#: migrazione/modules/system.py:521 migrazione/modules/system.py:522
+msgid "Variables of /etc/environment"
+msgstr "Variabili di /etc/environment"
+
+#: migrazione/modules/system.py:503
+msgid "{path}: skipped, the copy password is missing or wrong"
+msgstr "{path}: saltato, la password della copia manca o è sbagliata"
+
+#: migrazione/modules/system.py:546
+msgid "User ranges for containers"
+msgstr "Intervalli di utenti per i container"
+
+#: migrazione/privileged/client.py:74 migrazione/privileged/client.py:96
+msgid "administrator password not given"
+msgstr "password di amministratore non inserita"
+
+#: migrazione/privileged/client.py:109
+msgid "Changes to the system"
+msgstr "Modifiche al sistema"
+
+#: migrazione/privileged/client.py:118 migrazione/privileged/client.py:122
+msgid "the administrator helper stopped"
+msgstr "l'helper di amministrazione si è fermato"
+
+#: migrazione/transfer/cli.py:22
+msgid "This computer is ready to receive."
+msgstr "Questo computer è pronto a ricevere."
+
+#: migrazione/transfer/cli.py:23
+msgid "On the other computer choose Send, or run: migrazione-linux send"
+msgstr "Sull'altro computer scegli Invia, oppure esegui: migrazione-linux send"
+
+#: migrazione/transfer/cli.py:56
+msgid "Looking for the receiving computer on the network..."
+msgstr "Cerco in rete il computer che riceve..."
+
+#: migrazione/transfer/cli.py:71
+msgid "Code shown on the other computer: "
+msgstr "Codice mostrato sull'altro computer: "
+
+#: migrazione/transfer/cli.py:60
+msgid "No computer is waiting. Start Receive on the other computer, or give its address with --to."
+msgstr "Nessun computer è in attesa. Avvia la ricezione sull'altro computer, oppure indica il suo indirizzo con --to."
+
+#: migrazione/transfer/cli.py:75
+msgid "The code is wrong."
+msgstr "Il codice è sbagliato."
+
+#: migrazione/transfer/cli.py:37
+msgid "To restore it now: migrazione-linux restore --from {path}"
+msgstr "Per ripristinarla ora: migrazione-linux restore --from {path}"
+
+#: migrazione/transfer/cli.py:66
+msgid "Found {host} ({distro}) at {addr}"
+msgstr "Trovato {host} ({distro}) all'indirizzo {addr}"
+
+#: migrazione/transfer/cli.py:25
+msgid "Code: {code}"
+msgstr "Codice: {code}"
+
+#: migrazione/transfer/cli.py:28
+msgid "Address: {addr}"
+msgstr "Indirizzo: {addr}"
+
+#: migrazione/transfer/cli.py:79
+msgid "Cannot reach {host}: {error}. A firewall on the other computer may block port {port}."
+msgstr "{host} non è raggiungibile: {error}. Un firewall sull'altro computer potrebbe bloccare la porta {port}."
+
+#: migrazione/transfer/server.py:189
+msgid "Connected to {peer}"
+msgstr "Collegato a {peer}"
+
+#: migrazione/transfer/server.py:156
+msgid "Too many wrong codes: reception stopped. Start it again for a new code."
+msgstr "Troppi codici sbagliati: ricezione interrotta. Riavviala per un nuovo codice."
+
+#: migrazione/transfer/server.py:224
+msgid "Receiving the copy of {host} ({distro})"
+msgstr "Ricevo la copia di {host} ({distro})"
+
+#: migrazione/transfer/server.py:274
+msgid "Copy received from {host} over the network.\n"
+msgstr "Copia ricevuta da {host} in rete.\n"
+
+#: migrazione/transfer/server.py:149
+msgid "The transfer stopped: {error}"
+msgstr "Il trasferimento si è interrotto: {error}"
+
+#: migrazione/transfer/session.py:71
+msgid "Copy received over the network"
+msgstr "Copia ricevuta in rete"
+
+#: migrazione/transfer/session.py:95
+msgid "Copy of {host} received: {size}"
+msgstr "Copia di {host} ricevuta: {size}"

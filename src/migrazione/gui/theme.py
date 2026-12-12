@@ -213,7 +213,7 @@ QPushButton[role="primary"]:disabled {{ background: {t.rule}; border-color: {t.r
 QPushButton[role="danger"] {{ color: {t.stop}; }}
 QPushButton[role="link"] {{ background: transparent; border: none; color: {t.accent}; padding: 2px 0; font-weight: 600; text-align: left; }}
 QPushButton[role="link"]:hover {{ text-decoration: underline; }}
-QPushButton[role="choice"] {{ text-align: left; padding: 14px 16px; border-radius: 8px; min-height: 64px; }}
+QPushButton[role="choice"] {{ text-align: left; padding: 14px 16px; border-radius: 8px; min-height: 84px; }}
 QPushButton[role="choice"]:checked {{ border: 2px solid {t.accent}; background: {t.accent_soft}; padding: 13px 15px; }}
 
 /* ---- side panel: the guide sign */
@@ -234,7 +234,7 @@ QLineEdit, QComboBox, QSpinBox, QPlainTextEdit {{
 }}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus {{ border: 2px solid {t.focus}; padding: 5px 7px; }}
 QLineEdit[role="code"] {{ font-family: "{MONO}"; font-size: 20px; letter-spacing: 2px; padding: 8px 10px; }}
-QComboBox {{ padding-right: 28px; min-width: 120px; }}
+QComboBox {{ padding-right: 28px; min-width: 120px; combobox-popup: 0; }}
 QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: center right; width: 26px; border: none; }}
 QComboBox::down-arrow {{ image: url({a["down"]}); width: 12px; height: 12px; }}
 QComboBox QAbstractItemView {{

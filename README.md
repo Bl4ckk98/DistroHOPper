@@ -58,7 +58,9 @@ Per l'individuazione automatica serve UDP 47811; la ricezione usa TCP 47810 oppu
 
 Impostazioni della home, dati Flatpak, profili browser e app, shell e dotfile, cartelle personali, salvataggi e librerie Steam, chiavi SSH e GPG, portachiavi, Wi-Fi e VPN, container e volumi, elenchi di pacchetti e strumenti, impostazioni di sistema selezionate. La disponibilità dipende da ciò che è installato e dai permessi concessi.
 
-Le tabelle dei pacchetti distinguono Fedora, Arch, Debian e openSUSE; rilevano anche i sistemi Fedora a immagine. KDE e GNOME hanno adattamenti dedicati. I nomi dei pacchetti e i profili noti vengono tradotti usando [tabelle estendibili](docs/architecture.md). Questo non rende intercambiabili tutti i driver o tutti i formati di configurazione: le operazioni da completare a mano sono indicate nel report.
+Le tabelle dei pacchetti distinguono Fedora, Arch, Debian e openSUSE; rilevano anche i sistemi Fedora a immagine.
+
+Le impostazioni del desktop viaggiano con la sezione delle impostazioni: KDE Plasma (`~/.config`, `~/.local/share/plasma`, `~/.local/state`), GNOME, Cinnamon e MATE (dconf, ricaricato al ripristino), Xfce, LXQt, Hyprland e Sway (le loro cartelle in `~/.config`), temi, icone e caratteri dell'utente. Fra le impostazioni di sistema il ripristino propone anche il layout di tastiera del desktop e della schermata di accesso, l'immagine dell'utente nella schermata di accesso e le configurazioni di SDDM, GDM e LightDM modificate da te (queste ultime non selezionate, perché temi e opzioni cambiano tra distribuzioni). Se il nuovo sistema usa un altro desktop, il ripristino lo segnala: le impostazioni vengono portate, ma valgono dopo aver installato quel desktop. I nomi dei pacchetti e i profili noti vengono tradotti usando [tabelle estendibili](docs/architecture.md). Questo non rende intercambiabili tutti i driver o tutti i formati di configurazione: le operazioni da completare a mano sono indicate nel report.
 
 Su btrfs puoi congelare la home con un'istantanea in sola lettura. Su altri file system chiudi le app che scrivono dati durante il backup. Un'istantanea non include il contenuto dei sottovolumi annidati.
 
@@ -76,7 +78,9 @@ Su btrfs puoi congelare la home con un'istantanea in sola lettura. Su altri file
 | secret-tool e portachiavi Secret Service | Password per i lavori pianificati cifrati |
 | systemd utente | Pianificazione; le altre funzioni non richiedono i timer |
 
-Flatpak, podman, Docker, Homebrew e gli altri gestori sono necessari solo per le rispettive categorie. L'interfaccia attuale usa testi inglesi; i cataloghi gettext sono estendibili senza modificare il motore.
+Flatpak, podman, Docker, Homebrew e gli altri gestori sono necessari solo per le rispettive categorie.
+
+L'interfaccia è in italiano e in inglese e segue la lingua del sistema. Puoi sceglierla in **Settings** (in italiano **Impostazioni**) → **Language**; lingua e tema cambiano subito, senza riavviare. Se è in corso un'operazione, il cambio avviene quando finisce.
 
 ## Terminale
 

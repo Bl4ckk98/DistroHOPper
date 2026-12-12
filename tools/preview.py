@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
+from migrazione.core import i18n
 from migrazione.core.events import Report
 from migrazione.core.history import History
 from migrazione.core.model import Default, Inventory, Item, Section
@@ -25,7 +26,9 @@ from migrazione.system.info import SystemInfo
 
 
 def main():
+    lang = sys.argv[1] if len(sys.argv) > 1 else "en"
     app = QApplication([])
+    i18n.setup(lang)
     theme.load_fonts()
     output = Path(__file__).resolve().parents[1] / "screenshots"
     output.mkdir(exist_ok=True)
@@ -51,19 +54,22 @@ def main():
         history.finish(
             record, "ok", Report(), backend="mirror", copy="/media/example/Backup/migrazione-linux-workstation"
         )
-        window = MainWindow(state)
-        # Preview only: no disk scans or network discovery.
-        window.pages["backup"].picker.refresh = lambda: None
-        window.pages["restore"].picker.refresh = lambda: None
+        # Preview only: no disk scans or network discovery, before any page exists.
+        from migrazione.gui.widgets import places
+
+        places.DestinationPicker.refresh = lambda self: None
+        places.CopyPicker.refresh = lambda self, *args, **kwargs: None
         for mode in ("light", "dark"):
+            # The theme comes first: widgets take fonts and icon colours when they are built.
             theme.apply(app, mode)
+            window = MainWindow(state)
             window.show()
             for size, dimensions in [("normal", (1180, 780)), ("minimum", (900, 600))]:
                 window.resize(*dimensions)
                 for key in window.pages:
                     window.go(key)
                     QTest.qWait(60)
-                    window.grab().save(str(output / f"{mode}-{size}-{key}.png"))
+                    window.grab().save(str(output / f"{lang}-{mode}-{size}-{key}.png"))
                 page = window.pages["backup"]
                 section = Section("folders", "Personal folders", description="Choose which personal folders to carry.")
                 section.items = [
@@ -77,9 +83,10 @@ def main():
                 window.go("backup")
                 page._show("content")
                 QTest.qWait(80)
-                window.grab().save(str(output / f"{mode}-{size}-selection.png"))
+                window.grab().save(str(output / f"{lang}-{mode}-{size}-selection.png"))
                 page._show("destination")
-        window.close()
+            window.close()
+            window.deleteLater()
         app.processEvents()
     print(output)
 

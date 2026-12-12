@@ -316,6 +316,41 @@ class SystemModule(Module):
                 )
             )
 
+        layout = old.get("x11_layout", "")
+        if layout and layout not in ("(unset)", "n/a"):
+            wanted = [old.get(k, "") for k in ("x11_layout", "x11_model", "x11_variant", "x11_options")]
+            current = [now.get(k, "") for k in ("x11_layout", "x11_model", "x11_variant", "x11_options")]
+            if [w if w not in ("(unset)", "n/a") else "" for w in wanted] != [
+                c if c not in ("(unset)", "n/a") else "" for c in current
+            ]:
+                shown = layout + (
+                    f" ({old['x11_variant']})" if old.get("x11_variant") not in ("", "(unset)", "n/a", None) else ""
+                )
+                section.add(
+                    Item(
+                        "x11keymap",
+                        _("Keyboard layout of the desktop and of the login screen: {old} (here it is {new})").format(
+                            old=shown, new=now.get("x11_layout") or "?"
+                        ),
+                        None,
+                        Default.ON,
+                        _(
+                            "Your desktop may also keep its own layouts (KDE and GNOME do): they come back with the settings."
+                        ),
+                    )
+                )
+        desktop = _json(lists / "desktop.json", {})
+        if desktop.get("avatar") and (lists / desktop["avatar"]).is_file():
+            section.add(
+                Item(
+                    "avatar",
+                    _("Your picture on the login screen"),
+                    None,
+                    Default.ON,
+                    _("The same picture as on the old system, shown by the login screen and the user menu."),
+                )
+            )
+
         boxes = _json(lists / "distrobox.json", [])
         if (boxes or ctx.runner.which("podman")) and not any(
             line.startswith(f"{ctx.system.user}:") for line in read_text("/etc/subuid").splitlines()
@@ -495,6 +530,18 @@ class SystemModule(Module):
                 settings["locale"] = value
             elif kind == "keymap":
                 settings["keymap"] = value
+            elif kind == "x11keymap":
+                old = _json(lists / "settings.json", {})
+                settings["x11_keymap"] = {
+                    k: (old.get(f"x11_{k}", "") if old.get(f"x11_{k}", "") not in ("(unset)", "n/a") else "")
+                    for k in ("layout", "model", "variant", "options")
+                }
+            elif kind == "avatar":
+                src = lists / (_json(lists / "desktop.json", {}).get("avatar") or "avatar")
+                stage = ctx.user_tmp("avatar") / "avatar"
+                stage.write_bytes(src.read_bytes())
+                if ctx.admin("user.avatar", _("Your picture on the login screen"), source=str(stage)) is not None:
+                    ctx.events.ok(_("Your picture on the login screen"))
             elif kind == "subids":
                 if ctx.admin("user.subids", _("User ranges for containers")) is not None:
                     ctx.events.ok(_("User ranges for rootless containers"))

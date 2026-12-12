@@ -91,7 +91,47 @@ def personal_etc_files(ctx: RunContext) -> list[dict[str, Any]]:
                 else:
                     state = "new"
             out.append({"path": str(f), "state": state, "readable": os.access(f, os.R_OK)})
+    out += _changed_single_files(ctx, owned, image_etc, {e["path"] for e in out})
     return out
+
+
+def _changed_single_files(
+    ctx: RunContext, owned: set[str] | None, image_etc: Path, seen: set[str]
+) -> list[dict[str, Any]]:
+    """Login screen and X11 files (etc_files): kept when the user created or changed them."""
+    candidates = [f for f in ctx.kb.system("etc_files") or [] if f not in seen and Path(f).is_file()]
+    out = []
+    owned_ones = []
+    for f in candidates:
+        if ctx.system.atomic and image_etc.is_dir():
+            twin = image_etc / f[len("/etc/") :]
+            try:
+                same = twin.is_file() and twin.read_bytes() == Path(f).read_bytes()
+            except OSError:
+                same = False
+            if not same:
+                out.append(
+                    {"path": f, "state": "modified" if twin.exists() else "new", "readable": os.access(f, os.R_OK)}
+                )
+        elif owned is not None and f not in owned:
+            out.append({"path": f, "state": "new", "readable": os.access(f, os.R_OK)})
+        else:
+            owned_ones.append(f)
+    for f in sorted(ctx.pm.modified(owned_ones)) if owned_ones else []:
+        out.append({"path": f, "state": "modified", "readable": os.access(f, os.R_OK)})
+    return out
+
+
+def _avatar(ctx: RunContext, folder: Path) -> str:
+    """The picture of the user on the login screen (AccountsService), if readable."""
+    icon = Path("/var/lib/AccountsService/icons") / ctx.system.user
+    try:
+        if icon.is_file() and 0 < icon.stat().st_size <= 2_000_000:
+            shutil.copy2(icon, folder / "avatar")
+            return "avatar"
+    except OSError:
+        pass
+    return ""
 
 
 def _wallpapers(ctx: RunContext) -> list[str]:
@@ -126,8 +166,14 @@ def _settings(ctx: RunContext) -> dict[str, str]:
     out["locale"] = m.group(1) if m else ""
     m = re.search(r"VC Keymap:\s*(\S+)", status)
     out["keymap"] = m.group(1) if m else ""
-    m = re.search(r"X11 Layout:\s*(\S+)", status)
-    out["x11_layout"] = m.group(1) if m else ""
+    for key, label in (
+        ("x11_layout", "X11 Layout"),
+        ("x11_model", "X11 Model"),
+        ("x11_variant", "X11 Variant"),
+        ("x11_options", "X11 Options"),
+    ):
+        m = re.search(rf"{label}:\s*(\S+)", status)
+        out[key] = m.group(1) if m else ""
     return out
 
 
@@ -278,6 +324,15 @@ def write_lists(ctx: RunContext, folder: Path) -> dict[str, Any]:
         except OSError:
             continue
     write_json(folder / "wallpapers.json", walls)
+    write_json(
+        folder / "desktop.json",
+        {
+            "desktop": sysi.desktop,
+            "version": system.get("desktop_version", ""),
+            "session": sysi.session_type,
+            "avatar": _avatar(ctx, folder),
+        },
+    )
 
     if r.which("dconf"):
         profile = ctx.tmp / "dconf-profile"

@@ -7,9 +7,20 @@ import shlex
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QIcon, QKeySequence, QShortcut
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QInputDialog, QLineEdit, QMessageBox, QStackedWidget, QWidget
+from PySide6.QtWidgets import (
+    QAbstractScrollArea,
+    QAbstractSpinBox,
+    QApplication,
+    QComboBox,
+    QHBoxLayout,
+    QInputDialog,
+    QLineEdit,
+    QMessageBox,
+    QStackedWidget,
+    QWidget,
+)
 
 from migrazione import APP_ID, APP_NAME
 from migrazione.core import i18n
@@ -70,7 +81,10 @@ class MainWindow(QWidget):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.go(k))
         state.system_ready.connect(self._identity)
         self.go("overview")
-        state.detect()
+        if state.system is None:
+            state.detect()
+        else:
+            self._identity()
 
     def _identity(self) -> None:
         s = self.state.system
@@ -114,6 +128,71 @@ class MainWindow(QWidget):
         event.accept()
 
 
+class InputGuard(QObject):
+    """Drop-down lists and number fields change only when the user means it.
+
+    The mouse wheel over a list or a number that does not have the focus
+    scrolls the page instead of silently changing a setting, and lists open
+    as a plain scrollable list under the field.
+    """
+
+    def eventFilter(self, obj: QObject, event: QEvent) -> bool:
+        kind = event.type()
+        if kind == QEvent.Type.Polish and isinstance(obj, QComboBox | QAbstractSpinBox):
+            obj.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            if isinstance(obj, QComboBox):
+                obj.setMaxVisibleItems(12)
+        elif kind == QEvent.Type.Wheel and isinstance(obj, QComboBox | QAbstractSpinBox) and not obj.hasFocus():
+            area = obj.parentWidget()
+            while area is not None and not isinstance(area, QAbstractScrollArea):
+                area = area.parentWidget()
+            if area is not None:
+                bar = area.verticalScrollBar()
+                steps = event.angleDelta().y() / 120
+                bar.setValue(int(bar.value() - steps * bar.singleStep() * 3))
+            return True
+        return False
+
+
+class Shell(QObject):
+    """Owns the main window and rebuilds it when the language or the theme changes."""
+
+    def __init__(self, app: QApplication, state: AppState):
+        super().__init__()
+        self.app = app
+        self.state = state
+        self.window = MainWindow(state)
+        self.pending = False
+        state.appearance_changed.connect(self.rebuild)
+
+    def rebuild(self) -> None:
+        if self.state.tasks.busy():
+            if not self.pending:
+                self.pending = True
+                QTimer.singleShot(1000, self._retry)
+            return
+        self.pending = False
+        s = self.state.settings
+        i18n.setup(s.language or None)
+        theme.apply(self.app, s.theme)
+        old = self.window
+        geometry = old.saveGeometry()
+        self.window = MainWindow(self.state)
+        self.window.restoreGeometry(geometry)
+        self.window.go("settings")
+        self.window.show()
+        old._closing = True
+        for page in old.pages.values():
+            if hasattr(page, "shutdown"):
+                page.shutdown()
+        old.hide()
+        old.deleteLater()
+
+    def _retry(self) -> None:
+        self.pending = False
+        self.rebuild()
+
+
 def askpass(prompt: str) -> int:
     """Password prompt for ``sudo -A`` (used when building AUR packages)."""
     app = QApplication(sys.argv[:1])
@@ -141,8 +220,10 @@ def main(argv: list[str] | None = None) -> int:
     theme.load_fonts()
     theme.apply(app, state.settings.theme)
     configure_askpass(state)
-    window = MainWindow(state)
-    window.show()
+    guard = InputGuard(app)
+    app.installEventFilter(guard)
+    shell = Shell(app, state)
+    shell.window.show()
     return app.exec()
 
 

@@ -11,12 +11,22 @@ etc_dirs = [
     "/etc/NetworkManager/conf.d", "/etc/NetworkManager/dispatcher.d", "/etc/tmpfiles.d",
     "/etc/containers/systemd", "/etc/cron.d", "/etc/profile.d", "/etc/environment.d", "/etc/sudoers.d",
     "/etc/polkit-1/rules.d", "/etc/dracut.conf.d", "/etc/fonts/conf.d", "/etc/xdg/autostart",
+    "/etc/sddm.conf.d", "/etc/lightdm/lightdm.conf.d",
+]
+
+# Single files of the login screen and of the graphical session. They usually
+# belong to a package: they are saved when the user changed them (checked with
+# rpm -V, pacman -Qkk or dpkg --verify), and offered unselected on restore,
+# since themes and options differ between distributions.
+etc_files = [
+    "/etc/sddm.conf", "/etc/gdm/custom.conf", "/etc/gdm3/custom.conf", "/etc/gdm3/daemon.conf",
+    "/etc/lightdm/lightdm.conf", "/etc/lightdm/lightdm-gtk-greeter.conf", "/etc/X11/xorg.conf",
 ]
 
 # Personal /etc files under these prefixes are selected by default: they
 # rarely depend on the distribution. Everything else is offered unselected.
 etc_safe_prefixes = [
-    "/etc/udev/", "/etc/sysctl.d/", "/etc/modprobe.d/", "/etc/modules-load.d/", "/etc/X11/",
+    "/etc/udev/", "/etc/sysctl.d/", "/etc/modprobe.d/", "/etc/modules-load.d/", "/etc/X11/xorg.conf.d/",
     "/etc/security/", "/etc/tmpfiles.d/", "/etc/NetworkManager/conf.d/", "/etc/fonts/",
 ]
 

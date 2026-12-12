@@ -23,7 +23,7 @@ L'interfaccia esistente è stata mantenuta e collegata ai percorsi di esecuzione
 - I test automatici operano su dati fittizi; non dimostrano una migrazione reale completa tra tutte le distribuzioni.
 - Installazioni di pacchetti, accesso amministrativo, portachiavi, timer, modifiche del desktop e snapshot btrfs vanno verificati in una VM o su un sistema di prova.
 - Il trasferimento viene provato sulla rete di loopback; Wi-Fi, firewall e due computer fisici richiedono una prova dedicata.
-- L'interfaccia è in inglese, con supporto ai cataloghi gettext.
+- L'interfaccia è in italiano e in inglese; altre lingue richiedono un catalogo `.po`.
 - La v3 individua le copie v2, ma non le ripristina. Lo script storico conserva difetti noti.
 - La verifica dello specchio controlla la leggibilità; la verifica crittografica dei contenuti è fornita da restic.
 - L'annullamento rimette i file della home sostituiti; non è un rollback completo del sistema.

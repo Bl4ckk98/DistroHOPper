@@ -40,6 +40,7 @@ from migrazione.storage.restic import ResticError, ResticWriter
 from migrazione.storage.restic_bin import find as find_restic
 from migrazione.storage.target import Target, test_ssh
 from migrazione.system.disks import FAT_FS, fs_type
+from migrazione.system.info import desktop_name
 
 
 class RunError(Exception):
@@ -148,6 +149,14 @@ def restore_inventory(
             _("The copy comes from {old}: package names are translated for {new}.").format(
                 old=src.get("distro_name", "?"), new=ctx.system.distro_name
             )
+        )
+    old_desktop, new_desktop = desktop_name(src.get("desktop", "")), desktop_name(ctx.system.desktop)
+    if old_desktop and new_desktop and old_desktop != new_desktop:
+        inv.notices.append(
+            _(
+                "The copy comes from {old}, this system uses {new}. The settings of {old} are restored too, "
+                "but they apply only after you install {old} and choose it on the login screen."
+            ).format(old=old_desktop, new=new_desktop)
         )
     old_ver, new_ver = src.get("desktop_version", ""), ctx.system.desktop_version
     if (
@@ -630,6 +639,14 @@ def _after_restore(ctx: RunContext, plan: Plan) -> None:
             jobs.save(job)
     if plan.has_category("config"):
         ctx.events.manual(_("Log out and back in (or restart) to see the restored desktop and settings."))
+        src = (ctx.copy.manifest.get("source") or {}) if ctx.copy else {}
+        old_desktop, new_desktop = desktop_name(src.get("desktop", "")), desktop_name(ctx.system.desktop)
+        if old_desktop and new_desktop and old_desktop != new_desktop:
+            ctx.events.manual(
+                _(
+                    "Your {old} settings are in place: install {old} and choose it on the login screen to use them."
+                ).format(old=old_desktop)
+            )
         ctx.events.report.reboot_recommended = True
     if ctx.backup_dir.exists():
         ctx.events.info(_("The files that were replaced are kept in {path}").format(path=ctx.backup_dir))

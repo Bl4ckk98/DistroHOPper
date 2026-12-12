@@ -21,6 +21,7 @@ class AppState(QObject):
     system_ready = Signal()
     history_changed = Signal()
     jobs_changed = Signal()
+    appearance_changed = Signal()  # language or theme: the window is rebuilt in the new one
 
     def __init__(self, paths: AppPaths | None = None):
         super().__init__()

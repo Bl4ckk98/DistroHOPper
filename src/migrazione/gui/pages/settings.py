@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
 
 from migrazione import APP_NAME, __version__
 from migrazione.core.i18n import _, available_languages
-from migrazione.gui import theme
 from migrazione.gui.state import AppState
 from migrazione.gui.widgets.core import Page, button, label, panel
 
@@ -31,6 +30,7 @@ class SettingsPage(Page):
         self.state = state
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         inner = QWidget()
         lay = QVBoxLayout(inner)
         lay.setContentsMargins(0, 0, 8, 0)
@@ -158,13 +158,10 @@ class SettingsPage(Page):
         s.keep_logs_days = self.keep_logs.value()
         s.extra_excludes = [line.strip() for line in self.excludes.toPlainText().splitlines() if line.strip()]
         s.save(self.state.paths)
-        if s.theme != old_theme:
-            from PySide6.QtWidgets import QApplication
-
-            theme.apply(QApplication.instance(), s.theme)
-            self.restart_note.setText(_("Some colours change completely at the next start."))
-        if s.language != old_lang:
-            self.restart_note.setText(_("The language changes at the next start."))
+        if s.theme != old_theme or s.language != old_lang:
+            if self.state.tasks.busy():
+                self.restart_note.setText(_("The change is applied when the operation in progress ends."))
+            self.state.appearance_changed.emit()
 
     def _download(self) -> None:
         from migrazione.storage import restic_bin
