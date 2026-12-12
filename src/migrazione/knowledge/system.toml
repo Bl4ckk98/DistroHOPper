@@ -1,0 +1,34 @@
+# System settings that the restore can bring back.
+
+# Folders in /etc where people put their own files. A file counts as
+# personal when no package owns it (or, on image-based systems, when it
+# differs from the image in /usr/etc).
+etc_dirs = [
+    "/etc/udev/rules.d", "/etc/sysctl.d", "/etc/modprobe.d", "/etc/modules-load.d",
+    "/etc/X11/xorg.conf.d", "/etc/systemd/system", "/etc/systemd/user", "/etc/systemd/logind.conf.d",
+    "/etc/systemd/journald.conf.d", "/etc/systemd/resolved.conf.d", "/etc/systemd/sleep.conf.d",
+    "/etc/systemd/system.conf.d", "/etc/systemd/user.conf.d", "/etc/security/limits.d",
+    "/etc/NetworkManager/conf.d", "/etc/NetworkManager/dispatcher.d", "/etc/tmpfiles.d",
+    "/etc/containers/systemd", "/etc/cron.d", "/etc/profile.d", "/etc/environment.d", "/etc/sudoers.d",
+    "/etc/polkit-1/rules.d", "/etc/dracut.conf.d", "/etc/fonts/conf.d", "/etc/xdg/autostart",
+]
+
+# Personal /etc files under these prefixes are selected by default: they
+# rarely depend on the distribution. Everything else is offered unselected.
+etc_safe_prefixes = [
+    "/etc/udev/", "/etc/sysctl.d/", "/etc/modprobe.d/", "/etc/modules-load.d/", "/etc/X11/",
+    "/etc/security/", "/etc/tmpfiles.d/", "/etc/NetworkManager/conf.d/", "/etc/fonts/",
+]
+
+# System services that are not turned back on: base components, services
+# that differ between distributions, or alternatives that conflict.
+service_skip = '''^(systemd-|getty@|serial-getty|autovt|container-getty|dbus|NetworkManager|ModemManager|wpa_supplicant|iwd|connman|sddm|gdm|lightdm|plasmalogin|greetd|ly|lxdm|display-manager|firewalld|ufw|nftables|iptables|ip6tables|tuned|tlp|power-profiles-daemon|auditd|audit-|chronyd|ntpd|rpm-ostree|ostree|bootc|bootloader|flatpak|fwupd|dnf|pacman|apt|unattended|zram|lvm|dm-event|mdmonitor|multipathd|nvidia|akmods|dkms|selinux|apparmor|avahi|bluetooth|upower|udisks2|accounts-daemon|polkit|rtkit|switcheroo|thermald|irqbalance|smartd|fstrim|btrfs|snapper|reflector|paccache|grub|sshd-keygen|remote-fs|rpcbind|nfs-|uresourced|ublue|bazzite|cachyos|fedora|greenboot|rpmdb|authselect|fips|mcelog|lm_sensors|qemu-guest|vbox|vmtoolsd|vgauthd|spice|kmsconvt|dmemcg|ds-inhibit|incus-workaround|intel_lpmd|sssd|pcscd|cups-browsed|logrotate|raid-check|unbound|uupd|man-db|plocate|updatedb|shadow|archlinux-keyring|cronie|crond|cron|atd|import-state|ldconfig|kmod|sysstat|abrt|mlocate|dracut|initrd|plymouth|rngd|haveged|wireplumber|pipewire|ananicy|scx|chwd|limine|snapd|apport|whoopsie|kerneloops|packagekit|plasma-|kde|gnome-|gvfs|geoclue|colord|realmd|cockpit-wsinstance|cups-pk-helper|migrazione-linux)'''
+
+# User services handled by the desktop or by the session.
+user_service_skip = '''^(pipewire|wireplumber|pulseaudio|dbus|systemd-|xdg-|grub-|p11-kit|gpg-agent|dirmngr|ssh-agent|gnome-keyring|at-spi|obex|plasma-|kde|migrazione-linux)'''
+
+# Kernel command line arguments that belong to the installation, not to the user.
+kernel_args_skip = '''^(BOOT_IMAGE|root|rootflags|rw|ro|rhgb|quiet|splash|ostree|initrd|resume|rd\.|zswap\.|loglevel|systemd\.|nvme_load|cryptdevice|lsm|rootfstype|initrd)'''
+
+# Mount points in fstab that belong to the installation itself.
+fstab_system_mounts = '''^/(boot|efi|boot/efi|home|var|usr|tmp|root|srv|opt|sysroot|etc|nix|\.snapshots|var/(home|log|cache|tmp|lib(/.*)?))?$'''

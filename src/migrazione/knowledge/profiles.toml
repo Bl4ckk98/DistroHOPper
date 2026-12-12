@@ -1,0 +1,141 @@
+# Apps that exist in several packagings (native, Flatpak, Snap) and keep their
+# profile in a different place in each one. After a restore, if the new
+# system uses another packaging, the profile is moved where that one looks.
+#
+# Paths are relative to the home; "snap" may be omitted.
+
+[[profile]]
+name = "Firefox"
+commands = ["firefox"]
+flatpak = "org.mozilla.firefox"
+native = ".mozilla/firefox"
+flatpak_path = ".var/app/org.mozilla.firefox/.mozilla/firefox"
+snap = "snap/firefox/common/.mozilla/firefox"
+
+[[profile]]
+name = "Thunderbird"
+commands = ["thunderbird"]
+flatpak = "org.mozilla.Thunderbird"
+native = ".thunderbird"
+flatpak_path = ".var/app/org.mozilla.Thunderbird/.thunderbird"
+snap = "snap/thunderbird/common/.thunderbird"
+
+[[profile]]
+name = "LibreWolf"
+commands = ["librewolf"]
+flatpak = "io.gitlab.librewolf-community"
+native = ".librewolf"
+flatpak_path = ".var/app/io.gitlab.librewolf-community/.librewolf"
+
+[[profile]]
+name = "Google Chrome"
+commands = ["google-chrome-stable", "google-chrome"]
+flatpak = "com.google.Chrome"
+native = ".config/google-chrome"
+flatpak_path = ".var/app/com.google.Chrome/config/google-chrome"
+
+[[profile]]
+name = "Chromium"
+commands = ["chromium", "chromium-browser"]
+flatpak = "org.chromium.Chromium"
+native = ".config/chromium"
+flatpak_path = ".var/app/org.chromium.Chromium/config/chromium"
+snap = "snap/chromium/common/chromium"
+
+[[profile]]
+name = "Brave"
+commands = ["brave", "brave-browser"]
+flatpak = "com.brave.Browser"
+native = ".config/BraveSoftware"
+flatpak_path = ".var/app/com.brave.Browser/config/BraveSoftware"
+snap = "snap/brave/current/.config/BraveSoftware"
+
+[[profile]]
+name = "Vivaldi"
+commands = ["vivaldi", "vivaldi-stable"]
+flatpak = "com.vivaldi.Vivaldi"
+native = ".config/vivaldi"
+flatpak_path = ".var/app/com.vivaldi.Vivaldi/config/vivaldi"
+
+[[profile]]
+name = "Microsoft Edge"
+commands = ["microsoft-edge-stable", "microsoft-edge"]
+flatpak = "com.microsoft.Edge"
+native = ".config/microsoft-edge"
+flatpak_path = ".var/app/com.microsoft.Edge/config/microsoft-edge"
+
+[[profile]]
+name = "Visual Studio Code"
+commands = ["code"]
+flatpak = "com.visualstudio.code"
+native = ".config/Code"
+flatpak_path = ".var/app/com.visualstudio.code/config/Code"
+
+[[profile]]
+name = "VSCodium"
+commands = ["codium"]
+flatpak = "com.vscodium.codium"
+native = ".config/VSCodium"
+flatpak_path = ".var/app/com.vscodium.codium/config/VSCodium"
+
+[[profile]]
+name = "Discord"
+commands = ["discord"]
+flatpak = "com.discordapp.Discord"
+native = ".config/discord"
+flatpak_path = ".var/app/com.discordapp.Discord/config/discord"
+snap = "snap/discord/current/.config/discord"
+
+[[profile]]
+name = "Telegram"
+commands = ["telegram-desktop", "Telegram"]
+flatpak = "org.telegram.desktop"
+native = ".local/share/TelegramDesktop"
+flatpak_path = ".var/app/org.telegram.desktop/data/TelegramDesktop"
+snap = "snap/telegram-desktop/current/.local/share/TelegramDesktop"
+
+[[profile]]
+name = "OBS Studio"
+commands = ["obs"]
+flatpak = "com.obsproject.Studio"
+native = ".config/obs-studio"
+flatpak_path = ".var/app/com.obsproject.Studio/config/obs-studio"
+snap = "snap/obs-studio/current/.config/obs-studio"
+
+[[profile]]
+name = "Steam"
+commands = ["steam"]
+flatpak = "com.valvesoftware.Steam"
+native = ".local/share/Steam"
+flatpak_path = ".var/app/com.valvesoftware.Steam/.local/share/Steam"
+
+[[profile]]
+name = "Signal"
+commands = ["signal-desktop"]
+flatpak = "org.signal.Signal"
+native = ".config/Signal"
+flatpak_path = ".var/app/org.signal.Signal/config/Signal"
+snap = "snap/signal-desktop/current/.config/Signal"
+
+[[profile]]
+name = "Spotify"
+commands = ["spotify"]
+flatpak = "com.spotify.Client"
+native = ".config/spotify"
+flatpak_path = ".var/app/com.spotify.Client/config/spotify"
+snap = "snap/spotify/current/.config/spotify"
+
+[[profile]]
+name = "Obsidian"
+commands = ["obsidian"]
+flatpak = "md.obsidian.Obsidian"
+native = ".config/obsidian"
+flatpak_path = ".var/app/md.obsidian.Obsidian/config/obsidian"
+snap = "snap/obsidian/current/.config/obsidian"
+
+[[profile]]
+name = "Element"
+commands = ["element-desktop"]
+flatpak = "im.riot.Riot"
+native = ".config/Element"
+flatpak_path = ".var/app/im.riot.Riot/config/Element"

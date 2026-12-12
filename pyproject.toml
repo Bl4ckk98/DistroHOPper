@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "migrazione-linux"
+dynamic = ["version"]
+description = "Back up a Linux system and move it to another distribution or computer"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+gui = ["PySide6-Essentials>=6.6"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+migrazione-linux = "migrazione.cli.main:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "migrazione.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+migrazione = [
+    "knowledge/*.toml",
+    "locale/*.po",
+    "gui/fonts/*",
+    "data/*",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003", "SIM102", "SIM105", "SIM108", "B905"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "host: needs tools that only exist on a full Linux system (rsync, restic, btrfs)",
+    "gui: needs PySide6",
+]
