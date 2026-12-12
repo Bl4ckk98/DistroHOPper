@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from distrohopper import APP_ID, APP_NAME
-from distrohopper.core import i18n
+from distrohopper.core import frozen, i18n
 from distrohopper.core.files import write_atomic
 from distrohopper.core.i18n import _
 from distrohopper.core.paths import AppPaths
@@ -196,6 +196,7 @@ class Shell(QObject):
 def askpass(prompt: str) -> int:
     """Password prompt for ``sudo -A`` (used when building AUR packages)."""
     app = QApplication(sys.argv[:1])
+    frozen.drop_qt_paths()
     i18n.setup(Settings.load(AppPaths.from_env()).language or None)
     theme.load_fonts()
     theme.apply(app)
@@ -213,6 +214,7 @@ def main(argv: list[str] | None = None) -> int:
     QGuiApplication.setDesktopFileName(APP_ID)
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv[:1])
+    frozen.drop_qt_paths()
     app.setApplicationName(APP_NAME)
     app.setOrganizationName(APP_ID)
     app.setWindowIcon(brand.app_icon())

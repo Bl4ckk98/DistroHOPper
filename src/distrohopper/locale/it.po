@@ -261,7 +261,7 @@ msgstr "Nessun ripristino con identificativo {id}"
 msgid "DistroHOPper is in the applications menu ({path})."
 msgstr "DistroHOPper è nel menu delle applicazioni ({path})."
 
-#: distrohopper/cli/main.py:596
+#: distrohopper/cli/main.py:602
 msgid "Run {app} as your normal user, not as root: it asks for the administrator password when needed."
 msgstr "Avvia {app} con il tuo utente normale, non come root: la password di amministratore viene chiesta quando serve."
 
@@ -277,11 +277,11 @@ msgstr "Registro completo: {path}"
 msgid "The systemd timer could not be turned on."
 msgstr "Non è stato possibile attivare il timer di systemd."
 
-#: distrohopper/cli/main.py:610
+#: distrohopper/cli/main.py:616
 msgid "The graphical interface needs PySide6: pip install PySide6-Essentials"
 msgstr "L'interfaccia grafica richiede PySide6: pip install PySide6-Essentials"
 
-#: distrohopper/cli/main.py:612
+#: distrohopper/cli/main.py:618
 msgid "The graphical interface could not start: {error}"
 msgstr "Non è stato possibile avviare l'interfaccia grafica: {error}"
 
@@ -611,7 +611,7 @@ msgstr "{n} file della copia non si possono leggere: il disco potrebbe essere da
 msgid "All {n} files of the copy can be read"
 msgstr "Tutti i {n} file della copia si possono leggere"
 
-#: distrohopper/gui/app.py:202
+#: distrohopper/gui/app.py:203
 msgid "Administrator password"
 msgstr "Password di amministratore"
 
@@ -619,7 +619,7 @@ msgstr "Password di amministratore"
 msgid "Overview"
 msgstr "Panoramica"
 
-#: distrohopper/gui/app.py:58 distrohopper/gui/pages/backup.py:93
+#: distrohopper/gui/app.py:58 distrohopper/gui/pages/backup.py:114
 msgid "Back up"
 msgstr "Copia"
 
@@ -647,7 +647,7 @@ msgstr "Un'operazione è in corso. Chiudendo la finestra la interrompi: quello c
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: distrohopper/gui/pages/backup.py:497
+#: distrohopper/gui/pages/backup.py:519
 msgid "on the destination"
 msgstr "sulla destinazione"
 
@@ -667,115 +667,115 @@ msgstr "Mostra la password"
 msgid "Keep it somewhere safe: without it the protected data cannot be restored."
 msgstr "Conservala in un posto sicuro: senza di essa i dati protetti non si possono ripristinare."
 
-#: distrohopper/gui/pages/backup.py:94
+#: distrohopper/gui/pages/backup.py:115
 msgid "Save this computer's apps, settings and files, to bring them back here or on another distribution."
 msgstr "Salva app, impostazioni e file di questo computer, per riportarli qui o su un'altra distribuzione."
 
-#: distrohopper/gui/pages/backup.py:113 distrohopper/gui/pages/restore.py:148
+#: distrohopper/gui/pages/backup.py:134 distrohopper/gui/pages/restore.py:148
 msgid "Back"
 msgstr "Indietro"
 
-#: distrohopper/gui/pages/backup.py:117
+#: distrohopper/gui/pages/backup.py:138
 msgid "Open the copy"
 msgstr "Apri la copia"
 
-#: distrohopper/gui/pages/backup.py:122 distrohopper/gui/pages/backup.py:292
+#: distrohopper/gui/pages/backup.py:143 distrohopper/gui/pages/backup.py:314
 msgid "Continue"
 msgstr "Continua"
 
-#: distrohopper/gui/pages/backup.py:140 distrohopper/gui/pages/backup.py:395
+#: distrohopper/gui/pages/backup.py:161 distrohopper/gui/pages/backup.py:417
 msgid "Choose where the copy goes."
 msgstr "Scegli dove salvare la copia."
 
-#: distrohopper/gui/pages/backup.py:145
+#: distrohopper/gui/pages/backup.py:166
 msgid "Automatic (recommended)"
 msgstr "Automatico (consigliato)"
 
-#: distrohopper/gui/pages/backup.py:146
+#: distrohopper/gui/pages/backup.py:167
 msgid "Mirror: plain folders you can browse"
 msgstr "Specchio: cartelle normali da sfogliare"
 
-#: distrohopper/gui/pages/backup.py:147 distrohopper/gui/pages/backup.py:556
+#: distrohopper/gui/pages/backup.py:168 distrohopper/gui/pages/backup.py:578
 msgid "Encrypted repository with versions (restic)"
 msgstr "Repository cifrato con versioni (restic)"
 
-#: distrohopper/gui/pages/backup.py:156 distrohopper/gui/pages/settings.py:77
+#: distrohopper/gui/pages/backup.py:177 distrohopper/gui/pages/settings.py:77
 msgid "Download restic"
 msgstr "Scarica restic"
 
-#: distrohopper/gui/pages/backup.py:170
+#: distrohopper/gui/pages/backup.py:191
 msgid "Measuring the home: with many files it takes a few minutes."
 msgstr "Misuro la home: con molti file servono alcuni minuti."
 
-#: distrohopper/gui/pages/backup.py:178
+#: distrohopper/gui/pages/backup.py:200
 msgid "Freeze the home while copying (btrfs snapshot): apps can stay open"
 msgstr "Congela la home durante la copia (istantanea btrfs): le app possono restare aperte"
 
-#: distrohopper/gui/pages/backup.py:180
+#: distrohopper/gui/pages/backup.py:202
 msgid "The copy reads a frozen picture of the home, so browsers and databases are saved in a consistent state. It may ask for the administrator password."
 msgstr "La copia legge un'istantanea della home, così browser e database vengono salvati in uno stato coerente. Può chiedere la password di amministratore."
 
-#: distrohopper/gui/pages/backup.py:199
+#: distrohopper/gui/pages/backup.py:221
 msgid "Encrypt them with a password (recommended)"
 msgstr "Cifrali con una password (consigliato)"
 
-#: distrohopper/gui/pages/backup.py:200
+#: distrohopper/gui/pages/backup.py:222
 msgid "Save them without encryption: anyone with the disk can read them"
 msgstr "Salvali senza cifratura: chiunque abbia il disco può leggerli"
 
-#: distrohopper/gui/pages/backup.py:211
+#: distrohopper/gui/pages/backup.py:233
 msgid "Remember the password in the keyring (needed for scheduled copies)"
 msgstr "Ricorda la password nel portachiavi (serve per le copie pianificate)"
 
-#: distrohopper/gui/pages/backup.py:236
+#: distrohopper/gui/pages/backup.py:258
 msgid "Save these choices as a job"
 msgstr "Salva queste scelte come lavoro"
 
-#: distrohopper/gui/pages/backup.py:241 distrohopper/gui/pages/overview.py:128
+#: distrohopper/gui/pages/backup.py:263 distrohopper/gui/pages/overview.py:128
 msgid "Name"
 msgstr "Nome"
 
-#: distrohopper/gui/pages/backup.py:250 distrohopper/gui/pages/schedule.py:84
+#: distrohopper/gui/pages/backup.py:272 distrohopper/gui/pages/schedule.py:84
 msgid "Repeat"
 msgstr "Ripeti"
 
-#: distrohopper/gui/pages/backup.py:252
+#: distrohopper/gui/pages/backup.py:274
 msgid "Leave them out (the last manual copy stays valid)"
 msgstr "Escludili (resta valida l'ultima copia manuale)"
 
-#: distrohopper/gui/pages/backup.py:253 distrohopper/gui/pages/schedule.py:87
+#: distrohopper/gui/pages/backup.py:275 distrohopper/gui/pages/schedule.py:87
 msgid "Include them"
 msgstr "Includili"
 
-#: distrohopper/gui/pages/backup.py:254 distrohopper/gui/pages/schedule.py:88
+#: distrohopper/gui/pages/backup.py:276 distrohopper/gui/pages/schedule.py:88
 msgid "Keys in scheduled copies"
 msgstr "Chiavi nelle copie pianificate"
 
-#: distrohopper/gui/pages/backup.py:257
+#: distrohopper/gui/pages/backup.py:279
 msgid "A scheduled copy runs only when the destination is connected, and sends only the differences."
 msgstr "Una copia pianificata parte solo quando la destinazione è collegata e invia solo le differenze."
 
-#: distrohopper/gui/pages/backup.py:295
+#: distrohopper/gui/pages/backup.py:317
 msgid "Start the copy"
 msgstr "Avvia la copia"
 
-#: distrohopper/gui/pages/backup.py:296 distrohopper/gui/pages/restore.py:201
+#: distrohopper/gui/pages/backup.py:318 distrohopper/gui/pages/restore.py:201
 msgid "Stop"
 msgstr "Interrompi"
 
-#: distrohopper/gui/pages/backup.py:297 distrohopper/gui/pages/history.py:56
+#: distrohopper/gui/pages/backup.py:319 distrohopper/gui/pages/history.py:56
 msgid "Done"
 msgstr "Fatto"
 
-#: distrohopper/gui/pages/backup.py:430
+#: distrohopper/gui/pages/backup.py:452
 msgid "Downloading restic from its official releases..."
 msgstr "Scarico restic dalle versioni ufficiali..."
 
-#: distrohopper/gui/pages/backup.py:556 distrohopper/gui/pages/overview.py:99
+#: distrohopper/gui/pages/backup.py:578 distrohopper/gui/pages/overview.py:99
 msgid "Mirror copy"
 msgstr "Copia a specchio"
 
-#: distrohopper/gui/pages/backup.py:620 distrohopper/gui/pages/transfer.py:286
+#: distrohopper/gui/pages/backup.py:642 distrohopper/gui/pages/transfer.py:289
 msgid "Preparing"
 msgstr "Preparazione"
 
@@ -783,115 +783,115 @@ msgstr "Preparazione"
 msgid "The two passwords are different."
 msgstr "Le due password sono diverse."
 
-#: distrohopper/gui/pages/backup.py:103 distrohopper/gui/pages/backup.py:555
+#: distrohopper/gui/pages/backup.py:124 distrohopper/gui/pages/backup.py:577
 msgid "Destination"
 msgstr "Destinazione"
 
-#: distrohopper/gui/pages/backup.py:103 distrohopper/gui/pages/backup.py:565
+#: distrohopper/gui/pages/backup.py:124 distrohopper/gui/pages/backup.py:587
 msgid "Content"
 msgstr "Contenuto"
 
-#: distrohopper/gui/pages/backup.py:103
+#: distrohopper/gui/pages/backup.py:124
 msgid "Protection"
 msgstr "Protezione"
 
-#: distrohopper/gui/pages/backup.py:103 distrohopper/gui/pages/restore.py:51
+#: distrohopper/gui/pages/backup.py:124 distrohopper/gui/pages/restore.py:51
 msgid "Review"
 msgstr "Riepilogo"
 
-#: distrohopper/gui/pages/backup.py:103 distrohopper/gui/pages/overview.py:17
+#: distrohopper/gui/pages/backup.py:124 distrohopper/gui/pages/overview.py:17
 msgid "Copy"
 msgstr "Copia"
 
-#: distrohopper/gui/pages/backup.py:143
+#: distrohopper/gui/pages/backup.py:164
 msgid "Kind of copy"
 msgstr "Tipo di copia"
 
-#: distrohopper/gui/pages/backup.py:187
+#: distrohopper/gui/pages/backup.py:209
 msgid "The lists of apps, packages, services and system settings are always saved."
 msgstr "Gli elenchi di app, pacchetti, servizi e impostazioni di sistema vengono salvati sempre."
 
-#: distrohopper/gui/pages/backup.py:225
+#: distrohopper/gui/pages/backup.py:247
 msgid "What happens"
 msgstr "Cosa succede"
 
-#: distrohopper/gui/pages/backup.py:235
+#: distrohopper/gui/pages/backup.py:257
 msgid "Keep the copy up to date"
 msgstr "Mantieni la copia aggiornata"
 
-#: distrohopper/gui/pages/backup.py:244 distrohopper/gui/pages/schedule.py:32
+#: distrohopper/gui/pages/backup.py:266 distrohopper/gui/pages/schedule.py:32
 msgid "Only when I start it"
 msgstr "Solo quando la avvio io"
 
-#: distrohopper/gui/pages/backup.py:245 distrohopper/gui/pages/schedule.py:33
+#: distrohopper/gui/pages/backup.py:267 distrohopper/gui/pages/schedule.py:33
 msgid "Every day"
 msgstr "Ogni giorno"
 
-#: distrohopper/gui/pages/backup.py:246 distrohopper/gui/pages/schedule.py:34
+#: distrohopper/gui/pages/backup.py:268 distrohopper/gui/pages/schedule.py:34
 msgid "Every week"
 msgstr "Ogni settimana"
 
-#: distrohopper/gui/pages/backup.py:247 distrohopper/gui/pages/schedule.py:35
+#: distrohopper/gui/pages/backup.py:269 distrohopper/gui/pages/schedule.py:35
 msgid "Every month"
 msgstr "Ogni mese"
 
-#: distrohopper/gui/pages/backup.py:406
+#: distrohopper/gui/pages/backup.py:428
 msgid "Everything is encrypted with your password, later copies store only what changed, and older versions stay available. Works on any disk and over SSH."
 msgstr "Tutto viene cifrato con la tua password, le copie successive salvano solo ciò che è cambiato e le versioni precedenti restano disponibili. Funziona su qualsiasi disco e via SSH."
 
-#: distrohopper/gui/pages/backup.py:413
+#: distrohopper/gui/pages/backup.py:435
 msgid "Plain folders you can open without this program. Later copies send only the differences; files changed or deleted are kept for the last 3 copies."
 msgstr "Cartelle normali che puoi aprire anche senza questo programma. Le copie successive inviano solo le differenze; i file modificati o cancellati restano per le ultime 3 copie."
 
-#: distrohopper/gui/pages/backup.py:420
+#: distrohopper/gui/pages/backup.py:442
 msgid "This kind of copy needs restic, which is not installed."
 msgstr "Questo tipo di copia richiede restic, che non è installato."
 
-#: distrohopper/gui/pages/backup.py:519
+#: distrohopper/gui/pages/backup.py:541
 msgid "Password of the repository"
 msgstr "Password del repository"
 
-#: distrohopper/gui/pages/backup.py:521
+#: distrohopper/gui/pages/backup.py:543
 msgid "Everything in the repository is encrypted with this password. Without it the copy cannot be opened by anyone, you included."
 msgstr "Tutto il contenuto del repository viene cifrato con questa password. Senza di essa nessuno può aprire la copia, nemmeno tu."
 
-#: distrohopper/gui/pages/backup.py:530
+#: distrohopper/gui/pages/backup.py:552
 msgid "Keys, saved passwords and network data"
 msgstr "Chiavi, password salvate e dati di rete"
 
-#: distrohopper/gui/pages/backup.py:532
+#: distrohopper/gui/pages/backup.py:554
 msgid "SSH and GPG keys, the passwords saved in the keyring and the Wi-Fi passwords are sensitive. With a password, whoever finds the disk cannot read them."
 msgstr "Chiavi SSH e GPG, password salvate nel portachiavi e password del Wi-Fi sono dati sensibili. Con una password, chi trova il disco non può leggerli."
 
-#: distrohopper/gui/pages/backup.py:567
+#: distrohopper/gui/pages/backup.py:589
 msgid "encrypted with your password"
 msgstr "cifrate con la tua password"
 
-#: distrohopper/gui/pages/backup.py:567
+#: distrohopper/gui/pages/backup.py:589
 msgid "not encrypted"
 msgstr "non cifrate"
 
-#: distrohopper/gui/pages/backup.py:571
+#: distrohopper/gui/pages/backup.py:593
 msgid "yes: apps can stay open"
 msgstr "sì: le app possono restare aperte"
 
-#: distrohopper/gui/pages/backup.py:573
+#: distrohopper/gui/pages/backup.py:595
 msgid "no: close browsers and mail apps first"
 msgstr "no: chiudi prima browser e programmi di posta"
 
-#: distrohopper/gui/pages/backup.py:578
+#: distrohopper/gui/pages/backup.py:600
 msgid "disk"
 msgstr "disco"
 
-#: distrohopper/gui/pages/backup.py:403
+#: distrohopper/gui/pages/backup.py:425
 msgid "The copy goes in {path}"
 msgstr "La copia va in {path}"
 
-#: distrohopper/gui/pages/backup.py:557
+#: distrohopper/gui/pages/backup.py:579
 msgid "Kind"
 msgstr "Tipo"
 
-#: distrohopper/gui/pages/backup.py:669
+#: distrohopper/gui/pages/backup.py:691
 msgid "The copy is in {path}."
 msgstr "La copia è in {path}."
 
@@ -899,35 +899,35 @@ msgstr "La copia è in {path}."
 msgid "At least {n} characters."
 msgstr "Almeno {n} caratteri."
 
-#: distrohopper/gui/pages/backup.py:443
+#: distrohopper/gui/pages/backup.py:465
 msgid "The download failed: {error}. Install restic from your distribution."
 msgstr "Il download non è riuscito: {error}. Installa restic dalla tua distribuzione."
 
-#: distrohopper/gui/pages/backup.py:483
+#: distrohopper/gui/pages/backup.py:505
 msgid "The home could not be measured: {error}"
 msgstr "Non è stato possibile misurare la home: {error}"
 
-#: distrohopper/gui/pages/backup.py:568
+#: distrohopper/gui/pages/backup.py:590
 msgid "Keys and passwords"
 msgstr "Chiavi e password"
 
-#: distrohopper/gui/pages/backup.py:575
+#: distrohopper/gui/pages/backup.py:597
 msgid "Frozen home"
 msgstr "Home congelata"
 
-#: distrohopper/gui/pages/backup.py:579
+#: distrohopper/gui/pages/backup.py:601
 msgid "Copy on {disk}"
 msgstr "Copia su {disk}"
 
-#: distrohopper/gui/pages/backup.py:648
+#: distrohopper/gui/pages/backup.py:670
 msgid "The copy was saved, but its schedule could not be enabled. Check the user systemd session."
 msgstr "La copia è stata salvata, ma non è stato possibile attivarne la pianificazione. Controlla la sessione utente di systemd."
 
-#: distrohopper/gui/pages/backup.py:365 distrohopper/gui/pages/restore.py:247
+#: distrohopper/gui/pages/backup.py:387 distrohopper/gui/pages/restore.py:247
 msgid "Stopping..."
 msgstr "Interruzione in corso..."
 
-#: distrohopper/gui/pages/backup.py:634
+#: distrohopper/gui/pages/backup.py:656
 msgid "The password could not be saved in the keyring. Unlock the keyring, or turn off scheduling and remembering the password."
 msgstr "Non è stato possibile salvare la password nel portachiavi. Sblocca il portachiavi, oppure disattiva la pianificazione e il ricordo della password."
 
@@ -1551,7 +1551,7 @@ msgstr "Sul nuovo computer: mostra il codice da scrivere sul vecchio."
 msgid "Pairing code"
 msgstr "Codice di abbinamento"
 
-#: distrohopper/gui/pages/transfer.py:110 distrohopper/gui/pages/transfer.py:312
+#: distrohopper/gui/pages/transfer.py:110 distrohopper/gui/pages/transfer.py:315
 msgid "Waiting for the other computer"
 msgstr "In attesa dell'altro computer"
 
@@ -1563,27 +1563,27 @@ msgstr "Computer in attesa di ricevere"
 msgid "Measuring the home..."
 msgstr "Misuro la home..."
 
-#: distrohopper/gui/pages/transfer.py:225
+#: distrohopper/gui/pages/transfer.py:228
 msgid "Stop waiting"
 msgstr "Smetti di aspettare"
 
-#: distrohopper/gui/pages/transfer.py:226
+#: distrohopper/gui/pages/transfer.py:229
 msgid "Connect"
 msgstr "Collega"
 
-#: distrohopper/gui/pages/transfer.py:227
+#: distrohopper/gui/pages/transfer.py:230
 msgid "Send"
 msgstr "Invia"
 
-#: distrohopper/gui/pages/transfer.py:232
+#: distrohopper/gui/pages/transfer.py:235
 msgid "Restore it now"
 msgstr "Ripristinala ora"
 
-#: distrohopper/gui/pages/transfer.py:399
+#: distrohopper/gui/pages/transfer.py:402
 msgid "Connecting..."
 msgstr "Collegamento in corso..."
 
-#: distrohopper/gui/pages/transfer.py:470
+#: distrohopper/gui/pages/transfer.py:473
 msgid "Sending"
 msgstr "Invio in corso"
 
@@ -1603,39 +1603,39 @@ msgstr "Indirizzo (se non è in elenco)"
 msgid "Code shown on the other computer"
 msgstr "Codice mostrato sull'altro computer"
 
-#: distrohopper/gui/pages/transfer.py:392
+#: distrohopper/gui/pages/transfer.py:395
 msgid "Choose the receiving computer and type the 12 characters of its code."
 msgstr "Scegli il computer che riceve e scrivi i 12 caratteri del suo codice."
 
-#: distrohopper/gui/pages/transfer.py:496
+#: distrohopper/gui/pages/transfer.py:499
 msgid "On the other computer, choose Restore it now."
 msgstr "Sull'altro computer scegli Ripristinala ora."
 
-#: distrohopper/gui/pages/transfer.py:360
+#: distrohopper/gui/pages/transfer.py:363
 msgid "No computer found yet. On the new computer open Transfer and choose Receive here."
 msgstr "Nessun computer trovato finora. Sul nuovo computer apri Trasferisci e scegli Ricevi qui."
 
-#: distrohopper/gui/pages/transfer.py:423
+#: distrohopper/gui/pages/transfer.py:426
 msgid "The code is wrong. Check it on the other computer and type it again."
 msgstr "Il codice è sbagliato. Controllalo sull'altro computer e riscrivilo."
 
-#: distrohopper/gui/pages/transfer.py:492
+#: distrohopper/gui/pages/transfer.py:495
 msgid "The copy of {host} is ready. Restore it now to choose what to bring back."
 msgstr "La copia di {host} è pronta. Ripristinala ora per scegliere cosa riportare."
 
-#: distrohopper/gui/pages/transfer.py:315
+#: distrohopper/gui/pages/transfer.py:318
 msgid "Receiving"
 msgstr "Ricezione in corso"
 
-#: distrohopper/gui/pages/transfer.py:409
+#: distrohopper/gui/pages/transfer.py:412
 msgid "Connected to {host} ({distro}). Choose what to send."
 msgstr "Collegato a {host} ({distro}). Scegli cosa inviare."
 
-#: distrohopper/gui/pages/transfer.py:311
+#: distrohopper/gui/pages/transfer.py:314
 msgid "Address of this computer: {addr}"
 msgstr "Indirizzo di questo computer: {addr}"
 
-#: distrohopper/gui/pages/transfer.py:427
+#: distrohopper/gui/pages/transfer.py:430
 msgid "Cannot reach {host}: {error}. Check that it is waiting, and that a firewall does not block port {port}."
 msgstr "{host} non è raggiungibile: {error}. Controlla che sia in attesa e che un firewall non blocchi la porta {port}."
 
@@ -1905,59 +1905,63 @@ msgstr "{done} di {total}"
 msgid "The administrator password is needed for: {reason}. Type it in the window that opened."
 msgstr "Serve la password di amministratore per: {reason}. Scrivila nella finestra che si è aperta."
 
-#: distrohopper/gui/widgets/selection.py:52
+#: distrohopper/gui/widgets/selection.py:55
 msgid "Pick an item"
 msgstr "Scegli una voce"
 
-#: distrohopper/gui/widgets/selection.py:54
+#: distrohopper/gui/widgets/selection.py:57
 msgid "Select an item to see what it holds and why it is chosen or not."
 msgstr "Seleziona una voce per vedere cosa contiene e perché è scelta o no."
 
-#: distrohopper/gui/widgets/selection.py:58
+#: distrohopper/gui/widgets/selection.py:61
 msgid "Section"
 msgstr "Sezione"
 
-#: distrohopper/gui/widgets/selection.py:87
+#: distrohopper/gui/widgets/selection.py:98
 msgid "Search the items"
 msgstr "Cerca tra le voci"
 
-#: distrohopper/gui/widgets/selection.py:106
+#: distrohopper/gui/widgets/selection.py:117
 msgid "Items to choose"
 msgstr "Voci da scegliere"
 
-#: distrohopper/gui/widgets/selection.py:92
+#: distrohopper/gui/widgets/selection.py:103
 msgid "Recommended"
 msgstr "Consigliate"
 
-#: distrohopper/gui/widgets/selection.py:93
+#: distrohopper/gui/widgets/selection.py:104
 msgid "All"
 msgstr "Tutte"
 
-#: distrohopper/gui/widgets/selection.py:94
+#: distrohopper/gui/widgets/selection.py:105
 msgid "None"
 msgstr "Nessuna"
 
-#: distrohopper/gui/widgets/selection.py:100
+#: distrohopper/gui/widgets/selection.py:111
 msgid "Item"
 msgstr "Voce"
 
-#: distrohopper/gui/widgets/selection.py:100
+#: distrohopper/gui/widgets/selection.py:111
 msgid "Size"
 msgstr "Dimensione"
 
-#: distrohopper/gui/widgets/selection.py:271
+#: distrohopper/gui/widgets/selection.py:381
 msgid "{n} item"
 msgid_plural "{n} items"
 msgstr[0] "{n} voce"
 msgstr[1] "{n} voci"
 
-#: distrohopper/gui/widgets/selection.py:69
+#: distrohopper/gui/widgets/selection.py:72
 msgid "To do by hand: this cannot be done automatically."
 msgstr "Da fare a mano: non si può fare in automatico."
 
-#: distrohopper/gui/widgets/selection.py:60
+#: distrohopper/gui/widgets/selection.py:63
 msgid "{size} selected"
 msgstr "{size} scelti"
+
+#: distrohopper/gui/widgets/selection.py:158
+msgid "Loading..."
+msgstr "Caricamento..."
 
 #: distrohopper/gui/worker.py:44
 msgid "The operation was stopped."
@@ -2475,103 +2479,115 @@ msgstr "Il container {name} non è stato creato"
 msgid "Volume {name} was not imported"
 msgstr "Il volume {name} non è stato importato"
 
-#: distrohopper/modules/homedata.py:146
+#: distrohopper/modules/homedata.py:150
 msgid "Desktop and app settings"
 msgstr "Impostazioni del desktop e delle app"
 
-#: distrohopper/modules/homedata.py:149
+#: distrohopper/modules/homedata.py:153
 msgid "Files in ~/.config, ~/.local and the hidden files of the home: desktop layout, themes, shortcuts, terminal and the settings of every program. Caches are left out."
 msgstr "File in ~/.config, ~/.local e file nascosti della home: disposizione del desktop, temi, scorciatoie, terminale e impostazioni di ogni programma. Le cache sono escluse."
 
-#: distrohopper/modules/homedata.py:281
+#: distrohopper/modules/homedata.py:285
 msgid "Flatpak app data (browsers included)"
 msgstr "Dati delle app Flatpak (browser compresi)"
 
-#: distrohopper/modules/homedata.py:284
+#: distrohopper/modules/homedata.py:288
 msgid "The content of ~/.var/app: for browsers this means tabs, sessions, extensions and logins. Caches are left out."
 msgstr "Il contenuto di ~/.var/app: per i browser significa schede, sessioni, estensioni e accessi. Le cache sono escluse."
 
-#: distrohopper/modules/homedata.py:340
+#: distrohopper/modules/homedata.py:344
 msgid "Games: saves and settings"
 msgstr "Giochi: salvataggi e impostazioni"
 
-#: distrohopper/modules/homedata.py:343
+#: distrohopper/modules/homedata.py:347
 msgid "Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
 msgstr "Steam (impostazioni, salvataggi, prefix di Proton), Lutris, Heroic, Wine e umu. I giochi Steam installati sono una sezione a parte."
 
-#: distrohopper/modules/homedata.py:393
+#: distrohopper/modules/homedata.py:397
 msgid "Installed Steam games"
 msgstr "Giochi Steam installati"
 
-#: distrohopper/modules/homedata.py:396
+#: distrohopper/modules/homedata.py:400
 msgid "Games installed in the home. They take a lot of space, but save downloading them again."
 msgstr "Giochi installati nella home. Occupano molto spazio, ma evitano di riscaricarli."
 
-#: distrohopper/modules/homedata.py:441
+#: distrohopper/modules/homedata.py:505
 msgid "Personal folders"
 msgstr "Cartelle personali"
 
-#: distrohopper/modules/homedata.py:444
-msgid "The visible folders of the home, one by one, and the loose files."
-msgstr "Le cartelle visibili della home, una per una, e i file sciolti."
+#: distrohopper/modules/homedata.py:508
+msgid "The visible folders of the home, one by one, and the loose files. Open a folder to choose only some of its subfolders."
+msgstr "Le cartelle visibili della home, una per una, e i file sciolti. Apri una cartella per sceglierne solo alcune sottocartelle."
 
 #: distrohopper/modules/homedata.py:40
 msgid "Nothing to copy"
 msgstr "Niente da copiare"
 
-#: distrohopper/modules/homedata.py:173
+#: distrohopper/modules/homedata.py:177
 msgid "All the other settings (desktop, terminal, programs)"
 msgstr "Tutte le altre impostazioni (desktop, terminale, programmi)"
 
-#: distrohopper/modules/homedata.py:470
+#: distrohopper/modules/homedata.py:471
+msgid "The files and hidden items of this folder, without its subfolders."
+msgstr "I file e gli elementi nascosti di questa cartella, senza le sue sottocartelle."
+
+#: distrohopper/modules/homedata.py:535
 msgid "Probably synchronised online already: you can also download it again."
 msgstr "Probabilmente già sincronizzata online: puoi anche riscaricarla."
 
-#: distrohopper/modules/homedata.py:175
+#: distrohopper/modules/homedata.py:179
 msgid "Settings of KDE, GNOME or any other desktop, of the terminal and of the programs, plus the hidden files of the home."
 msgstr "Impostazioni di KDE, GNOME o qualsiasi altro desktop, del terminale e dei programmi, più i file nascosti della home."
 
-#: distrohopper/modules/homedata.py:231
+#: distrohopper/modules/homedata.py:235
 msgid "Desktop and app settings (~/.config, ~/.local)"
 msgstr "Impostazioni del desktop e delle app (~/.config, ~/.local)"
 
-#: distrohopper/modules/homedata.py:267
+#: distrohopper/modules/homedata.py:271
 msgid "GNOME and GTK app settings (dconf)"
 msgstr "Impostazioni di GNOME e delle app GTK (dconf)"
 
-#: distrohopper/modules/homedata.py:269
+#: distrohopper/modules/homedata.py:273
 msgid "GNOME and GTK app settings (dconf) were not loaded"
 msgstr "Le impostazioni di GNOME e delle app GTK (dconf) non sono state caricate"
 
-#: distrohopper/modules/homedata.py:423
+#: distrohopper/modules/homedata.py:427
 msgid "Saves downloading them again, but takes a lot of space."
 msgstr "Evita di riscaricarli, ma occupa molto spazio."
 
-#: distrohopper/modules/homedata.py:233
+#: distrohopper/modules/homedata.py:547
+msgid "Files directly in {folder}"
+msgstr "File direttamente in {folder}"
+
+#: distrohopper/modules/homedata.py:237
 msgid "Some desktop settings apply at the next login: restart when the restore is done."
 msgstr "Alcune impostazioni del desktop si applicano al prossimo accesso: riavvia a ripristino finito."
 
-#: distrohopper/modules/homedata.py:308
+#: distrohopper/modules/homedata.py:312
 msgid "{app}: the app is no longer installed, only its data is left."
 msgstr "{app}: l'app non è più installata, restano solo i suoi dati."
 
-#: distrohopper/modules/homedata.py:365
+#: distrohopper/modules/homedata.py:369
 msgid "Without the installed games, which are a separate section."
 msgstr "Senza i giochi installati, che sono una sezione a parte."
 
-#: distrohopper/modules/homedata.py:363
+#: distrohopper/modules/homedata.py:468
+msgid "Files directly in {folder} ({n})"
+msgstr "File direttamente in {folder} ({n})"
+
+#: distrohopper/modules/homedata.py:367
 msgid "Steam: settings, saves, Proton prefixes (~/{path})"
 msgstr "Steam: impostazioni, salvataggi, prefix di Proton (~/{path})"
 
-#: distrohopper/modules/homedata.py:420
+#: distrohopper/modules/homedata.py:424
 msgid "Games installed in ~/{path}"
 msgstr "Giochi installati in ~/{path}"
 
-#: distrohopper/modules/homedata.py:476
+#: distrohopper/modules/homedata.py:541
 msgid "Loose files in the home ({n})"
 msgstr "File sciolti nella home ({n})"
 
-#: distrohopper/modules/homedata.py:187
+#: distrohopper/modules/homedata.py:191
 msgid "A large item inside the settings ({size}). Leave it out if you do not need it on the new system."
 msgstr "Un elemento grande tra le impostazioni ({size}). Escludilo se sul nuovo sistema non ti serve."
 

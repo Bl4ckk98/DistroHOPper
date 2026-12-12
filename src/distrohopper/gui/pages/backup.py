@@ -85,6 +85,27 @@ class PasswordFields(QWidget):
         return True
 
 
+def attach_folder_tree(selection: SelectionView, state: AppState) -> None:
+    """Personal folders open into their subfolders: sizes are measured in the background."""
+    from pathlib import Path
+
+    from distrohopper.modules.homedata import folder_child_sizes, folder_children
+
+    def home() -> Path:
+        return Path(state.system.home if state.system else os.path.expanduser("~"))
+
+    def children(section_id: str, item_id: str):
+        return folder_children(home(), item_id) if section_id == "folders" else []
+
+    def child_sizes(section_id: str, ids: list[str], done) -> None:
+        if section_id == "folders":
+            base = home()
+            state.tasks.start(lambda _e: folder_child_sizes(base, ids), done)
+
+    selection.children_provider = children
+    selection.sizes_provider = child_sizes
+
+
 class BackupPage(Page):
     STEPS = ("destination", "content", "protection", "review", "run", "done")
 
@@ -171,6 +192,7 @@ class BackupPage(Page):
         row.addWidget(self.loading_text, 1)
         lay.addLayout(row)
         self.selection = SelectionView()
+        attach_folder_tree(self.selection, self.state)
         self.selection.changed.connect(self._update_capacity)
         lay.addWidget(self.selection, 1)
         self.capacity = CapacityBar()

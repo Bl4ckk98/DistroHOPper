@@ -175,11 +175,21 @@ class Plan:
                 section_on = previous.has_category(section.id)
             for item in section.selectable:
                 on = section_on and item.default == Default.ON
+                nested: list[tuple[str, bool]] = []
                 if previous is not None:
+                    prefix = item.id + "/"
+                    nested = [(i, True) for i in previous.selected.get(section.id, ()) if i.startswith(prefix)]
+                    nested += [(i, False) for i in previous.excluded.get(section.id, ()) if i.startswith(prefix)]
                     if item.id in previous.excluded.get(section.id, ()):
                         on = False
                     elif item.id in previous.selected.get(section.id, ()):
                         on = True
+                if nested and any(chosen for _i, chosen in nested):
+                    # Last time only some parts of this item were chosen (subfolders): keep exactly those.
+                    plan.select(section.id, item.id, False)
+                    for sub, chosen in nested:
+                        plan.select(section.id, sub, chosen)
+                    continue
                 plan.select(section.id, item.id, on)
         return plan
 

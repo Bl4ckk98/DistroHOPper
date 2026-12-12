@@ -36,7 +36,7 @@ Puoi anche usare l'eseguibile portatile prodotto da `tools/build-portable.sh`, s
 ## La prima copia
 
 1. Apri **Back up** e scegli un disco, una cartella o un server SSH.
-2. Scegli le singole app e cartelle. L'ispettore spiega ogni voce; il totale mostra quanto spazio serve.
+2. Scegli le singole app e cartelle; apri una cartella personale per prenderne solo alcune sottocartelle, a qualsiasi profondità. L'ispettore spiega ogni voce; il totale mostra quanto spazio serve.
 3. Se usi restic, scegli la password del repository. Nella copia a specchio puoi cifrare separatamente chiavi e dati di sistema.
 4. Controlla il riepilogo. Puoi salvare le scelte come lavoro e ripetere la copia ogni giorno, settimana o mese.
 5. Avvia la copia. I passaggi, i messaggi e il registro mostrano cosa accade. Il report rimane in **History** ed è esportabile in HTML o JSON.

@@ -47,3 +47,9 @@ La migrazione delle impostazioni del desktop è provata su home fittizie con fil
 - `ruff check`, `ruff format --check`, `git diff --check` e catalogo italiano completo.
 
 Restano non provati: il ripristino restic end-to-end (restic assente), l'avvio di un'AppImage vera dopo l'installazione di FUSE 2, l'eseguibile su altre distribuzioni oltre a Bazzite e AlmaLinux 9.
+
+## Quarta verifica: dischi dall'eseguibile e cartelle ad albero
+
+- Guasto riprodotto sull'host Bazzite: dentro l'eseguibile `LD_LIBRARY_PATH` puntava alle librerie incluse e `findmnt` falliva con `version MOUNT_2_41 not found`, quindi nessun disco compariva. Dopo la correzione `dist/distrohopper --check-tools` avvia findmnt, lsblk, rsync, ssh, gpg, openssl, systemctl e flatpak sull'host senza errori.
+- Sandbox: **69 test superati, 8 saltati** (rsync e restic). Host: **69 superati, 3 saltati** (GUI senza PySide6 e restic), compresa copia e ripristino con rsync di una sola sottocartella di Documenti più i suoi file diretti.
+- Build in AlmaLinux 9 con podman sull'host: riuscita, prova del pacchetto superata nel container e sull'host.

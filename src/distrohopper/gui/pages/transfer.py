@@ -175,6 +175,9 @@ class TransferPage(Page):
         row.addWidget(self.loading_text, 1)
         cl.addLayout(row)
         self.selection = SelectionView()
+        from distrohopper.gui.pages.backup import attach_folder_tree
+
+        attach_folder_tree(self.selection, self.state)
         self.selection.changed.connect(lambda: self.status.setText(self.selection.summary()))
         cl.addWidget(self.selection, 1)
         self.stack.addWidget(content)

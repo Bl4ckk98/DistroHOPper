@@ -27,7 +27,9 @@ tools/build-portable.sh --native   # con il Python del sistema, in .venv-build-<
 ./dist/distrohopper --version
 ```
 
-Il risultato è un ELF unico, con Python, Qt, font, tabelle, traduzioni e logo inclusi. Entrambe le modalità finiscono con `tools/smoke_bundle.py`, che avvia CLI, helper e GUI fuori schermo con una home isolata.
+Il risultato è un ELF unico, con Python, Qt, font, tabelle, traduzioni e logo inclusi. Entrambe le modalità finiscono con `tools/smoke_bundle.py`, che avvia CLI, helper e GUI fuori schermo con una home isolata e lancia gli strumenti di sistema dall'eseguibile (`distrohopper --check-tools`).
+
+PyInstaller avvia il programma con `LD_LIBRARY_PATH` sulle librerie incluse e `QT_PLUGIN_PATH` sui plugin Qt inclusi. `distrohopper.core.frozen` restituisce l'ambiente del sistema ai programmi avviati da DistroHOPper: altrimenti `findmnt`, `lsblk`, `ssh`, `gpg` o `plasmashell` caricherebbero le librerie di AlmaLinux 9. `--check-tools` va eseguito anche sul sistema di destinazione: nel container della build librerie incluse e di sistema coincidono, quindi lì il controllo non può fallire.
 
 PyInstaller non include glibc: l'eseguibile funziona sui sistemi con glibc pari o successiva a quella della build. Per questo la modalità predefinita costruisce in AlmaLinux 9 (glibc 2.34, il minimo richiesto da PySide6 6.12 su x86_64). Funziona anche sui sistemi immutabili, perché usa podman senza installare pacchetti nel sistema; il container monta la cartella del progetto senza rietichettarla (`--security-opt label=disable`) e lascia i file di `dist/` e `build/` all'utente. L'immagine si cambia con `DISTROHOPPER_BUILD_IMAGE`. La cache di pip e dnf sta in `~/.cache/distrohopper-build`.
 

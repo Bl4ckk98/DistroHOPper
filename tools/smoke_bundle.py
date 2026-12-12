@@ -33,6 +33,13 @@ def main():
             result = subprocess.run([str(binary), *args], env=env, capture_output=True, text=True, timeout=20)
             if result.returncode:
                 raise RuntimeError(result.stderr)
+        # The system tools started by the executable must load the system's libraries, not the bundled ones.
+        tools_env = {**env, "PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+        result = subprocess.run(
+            [str(binary), "--check-tools"], env=tools_env, capture_output=True, text=True, timeout=120
+        )
+        if result.returncode:
+            raise RuntimeError("system tools do not start from the executable:\n" + result.stdout + result.stderr)
         # Boot the helper as the current user, using its fake root. An unknown
         # operation must be rejected before any administrative action is run.
         helper_env = {**env, "DISTROHOPPER_TEST_ROOT": str(root / "fake-root")}

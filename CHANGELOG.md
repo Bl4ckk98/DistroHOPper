@@ -24,4 +24,7 @@ La riscrittura dello script 2.0 è ora un'applicazione Python con interfaccia Py
 - AppImage: riconosciute dal loro contenuto, elencate nella copia con un avviso per quelle in cartelle escluse; al ripristino viene proposta la libreria FUSE 2 con il nome giusto per ogni distribuzione. Test del client Nextcloud in AppImage spostato da una home in `/var/home` a una in `/home`.
 - Build: la prova del pacchetto nel container gira come utente normale; un avvio della GUI non riuscito mostra la causa reale invece di un generico «serve PySide6».
 
+- Eseguibile portatile: i programmi avviati da DistroHOPper non ereditano più le librerie e i plugin Qt inclusi. Prima `findmnt` falliva su Bazzite e l'elenco dei dischi restava vuoto (BigSSD non compariva); lo stesso valeva per rsync, ssh, gpg, openssl e per il riavvio di Plasma. Nuovo `--check-tools`, eseguito dalla prova del pacchetto.
+- Cartelle personali ad albero: ogni cartella si apre sulle sottocartelle, a qualsiasi profondità, con le dimensioni calcolate in background; si possono copiare solo alcune parti, i file diretti di una cartella sono una voce a sé e i lavori salvati ricordano la scelta.
+
 La versione resta identificata come sviluppo finché non viene validata su migrazioni reali e su più distribuzioni.

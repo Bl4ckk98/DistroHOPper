@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
@@ -12,7 +14,6 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTreeWidget,
     QTreeWidgetItem,
-    QTreeWidgetItemIterator,
     QVBoxLayout,
     QWidget,
 )
@@ -24,6 +25,7 @@ from distrohopper.gui import icons, theme
 from distrohopper.gui.widgets.core import button, label, panel
 
 ROLE = Qt.ItemDataRole.UserRole
+LOADED = Qt.ItemDataRole.UserRole + 1  # False: sub-items not loaded yet
 
 
 class Inspector(QWidget):
@@ -73,11 +75,19 @@ class Inspector(QWidget):
 
 
 class SelectionView(QWidget):
+    """Sections and items with check boxes. Items marked ``data["children"]`` open into sub-items on demand
+    (folders into their subfolders), so a part of a folder can be chosen."""
+
     changed = Signal()
 
     def __init__(self, empty_text: str = ""):
         super().__init__()
         self.sections: dict[str, tuple[Section, QTreeWidgetItem]] = {}
+        self.extra: dict[tuple[str, str], Item] = {}  # sub-items loaded on demand
+        self.nodes: dict[tuple[str, str], QTreeWidgetItem] = {}
+        # children_provider(section, item) -> sub-items; sizes_provider(section, ids, done) fills sizes later.
+        self.children_provider: Callable[[str, str], list[Item]] | None = None
+        self.sizes_provider: Callable[[str, list[str], Callable[[dict[str, int]], None]], None] | None = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(10)
@@ -106,6 +116,7 @@ class SelectionView(QWidget):
         self.tree.setAccessibleName(_("Items to choose"))
         self.tree.itemChanged.connect(self._on_change)
         self.tree.currentItemChanged.connect(self._on_current)
+        self.tree.itemExpanded.connect(self._expanded)
         split.addWidget(self.tree)
         self.inspector = Inspector()
         split.addWidget(self.inspector)
@@ -124,35 +135,44 @@ class SelectionView(QWidget):
     def clear(self) -> None:
         self.tree.clear()
         self.sections.clear()
+        self.extra.clear()
+        self.nodes.clear()
         self.inspector.show_hint()
 
-    def add_section(self, section: Section, plan: Plan | None = None) -> None:
+    def _node(self, section_id: str, item: Item, checked: bool) -> QTreeWidgetItem:
         t = theme.tokens()
+        node = QTreeWidgetItem([item.label, fmt.size(item.size) if item.size else ""])
+        node.setData(0, ROLE, ("item", section_id, item.id))
+        node.setData(1, ROLE, item.size or 0)
+        node.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        node.setToolTip(0, item.note or item.label)
+        if item.default == Default.INFO:
+            node.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
+            node.setIcon(0, icons.icon("info", t.muted, 16))
+            node.setForeground(0, self.palette().placeholderText())
+        else:
+            node.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable)
+            node.setCheckState(0, Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked)
+            if item.data.get("children") and self.children_provider is not None:
+                placeholder = QTreeWidgetItem([_("Loading..."), ""])
+                placeholder.setData(0, ROLE, ("placeholder", section_id, item.id))
+                placeholder.setFlags(Qt.ItemFlag.ItemIsEnabled)
+                node.addChild(placeholder)
+                node.setData(0, LOADED, False)
+        self.nodes[(section_id, item.id)] = node
+        return node
+
+    def add_section(self, section: Section, plan: Plan | None = None) -> None:
         self.tree.blockSignals(True)
         top = QTreeWidgetItem([section.title, ""])
         f = theme.font(13, QFont.Weight.DemiBold)
         top.setFont(0, f)
         top.setData(0, ROLE, ("section", section.id, ""))
         top.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        selectable = section.selectable
         for item in section.items:
-            child = QTreeWidgetItem([item.label, fmt.size(item.size) if item.size else ""])
-            child.setData(0, ROLE, ("item", section.id, item.id))
-            child.setData(1, ROLE, item.size or 0)
-            child.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            child.setToolTip(0, item.note or item.label)
-            if item.default == Default.INFO:
-                child.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
-                child.setIcon(0, icons.icon("info", t.muted, 16))
-                child.setForeground(0, self.palette().placeholderText())
-            else:
-                child.setFlags(
-                    Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsUserCheckable
-                )
-                on = plan.has(section.id, item.id) if plan else (section.default_on and item.default == Default.ON)
-                child.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
-            top.addChild(child)
-        if selectable:
+            on = plan.has(section.id, item.id) if plan else (section.default_on and item.default == Default.ON)
+            top.addChild(self._node(section.id, item, on))
+        if section.selectable:
             top.setFlags(
                 Qt.ItemFlag.ItemIsEnabled
                 | Qt.ItemFlag.ItemIsSelectable
@@ -164,46 +184,135 @@ class SelectionView(QWidget):
         self.tree.addTopLevelItem(top)
         top.setExpanded(len(section.items) <= 8)
         self.sections[section.id] = (section, top)
+        if plan is not None:
+            for i in range(top.childCount()):
+                self._apply_nested(top.child(i), plan)
         self.tree.blockSignals(False)
         self._refresh()
 
-    def _children(self):
-        it = QTreeWidgetItemIterator(self.tree)
-        while it.value():
-            node = it.value()
-            data = node.data(0, ROLE)
-            if data and data[0] == "item" and node.flags() & Qt.ItemFlag.ItemIsUserCheckable:
-                yield node, data[1], data[2]
-            it += 1
+    # ------------------------------------------------------------ sub-items loaded on demand
+
+    def _expanded(self, node: QTreeWidgetItem) -> None:
+        data = node.data(0, ROLE)
+        if data and data[0] == "item" and node.data(0, LOADED) is False:
+            self.tree.blockSignals(True)
+            self._load(node)
+            self.tree.blockSignals(False)
+            self._refresh()
+
+    def _load(self, node: QTreeWidgetItem) -> None:
+        _kind, section_id, item_id = node.data(0, ROLE)
+        if node.data(0, LOADED) is not False or self.children_provider is None:
+            return
+        checked = node.checkState(0) == Qt.CheckState.Checked
+        node.takeChildren()
+        children = self.children_provider(section_id, item_id)
+        for child in children:
+            self.extra[(section_id, child.id)] = child
+            node.addChild(self._node(section_id, child, checked))
+        node.setData(0, LOADED, True)
+        if children:
+            node.setFlags(node.flags() | Qt.ItemFlag.ItemIsAutoTristate)
+        pending = [c.id for c in children if c.size is None]
+        if pending and self.sizes_provider is not None:
+            self.sizes_provider(section_id, pending, lambda sizes, s=section_id: self._sizes_arrived(s, sizes))
+
+    def _sizes_arrived(self, section_id: str, sizes: dict[str, int]) -> None:
+        self.tree.blockSignals(True)
+        for item_id, size in sizes.items():
+            node = self.nodes.get((section_id, item_id))
+            item = self.extra.get((section_id, item_id))
+            if node is None:
+                continue
+            try:
+                node.setText(1, fmt.size(size) if size else "")
+                node.setData(1, ROLE, size or 0)
+            except RuntimeError:  # the tree was cleared meanwhile
+                continue
+            if item is not None:
+                item.size = size
+        self.tree.blockSignals(False)
+        self._refresh()
+
+    def _item_children(self, node: QTreeWidgetItem) -> list[QTreeWidgetItem]:
+        out = []
+        for i in range(node.childCount()):
+            child = node.child(i)
+            data = child.data(0, ROLE)
+            if data and data[0] == "item" and child.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+                out.append(child)
+        return out
+
+    def _apply_nested(self, node: QTreeWidgetItem, plan: Plan) -> None:
+        """Open the items for which the plan chose only some sub-items, and tick those."""
+        _kind, section_id, item_id = node.data(0, ROLE)
+        chosen = plan.selected.get(section_id, []) + plan.excluded.get(section_id, [])
+        if not any(c.startswith(item_id + "/") for c in chosen):
+            return
+        self._load(node)
+        for child in self._item_children(node):
+            child_id = child.data(0, ROLE)[2]
+            if any(c.startswith(child_id + "/") for c in chosen):
+                child.setCheckState(0, Qt.CheckState.Unchecked)
+                self._apply_nested(child, plan)
+            else:
+                child.setCheckState(
+                    0, Qt.CheckState.Checked if plan.has(section_id, child_id) else Qt.CheckState.Unchecked
+                )
+
+    def _top_items(self):
+        for _sid, (_section, top) in self.sections.items():
+            yield from self._item_children(top)
+
+    def _effective(self, node: QTreeWidgetItem) -> list[QTreeWidgetItem]:
+        """The nodes that the selection really saves under ``node``: whole items, or chosen sub-items."""
+        state = node.checkState(0)
+        if state == Qt.CheckState.Checked:
+            return [node]
+        if state == Qt.CheckState.PartiallyChecked:
+            return [n for child in self._item_children(node) for n in self._effective(child)]
+        return []
+
+    # ------------------------------------------------------------ results
 
     def plan(self, action: str) -> Plan:
         plan = Plan(action)
-        for node, sec, item in self._children():
-            plan.select(sec, item, node.checkState(0) == Qt.CheckState.Checked)
+
+        def walk(node: QTreeWidgetItem) -> None:
+            _kind, sec, item_id = node.data(0, ROLE)
+            state = node.checkState(0)
+            if state == Qt.CheckState.PartiallyChecked and node.data(0, LOADED):
+                plan.select(sec, item_id, False)
+                for child in self._item_children(node):
+                    walk(child)
+            else:
+                plan.select(sec, item_id, state == Qt.CheckState.Checked)
+
+        for node in self._top_items():
+            walk(node)
         return plan
 
     def apply(self, plan: Plan) -> None:
         self.tree.blockSignals(True)
-        for node, sec, item in self._children():
+        for node in self._top_items():
+            _kind, sec, item_id = node.data(0, ROLE)
             if sec in plan.selected or sec in plan.excluded:
-                node.setCheckState(0, Qt.CheckState.Checked if plan.has(sec, item) else Qt.CheckState.Unchecked)
+                node.setCheckState(0, Qt.CheckState.Checked if plan.has(sec, item_id) else Qt.CheckState.Unchecked)
+                self._apply_nested(node, plan)
         self.tree.blockSignals(False)
         self._refresh()
 
     def selected(self) -> tuple[int, int]:
-        """(count, bytes) of the checked items."""
-        n = size = 0
-        for node, _sec, _item in self._children():
-            if node.checkState(0) == Qt.CheckState.Checked:
-                n += 1
-                size += node.data(1, ROLE) or 0
-        return n, size
+        """(count, bytes) of what the selection saves; a partly chosen folder counts its chosen parts."""
+        chosen = [n for node in self._top_items() for n in self._effective(node)]
+        return len(chosen), sum(n.data(1, ROLE) or 0 for n in chosen)
 
     # ------------------------------------------------------------ actions
 
     def recommended(self) -> None:
         self.tree.blockSignals(True)
-        for node, sec, item_id in self._children():
+        for node in self._top_items():
+            _kind, sec, item_id = node.data(0, ROLE)
             section = self.sections[sec][0]
             item = section.item(item_id)
             on = bool(item) and section.default_on and item.default == Default.ON
@@ -213,7 +322,7 @@ class SelectionView(QWidget):
 
     def _all(self, on: bool) -> None:
         self.tree.blockSignals(True)
-        for node, _sec, _item in self._children():
+        for node in self._top_items():
             if not node.isHidden():
                 node.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
         self.tree.blockSignals(False)
@@ -221,15 +330,26 @@ class SelectionView(QWidget):
 
     def _filter(self, text: str) -> None:
         text = text.strip().lower()
+
+        def matches(node: QTreeWidgetItem) -> bool:
+            return not text or text in node.text(0).lower() or text in (node.toolTip(0) or "").lower()
+
+        def show(node: QTreeWidgetItem) -> bool:
+            visible_children = [show(c) for c in self._item_children(node)]
+            ok = matches(node) or any(visible_children)
+            node.setHidden(not ok)
+            if text and any(visible_children):
+                node.setExpanded(True)
+            return ok
+
         for _sid, (section, top) in self.sections.items():
-            visible = 0
+            visible = [show(child) for child in self._item_children(top)]
             for i in range(top.childCount()):
                 child = top.child(i)
-                ok = not text or text in child.text(0).lower() or text in (child.toolTip(0) or "").lower()
-                child.setHidden(not ok)
-                visible += ok
-            top.setHidden(bool(text) and visible == 0 and text not in section.title.lower())
-            if text and visible:
+                if not (child.flags() & Qt.ItemFlag.ItemIsUserCheckable):
+                    child.setHidden(bool(text) and not matches(child))
+            top.setHidden(bool(text) and not any(visible) and text not in section.title.lower())
+            if text and any(visible):
                 top.setExpanded(True)
 
     def _on_change(self, *_args) -> None:
@@ -238,11 +358,7 @@ class SelectionView(QWidget):
     def _refresh(self) -> None:
         self.tree.blockSignals(True)
         for _sid, (_section, top) in self.sections.items():
-            total = 0
-            for i in range(top.childCount()):
-                child = top.child(i)
-                if child.flags() & Qt.ItemFlag.ItemIsUserCheckable and child.checkState(0) == Qt.CheckState.Checked:
-                    total += child.data(1, ROLE) or 0
+            total = sum(n.data(1, ROLE) or 0 for child in self._item_children(top) for n in self._effective(child))
             top.setText(1, fmt.size(total) if total else "")
         self.tree.blockSignals(False)
         self.changed.emit()
@@ -254,15 +370,10 @@ class SelectionView(QWidget):
         kind, sec, item_id = node.data(0, ROLE)
         section = self.sections[sec][0]
         if kind == "section":
-            total = sum(
-                node.child(i).data(1, ROLE) or 0
-                for i in range(node.childCount())
-                if node.child(i).flags() & Qt.ItemFlag.ItemIsUserCheckable
-                and node.child(i).checkState(0) == Qt.CheckState.Checked
-            )
+            total = sum(n.data(1, ROLE) or 0 for child in self._item_children(node) for n in self._effective(child))
             self.inspector.show_section(section, total)
-        else:
-            item = section.item(item_id)
+        elif kind == "item":
+            item = section.item(item_id) or self.extra.get((sec, item_id))
             if item:
                 self.inspector.show_item(section, item)
 

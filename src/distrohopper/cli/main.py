@@ -580,7 +580,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from distrohopper.core import frozen
+
+    # First of all: programs started by the portable executable must use the system's libraries.
+    frozen.restore_environment()
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--check-tools"]:
+        return frozen.check_tools()
     if argv[:1] == ["--askpass"]:
         from distrohopper.gui.app import askpass
 
@@ -606,7 +612,11 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 from distrohopper.gui.app import main as gui_main
             except ImportError as exc:
-                if getattr(exc, "name", "") and str(exc.name).startswith("PySide6") and "cannot open shared object" not in str(exc):
+                if (
+                    getattr(exc, "name", "")
+                    and str(exc.name).startswith("PySide6")
+                    and "cannot open shared object" not in str(exc)
+                ):
                     print(_("The graphical interface needs PySide6: pip install PySide6-Essentials"), file=sys.stderr)
                 else:
                     print(_("The graphical interface could not start: {error}").format(error=exc), file=sys.stderr)

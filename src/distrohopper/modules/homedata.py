@@ -47,11 +47,21 @@ class TreeModule(Module):
             labels = []
             for item_id in items:
                 it = section.item(item_id) if section else None
-                labels.append({"id": item_id, "label": it.label if it else item_id, "size": it.size if it else None})
+                labels.append(
+                    {
+                        "id": item_id,
+                        "label": it.label if it else self.label_for(item_id),
+                        "size": it.size if it else None,
+                    }
+                )
             record(manifest, self.id, roots, labels, files=res.files, **self.extra_record(ctx))
 
     def extra_record(self, ctx: RunContext) -> dict[str, Any]:
         return {}
+
+    def label_for(self, item_id: str) -> str:
+        """Label of an item chosen below the inventory level (a subfolder)."""
+        return item_id
 
     # ------------------------------------------------------------ restore
 
@@ -432,6 +442,66 @@ class SteamGamesModule(TreeModule):
 # ---------------------------------------------------------------- folders
 
 
+FILES = "_files"  # "<folder>/_files": the files and hidden items directly in <folder>, without its subfolders
+
+
+def _has_subfolders(path: Path) -> bool:
+    try:
+        with os.scandir(path) as it:
+            return any(e.is_dir(follow_symlinks=False) and not e.name.startswith(".") for e in it)
+    except OSError:
+        return False
+
+
+def folder_children(home: Path, rel: str) -> list[Item]:
+    """The subfolders of ``home/rel``, plus one item for the files directly in it. Sizes come later."""
+    base = home / rel
+    dirs, others = [], 0
+    try:
+        entries = sorted(os.scandir(base), key=lambda e: e.name.lower())
+    except OSError:
+        return []
+    for e in entries:
+        if e.is_dir(follow_symlinks=False) and not e.name.startswith("."):
+            dirs.append(e.name)
+        else:
+            others += 1
+    items = [Item(f"{rel}/{d}", d, None, Default.ON, data={"children": _has_subfolders(base / d)}) for d in dirs]
+    if others:
+        items.append(
+            Item(
+                f"{rel}/{FILES}",
+                _("Files directly in {folder} ({n})").format(folder=rel.rsplit("/", 1)[-1], n=others),
+                None,
+                Default.ON,
+                _("The files and hidden items of this folder, without its subfolders."),
+            )
+        )
+    return items
+
+
+def _direct_files(home: Path, rel: str) -> list[str]:
+    """Everything directly in ``home/rel`` that is not a visible subfolder."""
+    try:
+        return sorted(
+            f"{rel}/{e.name}"
+            for e in os.scandir(home / rel)
+            if not (e.is_dir(follow_symlinks=False) and not e.name.startswith("."))
+        )
+    except OSError:
+        return []
+
+
+def folder_child_sizes(home: Path, ids: list[str]) -> dict[str, int]:
+    folders = [i for i in ids if not i.endswith(f"/{FILES}")]
+    measured = sizes((home / i for i in folders), frozenset())
+    out = {str(p.relative_to(home)): n for p, n in measured.items()}
+    for i in ids:
+        if i.endswith(f"/{FILES}"):
+            out[i] = sum(sizes((home / f for f in _direct_files(home, i[: -len(FILES) - 1])), frozenset()).values())
+    return out
+
+
 class FoldersModule(TreeModule):
     id = "folders"
     export_order = 70
@@ -441,7 +511,10 @@ class FoldersModule(TreeModule):
         return _("Personal folders")
 
     def description(self) -> str:
-        return _("The visible folders of the home, one by one, and the loose files.")
+        return _(
+            "The visible folders of the home, one by one, and the loose files. Open a folder to choose only some "
+            "of its subfolders."
+        )
 
     def excludes(self, ctx: RunContext) -> list[str]:
         return [".Trash-*/", *ctx.own_excludes(), *ctx.settings.extra_excludes]
@@ -471,29 +544,51 @@ class FoldersModule(TreeModule):
                 if matches_any(f, cloud)
                 else ""
             )
-            section.add(Item(f, f, measured.get(home / f), note=note))
+            section.add(Item(f, f, measured.get(home / f), note=note, data={"children": _has_subfolders(home / f)}))
         if loose:
             section.add(Item("_loose", _("Loose files in the home ({n})").format(n=loose), None))
         return section if section.items else None
 
+    def label_for(self, item_id: str) -> str:
+        if item_id.endswith(f"/{FILES}"):
+            folder = item_id[: -len(FILES) - 1]
+            return _("Files directly in {folder}").format(folder=folder)
+        return item_id
+
     def roots_for(self, ctx: RunContext, items: list[str]) -> tuple[list[str], list[str]]:
-        roots = [i for i in items if i != "_loose"]
-        if "_loose" in items:
-            try:
-                roots += sorted(
-                    e.name
-                    for e in os.scandir(ctx.source_root)
-                    if not e.name.startswith(".") and not e.is_dir(follow_symlinks=False)
-                )
-            except OSError:
-                pass
+        roots: list[str] = []
+        for i in items:
+            if i == "_loose":
+                try:
+                    roots += sorted(
+                        e.name
+                        for e in os.scandir(ctx.source_root)
+                        if not e.name.startswith(".") and not e.is_dir(follow_symlinks=False)
+                    )
+                except OSError:
+                    pass
+            elif i.endswith(f"/{FILES}"):
+                roots += _direct_files(ctx.source_root, i[: -len(FILES) - 1])
+            else:
+                roots.append(i)
         return roots, []
 
     def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
-        roots = [i for i in items if i != "_loose"]
-        if "_loose" in items:
-            known = {x.get("id") for x in copy.categories().get(self.id, {}).get("items") or []}
-            roots += [r for r in copy.roots(self.id) if r not in known]
+        known = {x.get("id") for x in copy.categories().get(self.id, {}).get("items") or []}
+        saved = copy.roots(self.id)
+        roots: list[str] = []
+        for i in items:
+            if i == "_loose":
+                roots += [r for r in saved if "/" not in r and r not in known]
+            elif i.endswith(f"/{FILES}"):
+                folder = i[: -len(FILES) - 1]
+                roots += [
+                    r
+                    for r in saved
+                    if r.startswith(folder + "/") and "/" not in r[len(folder) + 1 :] and r not in known
+                ]
+            else:
+                roots.append(i)
         return roots
 
 
