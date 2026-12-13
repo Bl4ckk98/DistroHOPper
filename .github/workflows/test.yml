@@ -5,10 +5,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y rsync restic gnupg openssl libegl1 libopengl0
+      # The runner image lists third-party repositories (packages.microsoft.com) that can refuse the
+      # download and stop "apt-get update"; the packages below all come from Ubuntu.
+      - run: |
+          { grep -rl packages.microsoft.com /etc/apt/sources.list.d/ || true; } | xargs -r sudo rm -f
+          sudo apt-get update
+          sudo apt-get install -y rsync restic gnupg openssl libegl1 libopengl0
       - run: python -m pip install -e '.[gui,dev]' build
       - run: ruff check src tests tools
       - run: ruff format --check src tests tools
