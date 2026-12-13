@@ -41,6 +41,7 @@ class MainWindow(QWidget):
         from distrohopper.gui.pages.overview import OverviewPage
         from distrohopper.gui.pages.restore import RestorePage
         from distrohopper.gui.pages.schedule import SchedulePage
+        from distrohopper.gui.pages.servers import ServersPage
         from distrohopper.gui.pages.settings import SettingsPage
         from distrohopper.gui.pages.transfer import TransferPage
 
@@ -59,6 +60,7 @@ class MainWindow(QWidget):
             ("restore", _("Restore"), "restore"),
             ("transfer", _("Transfer"), "transfer"),
             ("schedule", _("Schedule"), "schedule"),
+            ("servers", _("Servers"), "server"),
             ("history", _("History"), "history"),
         ]
         self.side = SignPanel(entries, [("settings", _("Settings"), "settings")])
@@ -72,12 +74,13 @@ class MainWindow(QWidget):
             "restore": RestorePage(state, self.go),
             "transfer": TransferPage(state, self.go),
             "schedule": SchedulePage(state, self.go),
+            "servers": ServersPage(state, self.go),
             "history": HistoryPage(state, self.go),
             "settings": SettingsPage(state, self.go),
         }
         for page in self.pages.values():
             self.stack.addWidget(page)
-        for i, key in enumerate(["overview", "backup", "restore", "transfer", "schedule", "history"], 1):
+        for i, key in enumerate(["overview", "backup", "restore", "transfer", "schedule", "servers", "history"], 1):
             QShortcut(QKeySequence(f"Ctrl+{i}"), self, activated=lambda k=key: self.go(k))
         state.system_ready.connect(self._identity)
         self.go("overview")

@@ -85,6 +85,19 @@ steam = [
     "steamapps/appmanifest_*.acf",
     "appcache/httpcache/",
     "depotcache/",
+    "Steam/logs/",
+    "Steam/config/htmlcache/",
+    "Steam/core.[0-9]*",
+]
+
+# The Steam program inside a Steam folder (relative to it), and the game
+# artwork it caches: Steam downloads them again when it starts. What is left
+# is the account and the settings.
+steam_program = [
+    "bin/", "clientui/", "controller_base/", "friends/", "graphics/", "legacycompat/", "linux32/", "linux64/",
+    "package/", "public/", "resource/", "steam/", "steamrt32/", "steamrt64/", "steamui/", "tenfoot/",
+    "ubuntu12_32/", "ubuntu12_64/", "appcache/librarycache/", "bootstrap.tar.xz", "*.dll", "steam.sh",
+    "steam_msg.sh", "ThirdPartyLegalNotices*", "steam_subscriber_agreement.txt", "fossilize_engine_filters.json",
 ]
 steam_games = [
     "steamapps/shadercache/",

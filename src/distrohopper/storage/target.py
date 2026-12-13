@@ -5,12 +5,19 @@ Targets are written as strings in jobs and on the command line:
 * ``/run/media/me/Disk``                  a local folder
 * ``ssh://me@nas.local:2222/srv/backup``  a folder over SSH (port optional)
 * ``me@nas.local:/srv/backup``            the same, scp-style
+
+The SSH password is never part of the address: see ``with_password``.
 """
 
 from __future__ import annotations
 
+import atexit
+import os
 import re
-from dataclasses import dataclass
+import shlex
+import shutil
+import tempfile
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from distrohopper.core.runner import Result, Runner
@@ -27,6 +34,8 @@ class Target:
     host: str = ""
     user: str = ""
     port: int = 0
+    # An "ssh" that logs in with a password (see with_password). Not part of the address.
+    ssh_program: str = field(default="", compare=False, repr=False)
 
     @property
     def remote(self) -> bool:
@@ -60,7 +69,7 @@ class Target:
         return f"{user}{self.host}:{self.path}"
 
     def join(self, name: str) -> Target:
-        return Target(f"{self.path.rstrip('/')}/{name}", self.host, self.user, self.port)
+        return replace(self, path=f"{self.path.rstrip('/')}/{name}")
 
     # ------------------------------------------------------------ SSH plumbing
 
@@ -68,9 +77,14 @@ class Target:
     def ssh_host(self) -> str:
         return f"{self.user}@{self.host}" if self.user else self.host
 
+    @property
+    def ssh_copy_id(self) -> str:
+        """Arguments of ssh-copy-id (and ssh) for this server."""
+        return f"-p {self.port} {self.ssh_host}" if self.port else self.ssh_host
+
     def ssh_args(self, batch: bool = True) -> list[str]:
-        args = ["ssh"]
-        if batch:
+        args = [self.ssh_program or "ssh"]
+        if batch and not self.ssh_program:
             args += ["-o", "BatchMode=yes"]
         args += ["-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=30"]
         if self.port:
@@ -102,10 +116,65 @@ class Target:
         return runner.query([*self.ssh_args(), self.ssh_host, remote], input=input, timeout=timeout)
 
 
-def test_ssh(runner: Runner, target: Target) -> tuple[bool, str]:
-    """Check that we can log in without typing a password and write in the folder.
+_LOGINS: dict[tuple[str, str, int, str], str] = {}
 
-    Returns (ok, reason): reason is one of "ok", "auth", "unreachable", "path", "no-ssh".
+
+def with_password(target: Target, password: str) -> Target:
+    """The same target, logging in with ``password`` when no SSH key does.
+
+    The password reaches ssh through SSH_ASKPASS. A private folder holds it with a
+    small "ssh" program that every user of the target runs: our commands, rsync -e
+    and restic, which finds it first in its PATH. So it never shows on a command
+    line, and the folder goes away when the program ends.
+    """
+    if not target.remote or not password:
+        return replace(target, ssh_program="")
+    key = (target.user, target.host, target.port, password)
+    program = _LOGINS.get(key)
+    if program is None or not os.path.exists(program):
+        program = _LOGINS[key] = _write_login(password)
+    return replace(target, ssh_program=program)
+
+
+def _write_login(password: str) -> str:
+    real = shutil.which("ssh") or "ssh"
+    runtime = os.environ.get("XDG_RUNTIME_DIR", "")
+    folder = Path(tempfile.mkdtemp(prefix="distrohopper-ssh-", dir=runtime if os.path.isdir(runtime) else None))
+    atexit.register(shutil.rmtree, folder, True)
+    secret = folder / "password"
+    with os.fdopen(os.open(secret, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as fh:
+        fh.write(password)
+    askpass = folder / "askpass"
+    askpass.write_text(
+        "#!/bin/sh\n"
+        "# Answers only the password question: a key passphrase or a yes/no question is refused.\n"
+        'case "$1" in\n'
+        "  *assphrase*) exit 1 ;;\n"
+        f"  *assword*) exec cat {shlex.quote(str(secret))} ;;\n"
+        "esac\n"
+        "exit 1\n",
+        encoding="utf-8",
+    )
+    program = folder / "ssh"
+    program.write_text(
+        "#!/bin/sh\n"
+        f"SSH_ASKPASS={shlex.quote(str(askpass))}\n"
+        "SSH_ASKPASS_REQUIRE=force\n"
+        "export SSH_ASKPASS SSH_ASKPASS_REQUIRE\n"
+        # ssh keeps the first value of an option: these win over the BatchMode=yes that sftp -b adds.
+        f"exec {shlex.quote(real)} -o BatchMode=no -o NumberOfPasswordPrompts=1 -o StrictHostKeyChecking=accept-new "
+        + '"$@"\n',
+        encoding="utf-8",
+    )
+    for f in (askpass, program):
+        os.chmod(f, 0o700)
+    return str(program)
+
+
+def test_ssh(runner: Runner, target: Target) -> tuple[bool, str]:
+    """Check that we can log in (with a key, or with the password of ``with_password``) and write in the folder.
+
+    Returns (ok, reason): reason is one of "ok", "auth", "hostkey", "unreachable", "path", "no-ssh".
     """
     if not runner.which("ssh"):
         return False, "no-ssh"
@@ -113,8 +182,43 @@ def test_ssh(runner: Runner, target: Target) -> tuple[bool, str]:
     if res.ok and "ok" in res.out:
         return True, "ok"
     err = res.err.lower()
+    if "identification has changed" in err:
+        return False, "hostkey"
     if "permission denied" in err or "publickey" in err or "host key verification failed" in err:
         return False, "auth"
     if "could not resolve" in err or "connection refused" in err or "timed out" in err or "no route" in err:
         return False, "unreachable"
     return False, "path"
+
+
+@dataclass
+class ServerCheck:
+    """What a server offers for copies. ``login`` is a reason of ``test_ssh``."""
+
+    login: str
+    rsync: bool = False  # the mirror copy needs rsync on the server
+    sftp: bool = False  # restic runs on this computer and reaches the server through SFTP
+
+    @property
+    def ok(self) -> bool:
+        return self.login == "ok" and self.rsync and self.sftp
+
+
+def check_server(runner: Runner, target: Target) -> ServerCheck:
+    """Log in, write in the folder, and look for what both kinds of copy need on the server."""
+    ok, reason = test_ssh(runner, target)
+    if not ok:
+        return ServerCheck(reason)
+    rsync = target.ssh(runner, ["sh", "-c", "command -v rsync"], timeout=30).ok
+    return ServerCheck("ok", rsync, _sftp_works(runner, target))
+
+
+def _sftp_works(runner: Runner, target: Target) -> bool:
+    if not runner.which("sftp"):
+        return False
+    args = ["sftp", "-S", target.ssh_program or "ssh", "-o", "ConnectTimeout=15"]
+    if target.port:
+        args += ["-P", str(target.port)]
+    path = target.path.replace("\\", "\\\\").replace('"', '\\"')
+    res = runner.query([*args, "-b", "-", target.ssh_host], input=f'cd "{path}"\npwd\n', timeout=60)
+    return res.ok

@@ -54,10 +54,13 @@ def exists(path: Path) -> bool:
     return os.path.lexists(path)
 
 
+STEAM_BASES = (".local/share/Steam", ".steam/debian-installation")
+
+
 def steam_dirs(home: Path) -> list[str]:
     """Native Steam installations in the home (not the links that point to them)."""
     out = []
-    for d in (".local/share/Steam", ".steam/debian-installation"):
+    for d in STEAM_BASES:
         p = home / d
         if p.is_dir() and not p.is_symlink():
             out.append(d)

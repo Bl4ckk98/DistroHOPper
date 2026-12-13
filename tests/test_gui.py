@@ -257,3 +257,107 @@ def test_wheel_over_an_unfocused_list_scrolls_the_page(window):
         app.removeEventFilter(guard)
         other.pages["transfer"].shutdown()
         other.close()
+
+
+def test_transfer_send_while_waiting_to_receive(window, monkeypatch):
+    from distrohopper.engine.runs import Outcome
+    from distrohopper.transfer import client, session
+
+    def receive(ctx, on_ready=None, **_kwargs):
+        ctx.events.cancel_event.wait(10)
+        return Outcome("cancelled", ctx.events.report), None
+
+    monkeypatch.setattr(session, "receive", receive)
+    monkeypatch.setattr(client, "discover", lambda _timeout: [])
+    page = window.pages["transfer"]
+    window.go("transfer")
+    page.recv_choice.click()
+    assert page.step == "waiting" and page.recv_choice.isChecked()
+    receiving = page.task
+
+    page.send_choice.click()
+    assert page.step == "find"
+    assert page.send_choice.isChecked() and not page.recv_choice.isChecked()
+    until(receiving.isFinished)
+    for _i in range(20):
+        QApplication.processEvents()
+    assert page.step == "find", "the stopped wait must not replace the sending page"
+
+    page._show("done")
+    page.next()
+    assert page.step == "none"
+    assert not page.send_choice.isChecked() and not page.recv_choice.isChecked()
+
+
+def test_ssh_fields_give_port_and_password(window):
+    fields = window.pages["backup"].picker.ssh
+    fields.address.setText("ada@nas:/srv/copie")
+    fields.port.setValue(2222)
+    fields.password.setText("segreta")
+    target = fields.target()
+    assert (target.host, target.port, target.path) == ("nas", 2222, "/srv/copie")
+    assert target.ssh_program and "segreta" not in str(target)
+    fields.address.setText("ssh://ada@nas:2200/srv")
+    fields.password.clear()
+    target = fields.target()
+    assert target.port == 2200 and not target.ssh_program  # the port written in the address wins
+
+
+def test_password_rules_are_explained_while_typing(window):
+    from distrohopper.gui.pages.backup import password_strength
+
+    fields = window.pages["backup"].password
+    fields.first.setText("corta")
+    assert "8" in fields.problem() and "(now 5)" in fields.checks.text() and not fields.valid()
+    fields.first.setText("una frase lunga")
+    fields.second.setText("una frase")
+    assert fields.problem() and not fields.valid()
+    fields.second.setText("una frase lunga")
+    assert fields.problem() == "" and fields.valid() and "Strength" in fields.checks.text()
+    assert [password_strength(p) for p in ("abc", "abcdefgh", "Abcdefgh1234", "una frase lunga e facile")] == [
+        "short",
+        "fair",
+        "good",
+        "strong",
+    ]
+
+
+def test_servers_are_saved_only_after_a_check(window, monkeypatch):
+    from distrohopper.gui.pages import servers
+    from distrohopper.storage.target import ServerCheck
+
+    results = iter([ServerCheck("ok", rsync=False, sftp=True), ServerCheck("ok", rsync=True, sftp=True)])
+    monkeypatch.setattr(servers, "check_server", lambda _runner, _target: next(results))
+    window.go("servers")
+    page = window.pages["servers"]
+    page.name.setText("NAS")
+    page.ssh.address.setText("ada@nas:/srv/copie")
+    page.ssh.port.setValue(2222)
+    assert not page.save_btn.isEnabled()
+
+    page._check()  # no rsync on the server: it cannot be saved
+    until(lambda: page.result is not None and page.spin.isHidden())
+    assert not page.save_btn.isEnabled() and "rsync" in page.result_text.text()
+    page._check()
+    until(lambda: page.save_btn.isEnabled())
+    page.ssh.port.setValue(2200)  # changed after the check
+    assert not page.save_btn.isEnabled()
+    page.ssh.port.setValue(2222)
+    assert page.save_btn.isEnabled()
+
+    page._save()
+    until(lambda: window.state.hosts.all())
+    host = window.state.hosts.all()[0]
+    assert (host.name, host.address, host.password, host.rsync, host.sftp) == (
+        "NAS",
+        "ssh://ada@nas:2222/srv/copie",
+        False,
+        True,
+        True,
+    )
+    fields = window.pages["backup"].picker.ssh
+    until(lambda: fields.saved.count() == 2)
+    assert not fields.saved_row.isHidden()
+    fields.submitted.disconnect()  # do not try to reach the server
+    fields._use_saved(1)
+    assert (fields.address.text(), fields.port.value()) == ("ada@nas:/srv/copie", 2222)

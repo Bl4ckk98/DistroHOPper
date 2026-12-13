@@ -221,7 +221,7 @@ class SchedulePage(Page):
             self.go("backup", job=job)
 
     def _delete(self) -> None:
-        from distrohopper.core.keyring import PasswordStore
+        from distrohopper.core.keyring import PasswordStore, ssh_key
         from distrohopper.engine import schedule
 
         job = self._job()
@@ -238,6 +238,8 @@ class SchedulePage(Page):
             return
         runner = Runner()
         schedule.disable(self.state.paths, runner, job)
-        PasswordStore(self.state.paths, runner).delete(job.id)
+        store = PasswordStore(self.state.paths, runner)
+        store.delete(job.id)
+        store.delete(ssh_key(job.id))
         self.state.jobs.delete(job.id)
         self.state.jobs_changed.emit()

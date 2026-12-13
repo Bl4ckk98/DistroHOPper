@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import shlex
 import shutil
 import sys
 import threading
@@ -38,7 +39,7 @@ from distrohopper.storage.base import CopyReader, CopyWriter, copy_name, new_man
 from distrohopper.storage.mirror import MirrorWriter
 from distrohopper.storage.restic import ResticError, ResticWriter
 from distrohopper.storage.restic_bin import find as find_restic
-from distrohopper.storage.target import Target, test_ssh
+from distrohopper.storage.target import Target, test_ssh, with_password
 from distrohopper.system.disks import FAT_FS, fs_type
 from distrohopper.system.info import desktop_name
 
@@ -281,7 +282,19 @@ def _drop_snapshot(ctx: RunContext, p: btrfs.SnapshotPlan) -> None:
         )
 
 
+def saved_ssh_login(ctx: RunContext, target: Target, job_id: str) -> Target:
+    """The target of a saved job, logging in with the SSH password kept for it, if any."""
+    if not target.remote or target.ssh_program or not job_id:
+        return target
+    from distrohopper.core.keyring import PasswordStore, ssh_key
+
+    saved = PasswordStore(ctx.paths, ctx.runner).get(ssh_key(job_id))
+    return with_password(target, saved) if saved else target
+
+
 def run_export(ctx: RunContext, req: ExportRequest) -> Outcome:
+    if req.job_id:
+        req.target = saved_ssh_login(ctx, req.target, req.job_id)
     history = History(ctx.paths)
     record = history.start("backup", _("Copy of {host}").format(host=ctx.system.host), str(req.target), req.job_id)
     _log_to(ctx, Path(record.log))
@@ -520,13 +533,23 @@ def _write_readme(folder: Path, ctx: RunContext) -> None:
 
 
 def ssh_problem(reason: str, target: Target) -> str:
+    auth = (
+        _("Could not log in to {host}: check the user and the password.")
+        if target.ssh_program
+        else _(
+            "Could not log in to {host} with an SSH key. Type the password, or set up a key "
+            "(ssh-copy-id {args}) and try again."
+        )
+    )
     return {
-        "auth": _(
-            "Could not log in to {host} without a password. Set up an SSH key (ssh-copy-id {host}) and try again."
-        ).format(host=target.ssh_host),
-        "unreachable": _("The server {host} does not answer. Check the address and that it is switched on.").format(
-            host=target.host
-        ),
+        "auth": auth.format(host=target.ssh_host, args=target.ssh_copy_id),
+        "hostkey": _(
+            "{host} does not match the identity this computer knew for it: if it was reinstalled, "
+            "remove the old one with ssh-keygen -R {known} and try again."
+        ).format(host=target.host, known=shlex.quote(f"[{target.host}]:{target.port}" if target.port else target.host)),
+        "unreachable": _(
+            "The server {host} does not answer. Check the address, the port and that it is switched on."
+        ).format(host=target.host),
         "no-ssh": _("The ssh program is not installed."),
     }.get(reason, _("The folder {path} on {host} cannot be written.").format(path=target.path, host=target.host))
 

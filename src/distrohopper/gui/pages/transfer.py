@@ -79,9 +79,9 @@ class TransferPage(Page):
         self.recv_choice = _choice(
             "restore", _("Receive here"), _("Run this on the new computer: it shows a code to type on the old one.")
         )
-        group = QButtonGroup(self)
-        group.addButton(self.send_choice)
-        group.addButton(self.recv_choice)
+        self.choices = QButtonGroup(self)
+        self.choices.addButton(self.send_choice)
+        self.choices.addButton(self.recv_choice)
         self.send_choice.clicked.connect(lambda: self._mode("send"))
         self.recv_choice.clicked.connect(lambda: self._mode("receive"))
         choices.addWidget(self.send_choice)
@@ -243,8 +243,22 @@ class TransferPage(Page):
             self.discovery.stop()
             self.find_spin.stop()
 
+    def _sync_choices(self) -> None:
+        """Check the choice of the current mode, or none. An exclusive group refuses to uncheck its button."""
+        self.choices.setExclusive(False)
+        self.send_choice.setChecked(self.mode == "send")
+        self.recv_choice.setChecked(self.mode == "receive")
+        self.choices.setExclusive(True)
+
     def _mode(self, mode: str) -> None:
-        if self.busy():
+        if self.step == "waiting" and mode == "send":
+            # Nothing has arrived yet: stop waiting and go on with sending.
+            if self.task:
+                self.task.cancel()
+                self.task = None  # its end must not replace the page any more
+            self.wait_spin.stop()
+        elif self.busy():
+            self._sync_choices()
             return
         self.mode = mode
         if mode == "receive":
@@ -275,9 +289,9 @@ class TransferPage(Page):
             if self.mode == "receive" and self.found is not None:
                 found, self.found = self.found, None
                 self.go("restore", copy=found)
+            self.mode = ""
             self._show("none")
-            for w in (self.send_choice, self.recv_choice):
-                w.setChecked(False)
+            self._sync_choices()
 
     # ------------------------------------------------------------ receive
 
@@ -290,6 +304,10 @@ class TransferPage(Page):
         self.wait_spin.start()
         self._show("waiting")
         holder: dict[str, Any] = {}
+
+        def current() -> bool:
+            """False once the user left this wait (to send, or to wait again)."""
+            return self.task is not None and self.task is holder.get("task")
 
         def work(events):
             ctx = self.state.context(events)
@@ -308,6 +326,8 @@ class TransferPage(Page):
         def on_event(ev) -> None:
             from distrohopper.core.events import Notice, StepStarted
 
+            if not current():
+                return
             if isinstance(ev, Payload) and ev.kind == "ready":
                 self.code.setText(ev.data["code"])
                 addrs = ", ".join(f"{a}:{ev.data['port']}" for a in ev.data["addresses"]) or str(ev.data["port"])
@@ -322,11 +342,18 @@ class TransferPage(Page):
                 self.runview.on_event(ev)
 
         def done(result) -> None:
+            if not current():
+                self.state.history_changed.emit()  # the stopped wait is in the history
+                return
             outcome, found = result
             self.found = found
             self._finish("receive", outcome)
 
-        self.task = self.state.tasks.start(work, done, lambda err: self._fail("receive", err), on_event)
+        def failed(err: str) -> None:
+            if current():
+                self._fail("receive", err)
+
+        self.task = holder["task"] = self.state.tasks.start(work, done, failed, on_event)
 
     # ------------------------------------------------------------ send
 

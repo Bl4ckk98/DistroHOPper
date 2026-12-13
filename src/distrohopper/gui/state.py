@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, Signal
 
 from distrohopper.core.events import Emitter
 from distrohopper.core.history import History
+from distrohopper.core.hosts import HostStore
 from distrohopper.core.paths import AppPaths
 from distrohopper.core.runner import Runner
 from distrohopper.core.settings import JobStore, Settings
@@ -21,6 +22,7 @@ class AppState(QObject):
     system_ready = Signal()
     history_changed = Signal()
     jobs_changed = Signal()
+    hosts_changed = Signal()  # saved SSH servers
     appearance_changed = Signal()  # language or theme: the window is rebuilt in the new one
 
     def __init__(self, paths: AppPaths | None = None):
@@ -28,6 +30,7 @@ class AppState(QObject):
         self.paths = (paths or AppPaths.from_env()).ensure()
         self.settings = Settings.load(self.paths)
         self.jobs = JobStore(self.paths)
+        self.hosts = HostStore(self.paths)
         self.history = History(self.paths)
         self.history.prune(max(7, self.settings.keep_logs_days))
         self.tasks = Tasks(self)

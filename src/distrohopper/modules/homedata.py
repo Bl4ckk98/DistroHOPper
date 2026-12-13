@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import glob
 import os
+import re
 from pathlib import Path
 from typing import Any
 
 from distrohopper.core import fmt
 from distrohopper.core.i18n import _
 from distrohopper.core.model import Default, Item, Section
+from distrohopper.core.patterns import Matcher
 from distrohopper.engine.context import RunContext
 from distrohopper.modules.base import Module, record, report_tree
-from distrohopper.modules.common import LARGE_ITEM, matches_any, progress, sizes, steam_dirs
+from distrohopper.modules.common import LARGE_ITEM, STEAM_BASES, matches_any, progress, sizes, steam_dirs
 from distrohopper.modules.session import close_flatpak_apps, close_steam, stop_desktop_services, stop_plasma
 from distrohopper.storage.base import CopyReader, CopyWriter
 from distrohopper.system import flatpak
@@ -50,7 +53,7 @@ class TreeModule(Module):
                 labels.append(
                     {
                         "id": item_id,
-                        "label": it.label if it else self.label_for(item_id),
+                        "label": it.label if it else self.label_for(item_id, ctx),
                         "size": it.size if it else None,
                     }
                 )
@@ -59,8 +62,8 @@ class TreeModule(Module):
     def extra_record(self, ctx: RunContext) -> dict[str, Any]:
         return {}
 
-    def label_for(self, item_id: str) -> str:
-        """Label of an item chosen below the inventory level (a subfolder)."""
+    def label_for(self, item_id: str, ctx: RunContext | None = None) -> str:
+        """Label of an item chosen below the inventory level (a subfolder, a game)."""
         return item_id
 
     # ------------------------------------------------------------ restore
@@ -70,6 +73,10 @@ class TreeModule(Module):
 
     def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
         return [i for i in items if not i.startswith("_")]
+
+    def restore_item_excludes(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
+        """Excludes that depend on the chosen items (parts of a chosen folder that were left out)."""
+        return []
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         if not copy.has_tree(self.id):
@@ -89,9 +96,8 @@ class TreeModule(Module):
             return
         if not ctx.dry_run:
             self.before_restore(ctx, items)
-        res = copy.get_tree(
-            self.id, roots, ctx.home, self.restore_excludes(ctx), ctx.backup_dir, ctx.dry_run, progress(ctx)
-        )
+        excludes = [*self.restore_excludes(ctx), *self.restore_item_excludes(ctx, items, copy)]
+        res = copy.get_tree(self.id, roots, ctx.home, excludes, ctx.backup_dir, ctx.dry_run, progress(ctx))
         report_tree(ctx, self.title(), res, restore=True)
         if res.replaced and not ctx.dry_run:
             ctx.state["replaced_any"] = True
@@ -341,6 +347,66 @@ class FlatpakDataModule(TreeModule):
 # ---------------------------------------------------------------- games
 
 
+# Parts of a Steam folder that are chosen on their own, as patterns relative to it.
+# What is left is the account with its settings. The program's patterns are in the
+# knowledge base (excludes: steam_program).
+STEAM_PARTS = ("steam-prefixes", "steam-proton", "steam-program")
+_STEAM_PART_PATTERNS = {"steam-prefixes": ["steamapps/compatdata/"], "steam-proton": ["compatibilitytools.d/"]}
+# The account Steam opens by itself; it lives outside the Steam folder.
+STEAM_LOGIN = ".steam/registry.vdf"
+
+
+def steam_part_patterns(ctx: RunContext, kind: str) -> list[str]:
+    return ctx.kb.excludes("steam_program") if kind == "steam-program" else _STEAM_PART_PATTERNS[kind]
+
+
+def steam_part(item_id: str) -> tuple[str, str] | None:
+    """(kind, Steam folder) when the item is a part of a Steam folder."""
+    kind, sep, base = item_id.partition(":")
+    return (kind, base) if sep and kind in STEAM_PARTS else None
+
+
+def steam_part_paths(home: Path, base: str, patterns: list[str]) -> list[str]:
+    """What the patterns of a part name inside the Steam folder ``base`` (paths relative to the home)."""
+    out: list[str] = []
+    for pattern in patterns:
+        for rel in sorted(glob.glob(pattern.rstrip("/"), root_dir=home / base)):
+            if pattern.endswith("/") and not (home / base / rel).is_dir():
+                continue
+            if f"{base}/{rel}" not in out:
+                out.append(f"{base}/{rel}")
+    return out
+
+
+def steam_left_out(ctx: RunContext, items: list[str], offered: set[str]) -> list[str]:
+    """Anchored excludes for the parts of a chosen Steam folder that were offered and not chosen."""
+    chosen = set(items)
+    return [
+        f"/{base}/{pattern}"
+        for base in STEAM_BASES
+        if base in chosen
+        for kind in STEAM_PARTS
+        if f"{kind}:{base}" in offered and f"{kind}:{base}" not in chosen
+        for pattern in steam_part_patterns(ctx, kind)
+    ]
+
+
+def kept_size(home: Path, root: str, excludes: list[str]) -> int:
+    """Apparent size of what a copy of ``root`` keeps with ``excludes``."""
+    matcher = Matcher(excludes)
+    total = 0
+    for folder, dirs, files in os.walk(home / root):
+        rel = os.path.relpath(folder, home)
+        dirs[:] = [d for d in dirs if not matcher.excluded(f"{rel}/{d}", not os.path.islink(os.path.join(folder, d)))]
+        for f in files:
+            if not matcher.excluded(f"{rel}/{f}", False):
+                try:
+                    total += os.lstat(os.path.join(folder, f)).st_size
+                except OSError:
+                    pass
+    return total
+
+
 class GamesModule(TreeModule):
     id = "games"
     export_order = 50
@@ -351,8 +417,8 @@ class GamesModule(TreeModule):
 
     def description(self) -> str:
         return _(
-            "Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. "
-            "Installed Steam games are a separate section."
+            "Steam (its account, the Proton prefixes, the added Proton versions and the program, each on its own), "
+            "Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
         )
 
     def excludes(self, ctx: RunContext) -> list[str]:
@@ -361,20 +427,53 @@ class GamesModule(TreeModule):
     def export_inventory(self, ctx: RunContext, sizes_wanted: bool) -> Section | None:
         home = ctx.source_root
         section = self.section()
+        every_part = {f"{kind}:{base}" for base in STEAM_BASES for kind in STEAM_PARTS}
         for d in steam_dirs(home):
+            parts = {kind: steam_part_paths(home, d, steam_part_patterns(ctx, kind)) for kind in STEAM_PARTS}
+            measured: dict[str, int] = {}
             size = None
             if sizes_wanted:
-                total = sizes([home / d])[home / d]
-                heavy = [home / d / "steamapps" / x for x in ("common", "shadercache", "workshop")]
-                size = max(0, total - sum(sizes([p for p in heavy if p.is_dir()]).values()))
+                measured = {kind: sum(sizes(home / p for p in paths).values()) for kind, paths in parts.items()}
+                size = kept_size(home, d, [*self.excludes(ctx), *steam_left_out(ctx, [d], every_part)])
             section.add(
                 Item(
                     d,
-                    _("Steam: settings, saves, Proton prefixes (~/{path})").format(path=d),
+                    _("Steam: the account and the settings (~/{path})").format(path=d),
                     size,
-                    note=_("Without the installed games, which are a separate section."),
+                    note=_(
+                        "The login, the settings of Steam, of the games and of the controllers, the screenshots. "
+                        "Proton prefixes, added Proton versions and the Steam program are separate items, "
+                        "installed games a separate section."
+                    ),
                 )
             )
+            notes = {
+                "steam-prefixes": (
+                    _("Steam: Proton prefixes"),
+                    _(
+                        "~/{path}: the Windows folders of the games played with Proton. "
+                        "They hold the saves of the games without Steam Cloud."
+                    ).format(path=f"{d}/steamapps/compatdata"),
+                ),
+                "steam-proton": (
+                    _("Steam: added Proton versions"),
+                    _(
+                        "~/{path}: Proton GE and similar, needed by the games set to use them. "
+                        "ProtonPlus or ProtonUp can also download them again."
+                    ).format(path=f"{d}/compatibilitytools.d"),
+                ),
+                "steam-program": (
+                    _("Steam: the program"),
+                    _(
+                        "Steam itself, its runtime and the artwork of the games, in ~/{path}. Steam downloads them "
+                        "again at the first start: keeping them saves time and data."
+                    ).format(path=d),
+                ),
+            }
+            for kind in STEAM_PARTS:
+                if parts[kind]:
+                    title, note = notes[kind]
+                    section.add(Item(f"{kind}:{d}", title, measured.get(kind), note=note))
         others = [
             ".local/share/lutris",
             ".local/share/heroic",
@@ -384,13 +483,109 @@ class GamesModule(TreeModule):
             ".config/heroic",
         ]
         present = [o for o in others if (home / o).exists()]
-        measured = sizes(home / o for o in present) if sizes_wanted else {}
+        measured_others = sizes(home / o for o in present) if sizes_wanted else {}
         for o in present:
-            section.add(Item(o, f"~/{o}", measured.get(home / o)))
+            section.add(Item(o, f"~/{o}", measured_others.get(home / o)))
         return section if section.items else None
+
+    def roots_for(self, ctx: RunContext, items: list[str]) -> tuple[list[str], list[str]]:
+        home = ctx.source_root
+        chosen = set(items)
+        roots: list[str] = []
+        parts: dict[str, list[str]] = {}
+        for item in items:
+            part = steam_part(item)
+            if part is None:
+                roots.append(item)
+                if item in STEAM_BASES and (home / STEAM_LOGIN).is_file() and STEAM_LOGIN not in roots:
+                    roots.append(STEAM_LOGIN)
+                continue
+            kind, base = part
+            parts[item] = steam_part_paths(home, base, steam_part_patterns(ctx, kind))
+            if base not in chosen:
+                roots += parts[item]
+        ctx.state["steam_parts"] = parts  # recorded with the copy: each part can be restored on its own
+        every_part = {f"{kind}:{base}" for base in STEAM_BASES for kind in STEAM_PARTS}
+        return roots, steam_left_out(ctx, items, every_part)
+
+    def extra_record(self, ctx: RunContext) -> dict[str, Any]:
+        return {"steam_parts": ctx.state.get("steam_parts", {})}
+
+    def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
+        saved = copy.categories().get(self.id) or {}
+        recorded = saved.get("steam_parts") or {}
+        chosen = set(items)
+        roots: list[str] = []
+        for item in items:
+            part = steam_part(item)
+            if part is None:
+                roots.append(item)
+                if item in STEAM_BASES and STEAM_LOGIN in (saved.get("roots") or []) and STEAM_LOGIN not in roots:
+                    roots.append(STEAM_LOGIN)
+            elif part[1] not in chosen:
+                roots += recorded.get(item) or []
+        return roots
+
+    def restore_item_excludes(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
+        # Older copies saved each Steam folder whole: nothing to leave out there.
+        offered = {x.get("id") for x in copy.categories().get(self.id, {}).get("items") or []}
+        return steam_left_out(ctx, items, offered)
 
     def before_restore(self, ctx: RunContext, items: list[str]) -> None:
         close_steam(ctx)
+
+
+_ACF = re.compile(r'^\s*"(appid|name|installdir|SizeOnDisk)"\s+"([^"]*)"', re.MULTILINE)
+
+
+def _app_manifest(path: Path) -> dict[str, str]:
+    """appid, name, installdir and SizeOnDisk of a Steam app manifest (appmanifest_<appid>.acf)."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    out: dict[str, str] = {}
+    for key, value in _ACF.findall(text):
+        out.setdefault(key, value)
+    return out
+
+
+def steam_game(item_id: str) -> tuple[str, str] | None:
+    """(library, app id) for one game of a library: "<Steam folder>/steamapps/<app id>"."""
+    library, _sep, appid = item_id.rpartition("/")
+    return (library, appid) if appid.isdigit() and library.endswith("/steamapps") else None
+
+
+def steam_games(home: Path, library: str) -> list[Item]:
+    """The games installed in a Steam library (``<Steam folder>/steamapps``), by name."""
+    out = []
+    for manifest in (home / library).glob("appmanifest_*.acf"):
+        info = _app_manifest(manifest)
+        appid = info.get("appid") or manifest.stem.removeprefix("appmanifest_")
+        folder = info.get("installdir", "")
+        if not appid.isdigit() or not folder or not (home / library / "common" / folder).is_dir():
+            continue
+        size = int(info["SizeOnDisk"]) if info.get("SizeOnDisk", "").isdigit() else None
+        out.append(Item(f"{library}/{appid}", info.get("name") or folder, size, note=f"~/{library}/common/{folder}"))
+    return sorted(out, key=lambda i: i.label.casefold())
+
+
+def steam_game_roots(home: Path, library: str, appid: str) -> list[str]:
+    """The game folder, its manifest and its Workshop content."""
+    folder = _app_manifest(home / library / f"appmanifest_{appid}.acf").get("installdir", "")
+    rels = [f"appmanifest_{appid}.acf", f"workshop/content/{appid}", f"workshop/appworkshop_{appid}.acf"]
+    if folder:
+        rels.insert(1, f"common/{folder}")
+    return [f"{library}/{r}" for r in rels if os.path.lexists(home / library / r)]
+
+
+def steam_game_sizes(home: Path, ids: list[str]) -> dict[str, int]:
+    out = {}
+    for item_id in ids:
+        game = steam_game(item_id)
+        if game:
+            out[item_id] = sum(sizes(home / r for r in steam_game_roots(home, *game)).values())
+    return out
 
 
 class SteamGamesModule(TreeModule):
@@ -403,7 +598,10 @@ class SteamGamesModule(TreeModule):
         return _("Installed Steam games")
 
     def description(self) -> str:
-        return _("Games installed in the home. They take a lot of space, but save downloading them again.")
+        return _(
+            "Games installed in the home. They take a lot of space, but save downloading them again. "
+            "Open a library to choose the games one by one."
+        )
 
     def excludes(self, ctx: RunContext) -> list[str]:
         return [*ctx.kb.excludes("steam_games"), *super().excludes(ctx)]
@@ -431,9 +629,36 @@ class SteamGamesModule(TreeModule):
                     size,
                     Default.OFF,
                     _("Saves downloading them again, but takes a lot of space."),
+                    data={"children": any((home / d / "steamapps").glob("appmanifest_*.acf"))},
                 )
             )
         return section if section.items else None
+
+    def roots_for(self, ctx: RunContext, items: list[str]) -> tuple[list[str], list[str]]:
+        roots: list[str] = []
+        games: dict[str, list[str]] = {}
+        for item in items:
+            game = steam_game(item)
+            if game is None:
+                roots.append(item)
+                continue
+            games[item] = steam_game_roots(ctx.source_root, *game)
+            roots += games[item]
+        ctx.state["steam_games"] = games  # recorded with the copy: each game can be restored on its own
+        return roots, []
+
+    def label_for(self, item_id: str, ctx: RunContext | None = None) -> str:
+        game = steam_game(item_id)
+        if game and ctx is not None:
+            return _app_manifest(ctx.source_root / game[0] / f"appmanifest_{game[1]}.acf").get("name") or item_id
+        return item_id
+
+    def extra_record(self, ctx: RunContext) -> dict[str, Any]:
+        return {"games": ctx.state.get("steam_games", {})}
+
+    def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
+        games = (copy.categories().get(self.id) or {}).get("games") or {}
+        return [r for item in items for r in games.get(item, [item])]
 
     def before_restore(self, ctx: RunContext, items: list[str]) -> None:
         close_steam(ctx)
@@ -442,41 +667,39 @@ class SteamGamesModule(TreeModule):
 # ---------------------------------------------------------------- folders
 
 
-FILES = "_files"  # "<folder>/_files": the files and hidden items directly in <folder>, without its subfolders
+# "<folder>/_files": the files and hidden items directly in <folder>, without its subfolders. Older
+# versions offered them as one item; plans and copies that have it still work.
+FILES = "_files"
 
 
-def _has_subfolders(path: Path) -> bool:
+def _has_children(path: Path) -> bool:
     try:
         with os.scandir(path) as it:
-            return any(e.is_dir(follow_symlinks=False) and not e.name.startswith(".") for e in it)
+            return any(True for _e in it)
     except OSError:
         return False
 
 
 def folder_children(home: Path, rel: str) -> list[Item]:
-    """The subfolders of ``home/rel``, plus one item for the files directly in it. Sizes come later."""
+    """What ``home/rel`` holds, one item each: its folders (they open in turn; sizes come later), then its files."""
     base = home / rel
-    dirs, others = [], 0
     try:
-        entries = sorted(os.scandir(base), key=lambda e: e.name.lower())
+        entries = sorted(
+            os.scandir(base),
+            key=lambda e: (not e.is_dir(follow_symlinks=False), e.name.startswith("."), e.name.lower()),
+        )
     except OSError:
         return []
+    items = []
     for e in entries:
-        if e.is_dir(follow_symlinks=False) and not e.name.startswith("."):
-            dirs.append(e.name)
-        else:
-            others += 1
-    items = [Item(f"{rel}/{d}", d, None, Default.ON, data={"children": _has_subfolders(base / d)}) for d in dirs]
-    if others:
-        items.append(
-            Item(
-                f"{rel}/{FILES}",
-                _("Files directly in {folder} ({n})").format(folder=rel.rsplit("/", 1)[-1], n=others),
-                None,
-                Default.ON,
-                _("The files and hidden items of this folder, without its subfolders."),
-            )
-        )
+        if e.is_dir(follow_symlinks=False):
+            items.append(Item(f"{rel}/{e.name}", e.name, None, data={"children": _has_children(base / e.name)}))
+            continue
+        try:
+            size = e.stat(follow_symlinks=False).st_size
+        except OSError:
+            size = 0
+        items.append(Item(f"{rel}/{e.name}", e.name, size))
     return items
 
 
@@ -544,12 +767,12 @@ class FoldersModule(TreeModule):
                 if matches_any(f, cloud)
                 else ""
             )
-            section.add(Item(f, f, measured.get(home / f), note=note, data={"children": _has_subfolders(home / f)}))
+            section.add(Item(f, f, measured.get(home / f), note=note, data={"children": _has_children(home / f)}))
         if loose:
             section.add(Item("_loose", _("Loose files in the home ({n})").format(n=loose), None))
         return section if section.items else None
 
-    def label_for(self, item_id: str) -> str:
+    def label_for(self, item_id: str, ctx: RunContext | None = None) -> str:
         if item_id.endswith(f"/{FILES}"):
             folder = item_id[: -len(FILES) - 1]
             return _("Files directly in {folder}").format(folder=folder)

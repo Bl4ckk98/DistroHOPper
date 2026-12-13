@@ -31,20 +31,39 @@ def _home(root: Path) -> Path:
 
 def test_children_of_a_folder(tmp_path):
     home = _home(tmp_path / "home")
-    items = {i.id: i for i in folder_children(home, "Documenti")}
-    assert set(items) == {"Documenti/Lavoro", "Documenti/Privato", "Documenti/_files"}
-    assert items["Documenti/Lavoro"].data["children"] is True
-    assert items["Documenti/Privato"].data["children"] is False
-    assert "(2)" in items["Documenti/_files"].label  # lettera.odt and .indice
-    sizes = folder_child_sizes(home, list(items))
-    assert sizes["Documenti/_files"] >= len("lettera") + len("nascosto")
+    children = folder_children(home, "Documenti")
+    # Folders first, then each file on its own, hidden ones last.
+    assert [i.id for i in children] == [
+        "Documenti/Lavoro",
+        "Documenti/Privato",
+        "Documenti/lettera.odt",
+        "Documenti/.indice",
+    ]
+    items = {i.id: i for i in children}
+    assert items["Documenti/Lavoro"].data["children"] and items["Documenti/Privato"].data["children"]
+    assert items["Documenti/lettera.odt"].size == len("lettera") and not items["Documenti/lettera.odt"].data
+    assert folder_child_sizes(home, ["Documenti/Privato"])["Documenti/Privato"] >= len("privato")
+
+
+def test_a_folder_with_only_files_opens(tmp_path, make_context):
+    home = tmp_path / "home"
+    for name in ("Uno.AppImage", "Due.AppImage"):
+        (home / "AppImages").mkdir(parents=True, exist_ok=True)
+        (home / "AppImages" / name).write_text(name)
+    ctx = make_context(home)
+    section = FoldersModule().export_inventory(ctx, False)
+    assert section.item("AppImages").data["children"] is True
+    assert [i.label for i in folder_children(home, "AppImages")] == ["Due.AppImage", "Uno.AppImage"]
 
 
 def test_roots_of_chosen_subfolders(tmp_path, make_context):
     home = _home(tmp_path / "home")
     ctx = make_context(home)
-    roots, _extra = FoldersModule().roots_for(ctx, ["Documenti/Lavoro", "Documenti/_files", "Musica"])
-    assert roots == ["Documenti/Lavoro", "Documenti/.indice", "Documenti/lettera.odt", "Musica"]
+    roots, _extra = FoldersModule().roots_for(ctx, ["Documenti/Lavoro", "Documenti/lettera.odt", "Musica"])
+    assert roots == ["Documenti/Lavoro", "Documenti/lettera.odt", "Musica"]
+    # "<folder>/_files" from older plans: everything directly in the folder.
+    roots, _extra = FoldersModule().roots_for(ctx, ["Documenti/_files"])
+    assert roots == ["Documenti/.indice", "Documenti/lettera.odt"]
 
 
 def test_plans_remember_subfolders():
@@ -92,9 +111,10 @@ def test_tree_in_the_interface(tmp_path):
     view.nodes[("folders", "Documenti/Privato")].setCheckState(0, Qt.CheckState.Unchecked)
     assert docs.checkState(0) == Qt.CheckState.PartiallyChecked
     plan = view.plan("export")
-    assert set(plan.items("folders")) == {"Documenti/Lavoro", "Documenti/_files", "Musica"}
+    assert set(plan.items("folders")) == {"Documenti/Lavoro", "Documenti/lettera.odt", "Documenti/.indice", "Musica"}
     assert "Documenti" in plan.excluded["folders"] and "Documenti/Privato" in plan.excluded["folders"]
-    assert view.selected() == (3, 10 + 10 + 3)  # the chosen parts, not the whole folder
+    # The chosen parts, not the whole folder: Lavoro (measured: 10), the two files, Musica.
+    assert view.selected() == (4, 10 + len("lettera") + len("nascosto") + 3)
 
     again = make()
     again.add_section(section, Plan.from_inventory(Inventory("export", sections=[section]), plan))

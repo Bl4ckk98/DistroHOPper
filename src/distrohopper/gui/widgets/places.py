@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -21,10 +24,97 @@ from distrohopper.gui import icons, theme
 from distrohopper.gui.state import AppState
 from distrohopper.gui.widgets.core import Spinner, button, label
 from distrohopper.storage import FoundCopy
-from distrohopper.storage.target import Target
+from distrohopper.storage.target import Target, with_password
 from distrohopper.system.disks import Disk
 
 ROLE = Qt.ItemDataRole.UserRole
+
+
+class SshFields(QWidget):
+    """Address, port and password of a computer reachable by SSH."""
+
+    submitted = Signal()
+
+    def __init__(self, placeholder: str, action: str, icon: str, state: AppState | None = None):
+        super().__init__()
+        self.state = state
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        self.saved_row = QWidget()
+        saved = QHBoxLayout(self.saved_row)
+        saved.setContentsMargins(0, 0, 0, 0)
+        saved.addWidget(label(_("Saved servers"), "caption"))
+        self.saved = QComboBox()
+        self.saved.setAccessibleName(_("Saved servers"))
+        self.saved.activated.connect(self._use_saved)
+        saved.addWidget(self.saved, 1)
+        lay.addWidget(self.saved_row)
+        row = QHBoxLayout()
+        self.address = QLineEdit()
+        self.address.setPlaceholderText(placeholder)
+        self.address.setAccessibleName(_("SSH address"))
+        row.addWidget(self.address, 1)
+        row.addWidget(label(_("Port"), "caption"))
+        self.port = QSpinBox()
+        self.port.setRange(1, 65535)
+        self.port.setValue(22)
+        self.port.setAccessibleName(_("SSH port"))
+        self.port.setMaximumWidth(110)
+        row.addWidget(self.port)
+        lay.addLayout(row)
+        row = QHBoxLayout()
+        self.password = QLineEdit()
+        self.password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password.setPlaceholderText(_("Password (empty: log in with an SSH key)"))
+        self.password.setAccessibleName(_("SSH password"))
+        row.addWidget(self.password, 1)
+        row.addWidget(button(action, self.submitted.emit, icon=icon))
+        lay.addLayout(row)
+        for field in (self.address, self.password):
+            field.returnPressed.connect(self.submitted.emit)
+        if state is not None:
+            state.hosts_changed.connect(self.refresh_saved)
+        self.refresh_saved()
+
+    def refresh_saved(self) -> None:
+        hosts = self.state.hosts.all() if self.state is not None else []
+        self.saved.clear()
+        self.saved.addItem(_("Choose a saved server..."), "")
+        for h in hosts:
+            self.saved.addItem(f"{h.name} · {Target.parse(h.address).display}", h.id)
+        self.saved_row.setVisible(bool(hosts))
+
+    def _use_saved(self, index: int) -> None:
+        from distrohopper.core.keyring import PasswordStore, host_key
+        from distrohopper.core.runner import Runner
+
+        host = self.state.hosts.get(self.saved.itemData(index) or "") if self.state is not None else None
+        if host is None:
+            return
+        target = Target.parse(host.address)
+        self.address.setText(Target(target.path, target.host, target.user).display)
+        self.port.setValue(target.port or 22)
+        self.password.clear()
+        if not host.password:
+            self.submitted.emit()
+            return
+        state = self.state
+
+        def done(password: str) -> None:
+            self.password.setText(password)
+            self.submitted.emit()
+
+        state.tasks.start(lambda _e: PasswordStore(state.paths, Runner()).get(host_key(host.id)) or "", done)
+
+    def target(self) -> Target:
+        """The server as typed. Raises ValueError when the address is not an SSH address."""
+        target = Target.parse(self.address.text().strip())
+        if not target.remote:
+            raise ValueError("not an SSH address")
+        if not target.port and self.port.value() != 22:
+            target = replace(target, port=self.port.value())
+        return with_password(target, self.password.text())
 
 
 def _two_lines(title: str, detail: str) -> str:
@@ -58,14 +148,9 @@ class DestinationPicker(QWidget):
         lay.addWidget(self.list, 1)
         lay.addSpacing(6)
         lay.addWidget(label(_("Or a computer reachable by SSH (a NAS, a server)"), "section"))
-        row = QHBoxLayout()
-        self.ssh = QLineEdit()
-        self.ssh.setPlaceholderText(_("user@server:/folder/for/copies"))
-        self.ssh.setAccessibleName(_("SSH address"))
-        self.ssh.returnPressed.connect(self.check_ssh)
-        row.addWidget(self.ssh, 1)
-        row.addWidget(button(_("Check the connection"), self.check_ssh, icon="network"))
-        lay.addLayout(row)
+        self.ssh = SshFields(_("user@server:/folder/for/copies"), _("Check the connection"), "network", state)
+        self.ssh.submitted.connect(self.check_ssh)
+        lay.addWidget(self.ssh)
         self.ssh_state = label("", "caption")
         lay.addWidget(self.ssh_state)
         self.target: Target | None = None
@@ -168,13 +253,9 @@ class DestinationPicker(QWidget):
         from distrohopper.engine.runs import ssh_problem
         from distrohopper.storage.target import test_ssh
 
-        text = self.ssh.text().strip()
         try:
-            target = Target.parse(text)
+            target = self.ssh.target()
         except ValueError:
-            self.ssh_state.setText(_("Write the address as user@server:/folder"))
-            return
-        if not target.remote:
             self.ssh_state.setText(_("Write the address as user@server:/folder"))
             return
         self.ssh_state.setText(_("Connecting to {host}...").format(host=target.host))
@@ -224,13 +305,9 @@ class CopyPicker(QWidget):
         lay.addWidget(self.list, 1)
         lay.addSpacing(6)
         lay.addWidget(label(_("Or a copy on a computer reachable by SSH"), "section"))
-        row = QHBoxLayout()
-        self.ssh = QLineEdit()
-        self.ssh.setPlaceholderText(_("user@server:/folder/with/copies"))
-        self.ssh.returnPressed.connect(self.look_ssh)
-        row.addWidget(self.ssh, 1)
-        row.addWidget(button(_("Look there"), self.look_ssh, icon="network"))
-        lay.addLayout(row)
+        self.ssh = SshFields(_("user@server:/folder/with/copies"), _("Look there"), "network", state)
+        self.ssh.submitted.connect(self.look_ssh)
+        lay.addWidget(self.ssh)
         self.note = label("", "caption")
         lay.addWidget(self.note)
         self.copies: list[FoundCopy] = []
@@ -315,11 +392,8 @@ class CopyPicker(QWidget):
         from distrohopper.storage import discover_remote
 
         try:
-            target = Target.parse(self.ssh.text().strip())
+            target = self.ssh.target()
         except ValueError:
-            self.note.setText(_("Write the address as user@server:/folder"))
-            return
-        if not target.remote:
             self.note.setText(_("Write the address as user@server:/folder"))
             return
         self.note.setText(_("Looking on {host}...").format(host=target.host))
@@ -329,7 +403,9 @@ class CopyPicker(QWidget):
 
         def done(found: list[FoundCopy]) -> None:
             if not found:
-                self.note.setText(_("No copy found there (or the server cannot be reached without a password)."))
+                self.note.setText(
+                    _("No copy found there, or the server cannot be reached: check address, port and password.")
+                )
                 return
             self.note.setText("")
             merged = {c.key: c for c in self.copies}

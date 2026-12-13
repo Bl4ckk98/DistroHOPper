@@ -16,6 +16,16 @@ from distrohopper.core.paths import AppPaths
 from distrohopper.core.runner import Runner
 
 
+def ssh_key(job_id: str) -> str:
+    """Key of the SSH password of a job, next to its repository password (key: the job id)."""
+    return f"{job_id}-ssh"
+
+
+def host_key(host_id: str) -> str:
+    """Key of the SSH password of a saved server."""
+    return f"host-{host_id}"
+
+
 class PasswordStore:
     def __init__(self, paths: AppPaths, runner: Runner):
         self.paths = paths

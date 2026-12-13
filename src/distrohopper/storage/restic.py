@@ -52,18 +52,23 @@ class ResticError(Exception):
 
 
 class Restic:
-    def __init__(self, binary: str, repo: str, runner: Runner, password: str = ""):
+    def __init__(self, binary: str, repo: str, runner: Runner, password: str = "", ssh_program: str = ""):
         self.binary = binary
         self.repo = repo
         self.runner = runner
         self.password = password
+        self.ssh_program = ssh_program
 
     def env(self) -> dict[str, str]:
-        return {
+        env = {
             "RESTIC_REPOSITORY": self.repo,
             "RESTIC_PASSWORD": self.password,
             "RESTIC_PROGRESS_FPS": "2",
         }
+        if self.ssh_program:
+            # restic starts "ssh" by itself for sftp: let it find the one that knows the password.
+            env["PATH"] = f"{os.path.dirname(self.ssh_program)}:{self.runner.env.get('PATH', os.defpath)}"
+        return env
 
     def query(self, args: list[str], timeout: float | None = 600) -> Result:
         return self.runner.query([self.binary, *args], env=self.env(), timeout=timeout)
@@ -196,7 +201,7 @@ class ResticWriter(CopyWriter):
         self.copy_dir = copy_dir
         self.root = target.join(copy_dir + ".restic")
         self.runner = runner
-        self.restic = Restic(binary, self.root.restic_url(), runner, password)
+        self.restic = Restic(binary, self.root.restic_url(), runner, password, self.root.ssh_program)
         self.meta_dir = staging / "meta"
         self.host = host
         self.retention = retention
@@ -435,7 +440,7 @@ class ResticReader(CopyReader):
         self.copy_dir = copy_dir
         self.root = target.join(copy_dir + ".restic")
         self.runner = runner
-        self.restic = Restic(binary, self.root.restic_url(), runner)
+        self.restic = Restic(binary, self.root.restic_url(), runner, "", self.root.ssh_program)
         self.staging = staging
         self.manifest: dict[str, Any] = {}
         self._meta: dict[str, Any] | None = None

@@ -527,14 +527,6 @@ msgstr "Destinazione: {where} ({kind})"
 msgid "To write: {need}"
 msgstr "Da scrivere: {need}"
 
-#: distrohopper/engine/runs.py:524
-msgid "Could not log in to {host} without a password. Set up an SSH key (ssh-copy-id {host}) and try again."
-msgstr "Accesso a {host} senza password non riuscito. Configura una chiave SSH (ssh-copy-id {host}) e riprova."
-
-#: distrohopper/engine/runs.py:527
-msgid "The server {host} does not answer. Check the address and that it is switched on."
-msgstr "Il server {host} non risponde. Controlla l'indirizzo e che sia acceso."
-
 #: distrohopper/engine/runs.py:649
 msgid "Your {old} settings are in place: install {old} and choose it on the login screen to use them."
 msgstr "Le tue impostazioni di {old} sono al loro posto: installa {old} e sceglilo nella schermata di accesso per usarle."
@@ -779,10 +771,6 @@ msgstr "Copia a specchio"
 msgid "Preparing"
 msgstr "Preparazione"
 
-#: distrohopper/gui/pages/backup.py:82
-msgid "The two passwords are different."
-msgstr "Le due password sono diverse."
-
 #: distrohopper/gui/pages/backup.py:124 distrohopper/gui/pages/backup.py:577
 msgid "Destination"
 msgstr "Destinazione"
@@ -894,10 +882,6 @@ msgstr "Tipo"
 #: distrohopper/gui/pages/backup.py:691
 msgid "The copy is in {path}."
 msgstr "La copia è in {path}."
-
-#: distrohopper/gui/pages/backup.py:79
-msgid "At least {n} characters."
-msgstr "Almeno {n} caratteri."
 
 #: distrohopper/gui/pages/backup.py:465
 msgid "The download failed: {error}. Install restic from your distribution."
@@ -1779,10 +1763,6 @@ msgstr "Ripristinala con legacy/migrazione-linux-v2.sh, il programma che l'ha cr
 msgid "Looking on {host}..."
 msgstr "Cerco su {host}..."
 
-#: distrohopper/gui/widgets/places.py:332
-msgid "No copy found there (or the server cannot be reached without a password)."
-msgstr "Nessuna copia trovata lì (oppure il server non è raggiungibile senza password)."
-
 #: distrohopper/gui/widgets/places.py:100
 msgid "Selected folder"
 msgstr "Cartella scelta"
@@ -2499,17 +2479,9 @@ msgstr "Il contenuto di ~/.var/app: per i browser significa schede, sessioni, es
 msgid "Games: saves and settings"
 msgstr "Giochi: salvataggi e impostazioni"
 
-#: distrohopper/modules/homedata.py:347
-msgid "Steam (settings, saves, Proton prefixes), Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
-msgstr "Steam (impostazioni, salvataggi, prefix di Proton), Lutris, Heroic, Wine e umu. I giochi Steam installati sono una sezione a parte."
-
 #: distrohopper/modules/homedata.py:397
 msgid "Installed Steam games"
 msgstr "Giochi Steam installati"
-
-#: distrohopper/modules/homedata.py:400
-msgid "Games installed in the home. They take a lot of space, but save downloading them again."
-msgstr "Giochi installati nella home. Occupano molto spazio, ma evitano di riscaricarli."
 
 #: distrohopper/modules/homedata.py:505
 msgid "Personal folders"
@@ -2526,10 +2498,6 @@ msgstr "Niente da copiare"
 #: distrohopper/modules/homedata.py:177
 msgid "All the other settings (desktop, terminal, programs)"
 msgstr "Tutte le altre impostazioni (desktop, terminale, programmi)"
-
-#: distrohopper/modules/homedata.py:471
-msgid "The files and hidden items of this folder, without its subfolders."
-msgstr "I file e gli elementi nascosti di questa cartella, senza le sue sottocartelle."
 
 #: distrohopper/modules/homedata.py:535
 msgid "Probably synchronised online already: you can also download it again."
@@ -2566,18 +2534,6 @@ msgstr "Alcune impostazioni del desktop si applicano al prossimo accesso: riavvi
 #: distrohopper/modules/homedata.py:312
 msgid "{app}: the app is no longer installed, only its data is left."
 msgstr "{app}: l'app non è più installata, restano solo i suoi dati."
-
-#: distrohopper/modules/homedata.py:369
-msgid "Without the installed games, which are a separate section."
-msgstr "Senza i giochi installati, che sono una sezione a parte."
-
-#: distrohopper/modules/homedata.py:468
-msgid "Files directly in {folder} ({n})"
-msgstr "File direttamente in {folder} ({n})"
-
-#: distrohopper/modules/homedata.py:367
-msgid "Steam: settings, saves, Proton prefixes (~/{path})"
-msgstr "Steam: impostazioni, salvataggi, prefix di Proton (~/{path})"
 
 #: distrohopper/modules/homedata.py:424
 msgid "Games installed in ~/{path}"
@@ -3266,3 +3222,156 @@ msgstr "Copia ricevuta in rete"
 #: distrohopper/transfer/session.py:95
 msgid "Copy of {host} received: {size}"
 msgstr "Copia di {host} ricevuta: {size}"
+
+msgid "Could not log in to {host}: check the user and the password."
+msgstr "Accesso a {host} non riuscito: controlla l'utente e la password."
+
+msgid "Could not log in to {host} with an SSH key. Type the password, or set up a key (ssh-copy-id {args}) and try again."
+msgstr "Accesso a {host} con la chiave SSH non riuscito. Scrivi la password, oppure configura una chiave (ssh-copy-id {args}) e riprova."
+
+msgid "{host} does not match the identity this computer knew for it: if it was reinstalled, remove the old one with ssh-keygen -R {known} and try again."
+msgstr "{host} non corrisponde all'identità che questo computer conosceva: se è stato reinstallato, togli quella vecchia con ssh-keygen -R {known} e riprova."
+
+msgid "The server {host} does not answer. Check the address, the port and that it is switched on."
+msgstr "Il server {host} non risponde. Controlla l'indirizzo, la porta e che sia acceso."
+
+msgid "Servers"
+msgstr "Server"
+
+msgid "Repeat the same password in the second field."
+msgstr "Ripeti la stessa password nel secondo campo."
+
+msgid "The two passwords are the same"
+msgstr "Le due password coincidono"
+
+msgid "It only has to be at least {n} characters long: no symbols or numbers are required. A sentence of a few words is easy to remember and hard to guess."
+msgstr "Basta che sia lunga almeno {n} caratteri: simboli e numeri non sono obbligatori. Una frase di qualche parola è facile da ricordare e difficile da indovinare."
+
+msgid "At least {n} characters"
+msgstr "Almeno {n} caratteri"
+
+msgid "The password needs at least {n} characters."
+msgstr "La password deve avere almeno {n} caratteri."
+
+msgid "At least {n} characters (now {count})"
+msgstr "Almeno {n} caratteri (ora {count})"
+
+msgid "acceptable: a longer one is safer"
+msgstr "accettabile: più lunga è più sicura"
+
+msgid "good"
+msgstr "buona"
+
+msgid "very good"
+msgstr "ottima"
+
+msgid "Strength:"
+msgstr "Sicurezza:"
+
+msgid "The SSH password could not be saved in the keyring: later copies of this job will not be able to log in to the server."
+msgstr "Non è stato possibile salvare la password SSH nel portachiavi: le prossime copie di questo lavoro non potranno accedere al server."
+
+msgid "Computers reachable by SSH where copies can go. A server is saved after a check; then pick it when you make or restore a copy."
+msgstr "Computer raggiungibili via SSH dove mettere le copie. Un server si salva dopo una verifica; poi lo scegli quando fai o ripristini una copia."
+
+msgid "Saved servers"
+msgstr "Server salvati"
+
+msgid "For example: NAS, office server"
+msgstr "Per esempio: NAS, server dell'ufficio"
+
+msgid "New server"
+msgstr "Nuovo server"
+
+msgid "Login, and the folder can be written"
+msgstr "Accesso riuscito e cartella scrivibile"
+
+msgid "Saved: choose it under Saved servers when you make or restore a copy."
+msgstr "Salvato: sceglilo in Server salvati quando fai o ripristini una copia."
+
+msgid "The password could not be saved in the keyring: unlock the keyring and try again, or use an SSH key."
+msgstr "Non è stato possibile salvare la password nel portachiavi: sbloccalo e riprova, oppure usa una chiave SSH."
+
+msgid "Check the server to save it: it is saved only when everything is in place."
+msgstr "Verifica il server per salvarlo: si salva solo quando tutto è a posto."
+
+msgid "rsync on the server, for mirror copies"
+msgstr "rsync sul server, per le copie a specchio"
+
+msgid "Install rsync on the server: sudo pacman -S rsync, sudo apt install rsync or sudo dnf install rsync."
+msgstr "Installa rsync sul server: sudo pacman -S rsync, sudo apt install rsync oppure sudo dnf install rsync."
+
+msgid "SFTP on the server, for restic copies"
+msgstr "SFTP sul server, per le copie restic"
+
+msgid "Turn on SFTP in the SSH server of that computer (the Subsystem sftp line of sshd_config)."
+msgstr "Attiva SFTP nel server SSH di quel computer (la riga Subsystem sftp di sshd_config)."
+
+msgid "restic on this computer (it runs here, not on the server)"
+msgstr "restic su questo computer (gira qui, non sul server)"
+
+msgid "Download it from the settings to make restic copies."
+msgstr "Scaricalo dalle impostazioni per fare copie restic."
+
+msgid "port"
+msgstr "porta"
+
+msgid "Give it a name to save it."
+msgstr "Dagli un nome per salvarlo."
+
+msgid "Checking {host}..."
+msgstr "Verifica di {host}..."
+
+msgid "Delete the server {name}? The copies on it stay where they are."
+msgstr "Eliminare il server {name}? Le copie che contiene restano dove sono."
+
+msgid "Checked {when}."
+msgstr "Verificato {when}."
+
+msgid "SSH port"
+msgstr "Porta SSH"
+
+msgid "Password (empty: log in with an SSH key)"
+msgstr "Password (vuota: accesso con la chiave SSH)"
+
+msgid "SSH password"
+msgstr "Password SSH"
+
+msgid "Choose a saved server..."
+msgstr "Scegli un server salvato..."
+
+msgid "Port"
+msgstr "Porta"
+
+msgid "No copy found there, or the server cannot be reached: check address, port and password."
+msgstr "Nessuna copia trovata lì, oppure il server non è raggiungibile: controlla indirizzo, porta e password."
+
+msgid "Steam (its account, the Proton prefixes, the added Proton versions and the program, each on its own), Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
+msgstr "Steam (il suo account, i prefix di Proton, le versioni di Proton aggiunte e il programma, ognuno a parte), Lutris, Heroic, Wine e umu. I giochi Steam installati sono una sezione a parte."
+
+msgid "Games installed in the home. They take a lot of space, but save downloading them again. Open a library to choose the games one by one."
+msgstr "Giochi installati nella home. Occupano molto spazio, ma evitano di riscaricarli. Apri una libreria per scegliere i giochi uno per uno."
+
+msgid "Steam: Proton prefixes"
+msgstr "Steam: prefix di Proton"
+
+msgid "Steam: added Proton versions"
+msgstr "Steam: versioni di Proton aggiunte"
+
+msgid "Steam: the program"
+msgstr "Steam: il programma"
+
+msgid "The login, the settings of Steam, of the games and of the controllers, the screenshots. Proton prefixes, added Proton versions and the Steam program are separate items, installed games a separate section."
+msgstr "L'accesso, le impostazioni di Steam, dei giochi e dei controller, gli screenshot. I prefix di Proton, le versioni di Proton aggiunte e il programma Steam sono voci a parte, i giochi installati una sezione a parte."
+
+msgid "Steam: the account and the settings (~/{path})"
+msgstr "Steam: l'account e le impostazioni (~/{path})"
+
+msgid "~/{path}: the Windows folders of the games played with Proton. They hold the saves of the games without Steam Cloud."
+msgstr "~/{path}: le cartelle Windows dei giochi avviati con Proton. Contengono i salvataggi dei giochi senza Steam Cloud."
+
+msgid "~/{path}: Proton GE and similar, needed by the games set to use them. ProtonPlus or ProtonUp can also download them again."
+msgstr "~/{path}: Proton GE e simili, necessari ai giochi impostati per usarli. Si possono anche riscaricare con ProtonPlus o ProtonUp."
+
+msgid "Steam itself, its runtime and the artwork of the games, in ~/{path}. Steam downloads them again at the first start: keeping them saves time and data."
+msgstr "Steam stesso, il suo runtime e le copertine dei giochi, in ~/{path}. Steam li riscarica da solo al primo avvio: tenerli fa risparmiare tempo e traffico."

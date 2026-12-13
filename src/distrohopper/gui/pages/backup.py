@@ -26,6 +26,7 @@ from distrohopper.core.events import Payload
 from distrohopper.core.i18n import _
 from distrohopper.core.model import Inventory, Plan
 from distrohopper.core.settings import Job, Retention
+from distrohopper.gui import theme
 from distrohopper.gui.state import AppState
 from distrohopper.gui.widgets.core import Banner, CapacityBar, Page, Route, Spinner, button, label, panel
 from distrohopper.gui.widgets.places import DestinationPicker
@@ -36,23 +37,47 @@ from distrohopper.storage.target import Target
 MIN_PASSWORD = 8
 
 
+def password_strength(text: str) -> str:
+    """ "short", "fair", "good" or "strong": length counts most, one kind of character only counts less."""
+    if len(text) < MIN_PASSWORD:
+        return "short"
+    kinds = sum(
+        any(test(c) for c in text) for test in (str.islower, str.isupper, str.isdigit, lambda c: not c.isalnum())
+    )
+    score = 0 if len(text) < 12 else 1 if len(text) < 16 else 2
+    if kinds == 1:
+        score -= 1
+    return ("fair", "fair", "good", "strong")[score + 1]
+
+
 class PasswordFields(QWidget):
-    """Password and confirmation, with the reason why it matters."""
+    """Password and confirmation: the rule is written before typing, and checked while typing."""
 
     def __init__(self, explanation: str):
         super().__init__()
+        # The whole block is narrow, not its labels: a label narrower than its layout wraps into more lines
+        # than the layout expects, and the fields below get squeezed.
+        self.setMaximumWidth(640)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
         self.explain = label(explanation, "muted")
-        self.explain.setMaximumWidth(620)
         lay.addWidget(self.explain)
+        rule = label(
+            _(
+                "It only has to be at least {n} characters long: no symbols or numbers are required. A sentence of "
+                "a few words is easy to remember and hard to guess."
+            ).format(n=MIN_PASSWORD),
+            "caption",
+        )
+        lay.addWidget(rule)
         form = QFormLayout()
         form.setHorizontalSpacing(14)
         form.setVerticalSpacing(8)
         self.first = QLineEdit()
         self.first.setEchoMode(QLineEdit.EchoMode.Password)
         self.first.setMaximumWidth(380)
+        self.first.setPlaceholderText(_("At least {n} characters").format(n=MIN_PASSWORD))
         self.second = QLineEdit()
         self.second.setEchoMode(QLineEdit.EchoMode.Password)
         self.second.setMaximumWidth(380)
@@ -67,40 +92,83 @@ class PasswordFields(QWidget):
             ]
         )
         lay.addWidget(self.show_box)
+        self.checks = label("")
+        self.checks.setTextFormat(Qt.TextFormat.RichText)
+        lay.addWidget(self.checks)
         self.state = label("", "caption")
         lay.addWidget(self.state)
+        for field in (self.first, self.second):
+            field.textChanged.connect(self._update)
+        self._update()
 
     def value(self) -> str:
         return self.first.text()
 
-    def valid(self) -> bool:
+    def problem(self) -> str:
+        """Why the password cannot be used yet, or "" when it can."""
         a, b = self.first.text(), self.second.text()
         if len(a) < MIN_PASSWORD:
-            self.state.setText(_("At least {n} characters.").format(n=MIN_PASSWORD))
-            return False
+            return _("The password needs at least {n} characters.").format(n=MIN_PASSWORD)
         if a != b:
-            self.state.setText(_("The two passwords are different."))
-            return False
-        self.state.setText(_("Keep it somewhere safe: without it the protected data cannot be restored."))
-        return True
+            return _("Repeat the same password in the second field.")
+        return ""
+
+    def valid(self) -> bool:
+        return not self.problem()
+
+    def _update(self) -> None:
+        t = theme.tokens()
+        a, b = self.first.text(), self.second.text()
+
+        def line(ok: bool, text: str) -> str:
+            mark, color = ("✓", t.done) if ok else ("✗", t.stop if a else t.muted)
+            return f'<span style="color:{color}">{mark}</span> {html.escape(text)}'
+
+        rows = [
+            line(
+                len(a) >= MIN_PASSWORD,
+                _("At least {n} characters (now {count})").format(n=MIN_PASSWORD, count=len(a)),
+            ),
+            line(bool(a) and a == b, _("The two passwords are the same")),
+        ]
+        level = {
+            "fair": (_("acceptable: a longer one is safer"), t.caution),
+            "good": (_("good"), t.done),
+            "strong": (_("very good"), t.done),
+        }.get(password_strength(a))
+        if level:
+            text, color = level
+            rows.append(html.escape(_("Strength:")) + f' <span style="color:{color}">{html.escape(text)}</span>')
+        self.checks.setText("<br>".join(rows))
+        self.state.setText(
+            _("Keep it somewhere safe: without it the protected data cannot be restored.") if self.valid() else ""
+        )
 
 
 def attach_folder_tree(selection: SelectionView, state: AppState) -> None:
-    """Personal folders open into their subfolders: sizes are measured in the background."""
+    """Personal folders open into what they hold, Steam libraries into their games.
+
+    Sizes that are not known at once are measured in the background.
+    """
     from pathlib import Path
 
-    from distrohopper.modules.homedata import folder_child_sizes, folder_children
+    from distrohopper.modules.homedata import folder_child_sizes, folder_children, steam_game_sizes, steam_games
 
     def home() -> Path:
         return Path(state.system.home if state.system else os.path.expanduser("~"))
 
     def children(section_id: str, item_id: str):
-        return folder_children(home(), item_id) if section_id == "folders" else []
+        if section_id == "folders":
+            return folder_children(home(), item_id)
+        if section_id == "steamgames":
+            return steam_games(home(), item_id)
+        return []
 
     def child_sizes(section_id: str, ids: list[str], done) -> None:
-        if section_id == "folders":
+        measure = {"folders": folder_child_sizes, "steamgames": steam_game_sizes}.get(section_id)
+        if measure is not None:
             base = home()
-            state.tasks.start(lambda _e: folder_child_sizes(base, ids), done)
+            state.tasks.start(lambda _e: measure(base, ids), done)
 
     selection.children_provider = children
     selection.sizes_provider = child_sizes
@@ -567,7 +635,9 @@ class BackupPage(Page):
         encrypt = self.encrypt_radio.isChecked()
         for w in (self.password.first, self.password.second, self.password.show_box):
             w.setEnabled(encrypt)
-        self.next_btn.setEnabled(not encrypt or self.password.valid())
+        problem = self.password.problem() if encrypt else ""
+        self.next_btn.setEnabled(not problem)
+        self.status.setText(problem)
 
     # ------------------------------------------------------------ review
 
@@ -604,7 +674,7 @@ class BackupPage(Page):
     # ------------------------------------------------------------ run
 
     def _start(self) -> None:
-        from distrohopper.core.keyring import PasswordStore
+        from distrohopper.core.keyring import PasswordStore, ssh_key
         from distrohopper.core.runner import Runner
         from distrohopper.engine import runs, schedule
 
@@ -627,6 +697,7 @@ class BackupPage(Page):
             job.secrets_in_scheduled = self.scheduled_secrets.currentData()
             job_id = job.id
         remember = self.remember.isChecked()
+        ssh_password = self.picker.ssh.password.text() if self.target is not None and self.target.ssh_program else ""
         req = runs.ExportRequest(
             target=self.target,
             plan=plan,
@@ -658,6 +729,18 @@ class BackupPage(Page):
                                     "scheduling and remembering the password."
                                 )
                             ) from exc
+                    if ssh_password:
+                        try:
+                            PasswordStore(self.state.paths, ctx.runner).set(
+                                ssh_key(job.id), ssh_password, f"DistroHOPper: {job.name} (SSH)"
+                            )
+                        except OSError:
+                            events.warning(
+                                _(
+                                    "The SSH password could not be saved in the keyring: later copies of this job "
+                                    "will not be able to log in to the server."
+                                )
+                            )
                     self.state.jobs.save(job)
                 outcome = runs.run_export(ctx, req)
                 if job and outcome.status in ("ok", "warning"):
