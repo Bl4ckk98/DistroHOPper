@@ -65,6 +65,9 @@ def test_fedora_packages_are_offered_on_arch(tmp_path, make_context):
     home.mkdir()
     ctx = make_context(home, distro_id="arch")
     ctx.system.package_manager, ctx.system.family = "pacman", "arch"
+    # Only the stubs: a program whose command is found here (htop on the CI runner) is not offered again.
+    ctx.runner.env["PATH"] = str(tmp_path / "stubs")
+    ctx.runner.forget()
     copy = FakeCopy(
         lists,
         {"source": {"family": "fedora", "distro_id": "fedora"}, "categories": {"network": {"vpn_types": ["openvpn"]}}},
