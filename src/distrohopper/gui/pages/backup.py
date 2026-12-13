@@ -262,6 +262,7 @@ class BackupPage(Page):
         self.selection = SelectionView()
         attach_folder_tree(self.selection, self.state)
         self.selection.changed.connect(self._update_capacity)
+        self.selection.reset.connect(lambda: self.state.choices.forget("export"))
         lay.addWidget(self.selection, 1)
         self.capacity = CapacityBar()
         lay.addWidget(self.capacity)
@@ -369,6 +370,9 @@ class BackupPage(Page):
         return self.step == "run"
 
     def _show(self, step: str) -> None:
+        if getattr(self, "step", "") == "content" and step != "content" and self.inventory is not None:
+            # Leaving the choices, forward or back: the next copy starts from them.
+            self.state.choices.save("export", self._plan())
         self.step = step
         index = self.STEPS.index(step)
         self.stack.setCurrentIndex(index)
@@ -545,7 +549,8 @@ class BackupPage(Page):
         self.selection.clear()
         self.loading.start()
         self.loading_text.show()
-        previous = self.job.plan if self.job else None
+        # A saved job keeps its own choices; otherwise what was chosen last time.
+        previous = self.job.plan if self.job else self.state.choices.load("export")
         snapshot_ok = bool(self.state.extra.get("snapshot"))
         self.snapshot_box.setVisible(snapshot_ok)
         self.snapshot_box.setChecked(snapshot_ok and (self.job is None or self.job.snapshot != "never"))

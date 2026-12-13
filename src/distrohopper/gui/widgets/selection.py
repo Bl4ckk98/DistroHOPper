@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (
 
 from distrohopper.core import fmt
 from distrohopper.core.i18n import _, ngettext
-from distrohopper.core.model import Default, Item, Plan, Section
+from distrohopper.core.model import Default, Inventory, Item, Plan, Section
 from distrohopper.gui import icons, theme
 from distrohopper.gui.widgets.core import button, label, panel
 
@@ -102,6 +102,7 @@ class SelectionView(QWidget):
     (folders into their subfolders), so a part of a folder can be chosen."""
 
     changed = Signal()
+    reset = Signal()  # the user went back to the recommended choices: the page forgets what it remembered
 
     def __init__(self, empty_text: str = ""):
         super().__init__()
@@ -122,7 +123,9 @@ class SelectionView(QWidget):
         self.search.addAction(icons.icon("search", theme.tokens().muted, 16), QLineEdit.ActionPosition.LeadingPosition)
         self.search.textChanged.connect(self._filter)
         tools.addWidget(self.search, 1)
-        tools.addWidget(button(_("Recommended"), self.recommended))
+        reset = button(_("Reset the choices"), self.reset_choices, icon="undo")
+        reset.setToolTip(_("Go back to the recommended choices and forget the ones remembered from last time."))
+        tools.addWidget(reset)
         tools.addWidget(button(_("All"), lambda: self._all(True)))
         tools.addWidget(button(_("None"), lambda: self._all(False)))
         lay.addLayout(tools)
@@ -335,17 +338,11 @@ class SelectionView(QWidget):
 
     # ------------------------------------------------------------ actions
 
-    def recommended(self) -> None:
-        self.tree.blockSignals(True)
-        for node in self._top_items():
-            _kind, sec, item_id = node.data(0, ROLE)
-            section = self.sections[sec][0]
-            item = section.item(item_id)
-            on = bool(item) and section.default_on and item.default == Default.ON
-            node.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
-        self._settle()
-        self.tree.blockSignals(False)
-        self._refresh()
+    def reset_choices(self) -> None:
+        """Every section and item as a fresh inventory gives it, sub-items included, with no memory."""
+        sections = [section for section, _top in self.sections.values()]
+        self.apply(Plan.from_inventory(Inventory("export", sections=sections)))
+        self.reset.emit()
 
     def _all(self, on: bool) -> None:
         self.tree.blockSignals(True)

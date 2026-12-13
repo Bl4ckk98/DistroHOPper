@@ -20,6 +20,7 @@ Il programma rispetta `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME` e `XD
 
 - Configurazione: `~/.config/distrohopper/`, con `settings.toml`, `jobs/` e `knowledge/`.
 - Cronologia, registri e file sostituiti: `~/.local/state/distrohopper/`.
+- Scelte ricordate: `choices.json` nella cartella di stato, con un piano per «export» (Copia) e uno per «restore» (Ripristina). Si salvano quando si lascia il passo di scelta, in avanti o indietro (`core/choices.py`); al caricamento successivo `Plan.from_inventory` le riapplica, sotto-elementi e alternative compresi. Un lavoro salvato ha la precedenza sulla memoria. «Reimposta le scelte» riporta tutto ai valori consigliati, sotto-elementi compresi, e cancella la memoria di quel tipo.
 - Strumenti scaricati e copie ricevute: `~/.local/share/distrohopper/`.
 - Metadati estratti e area di lavoro: `~/.cache/distrohopper/`.
 

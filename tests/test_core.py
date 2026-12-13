@@ -206,3 +206,45 @@ def test_merge_tree_skips_identical_files(tmp_path):
 def test_dir_size_skips_named_folders(tmp_path):
     _tree(tmp_path, {"a/x": "12345", "a/Cache/y": "1234567890"})
     assert dir_size(tmp_path / "a", frozenset({"Cache"})) < dir_size(tmp_path / "a")
+
+
+def test_remembered_choices_round_trip(tmp_path):
+    from distrohopper.core.choices import Choices
+    from distrohopper.core.model import Default, Inventory, Item, Plan, Section
+    from distrohopper.core.paths import AppPaths
+
+    paths = AppPaths.from_env({}, home=tmp_path).ensure()
+    inv = Inventory(
+        "export", sections=[Section("docs", "Docs", "", items=[Item("a", "A"), Item("b", "B", None, Default.ON)])]
+    )
+    choices = Choices(paths)
+    assert choices.load("export") is None
+    plan = Plan("export")
+    plan.select("docs", "a", False)
+    plan.select("docs", "b", True)
+    plan.select("gone", "x", True)
+    choices.save("export", plan)
+    again = Choices(paths).load("export")
+    assert again is not None and Choices(paths).load("restore") is None
+    fresh = Plan.from_inventory(inv, again)
+    assert not fresh.has("docs", "a") and fresh.has("docs", "b")
+    # a later save keeps sections that were not offered this time
+    other = Plan("export")
+    other.select("docs", "a", True)
+    choices.save("export", other)
+    merged = choices.load("export")
+    assert merged.has("docs", "a") and merged.has("gone", "x")
+    choices.forget("export")
+    assert choices.load("export") is None
+    choices.forget("export")  # nothing left: no error
+
+
+def test_remembered_choices_ignore_a_damaged_file(tmp_path):
+    from distrohopper.core.choices import Choices
+    from distrohopper.core.paths import AppPaths
+
+    choices = Choices(AppPaths.from_env({}, home=tmp_path).ensure())
+    choices.file.write_text("{not json", encoding="utf-8")
+    assert choices.load("export") is None
+    choices.file.write_text('{"export": ["no"], "restore": {"selected": 3}}', encoding="utf-8")
+    assert choices.load("export") is None and choices.load("restore") is None

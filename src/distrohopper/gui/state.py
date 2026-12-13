@@ -7,6 +7,7 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 
+from distrohopper.core.choices import Choices
 from distrohopper.core.events import Emitter
 from distrohopper.core.history import History
 from distrohopper.core.hosts import HostStore
@@ -30,6 +31,7 @@ class AppState(QObject):
         self.paths = (paths or AppPaths.from_env()).ensure()
         self.settings = Settings.load(self.paths)
         self.jobs = JobStore(self.paths)
+        self.choices = Choices(self.paths)  # what was ticked last time, per kind
         self.hosts = HostStore(self.paths)
         self.history = History(self.paths)
         self.history.prune(max(7, self.settings.keep_logs_days))

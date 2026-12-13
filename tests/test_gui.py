@@ -337,6 +337,62 @@ def test_two_ways_to_install_a_program_untick_each_other(window):
     assert chosen.has("programs", "fastfetch") and not chosen.has("brew", "brew:fastfetch")
 
 
+def test_reset_goes_back_to_the_defaults(window):
+    from PySide6.QtCore import Qt
+
+    from distrohopper.core.model import Default, Inventory, Item, Plan, Section
+    from distrohopper.gui.widgets.selection import SelectionView
+
+    on, off = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+    docs = Section("docs", "Docs", "", items=[Item("a", "A"), Item("b", "B", None, Default.OFF)])
+    memory = Plan("export")
+    memory.select("docs", "a", False)
+    memory.select("docs", "b", True)
+    view = SelectionView()
+    view.add_section(docs, Plan.from_inventory(Inventory("export", sections=[docs]), memory))
+    a, b = view.nodes[("docs", "a")], view.nodes[("docs", "b")]
+    assert a.checkState(0) == off and b.checkState(0) == on
+    forgotten = []
+    view.reset.connect(lambda: forgotten.append(True))
+    view.reset_choices()
+    assert a.checkState(0) == on and b.checkState(0) == off and forgotten == [True]
+
+
+def test_reset_button_forgets_the_remembered_choices(window):
+    from distrohopper.core.model import Plan
+
+    chosen = Plan("restore")
+    chosen.select("docs", "a", False)
+    other = Plan("export")
+    other.select("docs", "a", False)
+    window.state.choices.save("restore", chosen)
+    window.state.choices.save("export", other)
+    window.pages["restore"].selection.reset_choices()
+    assert window.state.choices.load("restore") is None
+    assert window.state.choices.load("export") is not None
+    window.pages["backup"].selection.reset_choices()
+    assert window.state.choices.load("export") is None
+
+
+def test_choices_are_remembered_when_leaving_the_step_backwards(window):
+    from distrohopper.core.model import Default, Inventory, Item, Section
+
+    for name, kind, step, back_to in (
+        ("backup", "export", "content", "destination"),
+        ("restore", "restore", "choose", "source"),
+    ):
+        page = window.pages[name]
+        docs = Section("docs", "Docs", "", items=[Item("a", "A"), Item("b", "B", None, Default.OFF)])
+        page.selection.clear()
+        page.selection.add_section(docs)
+        page.inventory = Inventory(kind, sections=[docs])
+        page.step = step
+        page.selection.nodes[("docs", "b")].setCheckState(0, page.selection.nodes[("docs", "a")].checkState(0))
+        page._show(back_to)
+        remembered = window.state.choices.load(kind)
+        assert remembered is not None and remembered.has("docs", "a") and remembered.has("docs", "b")
+
+
 def test_ssh_fields_give_port_and_password(window):
     fields = window.pages["backup"].picker.ssh
     fields.address.setText("ada@nas:/srv/copie")

@@ -21,7 +21,7 @@ from distrohopper import APP_NAME
 from distrohopper.core import fmt
 from distrohopper.core.events import Payload, Report
 from distrohopper.core.i18n import _
-from distrohopper.core.model import Inventory
+from distrohopper.core.model import Inventory, Plan
 from distrohopper.gui import theme
 from distrohopper.gui.state import AppState
 from distrohopper.gui.widgets.core import Banner, CapacityBar, Page, Route, Spinner, button, label, panel
@@ -109,6 +109,7 @@ class RestorePage(Page):
         cl.addLayout(row)
         self.selection = SelectionView()
         self.selection.changed.connect(self._update_capacity)
+        self.selection.reset.connect(lambda: self.state.choices.forget("restore"))
         cl.addWidget(self.selection, 1)
         self.capacity = CapacityBar()
         cl.addWidget(self.capacity)
@@ -180,6 +181,9 @@ class RestorePage(Page):
     # ------------------------------------------------------------ navigation
 
     def _show(self, step: str) -> None:
+        if getattr(self, "step", "") == "choose" and step != "choose" and self.inventory is not None:
+            # Leaving the choices, forward or back: the next restore starts from them.
+            self.state.choices.save("restore", self.selection.plan("restore"))
         self.step = step
         i = self.STEPS.index(step)
         self.stack.setCurrentIndex(i)
@@ -372,6 +376,7 @@ class RestorePage(Page):
         self.loading.start()
         self.loading_text.show()
         reader, password = self.reader, self.password
+        previous = self.state.choices.load("restore")
 
         def work(events):
             ctx = self.state.context(events, dry_run=True)
@@ -383,7 +388,8 @@ class RestorePage(Page):
 
         def on_event(ev) -> None:
             if isinstance(ev, Payload) and ev.kind == "section":
-                self.selection.add_section(ev.data)
+                plan = Plan.from_inventory(Inventory("restore", sections=[ev.data]), previous) if previous else None
+                self.selection.add_section(ev.data, plan)
 
         def done(inv: Inventory) -> None:
             self.inventory = inv

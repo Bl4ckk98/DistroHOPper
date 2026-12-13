@@ -1938,10 +1938,6 @@ msgstr "Cerca tra le voci"
 msgid "Items to choose"
 msgstr "Voci da scegliere"
 
-#: distrohopper/gui/widgets/selection.py:103
-msgid "Recommended"
-msgstr "Consigliate"
-
 #: distrohopper/gui/widgets/selection.py:104
 msgid "All"
 msgstr "Tutte"
@@ -3485,3 +3481,11 @@ msgstr "{what}: alcuni file non sono stati letti o scritti, vedi il registro ({e
 #: distrohopper/modules/session.py
 msgid "Plasma panel started again"
 msgstr "Pannello di Plasma riavviato"
+
+#: distrohopper/gui/widgets/selection.py
+msgid "Reset the choices"
+msgstr "Reimposta le scelte"
+
+#: distrohopper/gui/widgets/selection.py
+msgid "Go back to the recommended choices and forget the ones remembered from last time."
+msgstr "Torna alle scelte consigliate e dimentica quelle ricordate dall'ultima volta."
