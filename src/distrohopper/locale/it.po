@@ -2824,9 +2824,33 @@ msgstr "Alias e strumenti del terminale aggiunti a ~/.bashrc"
 msgid "~/{file}: the one of {distro} with your lines at the end (your complete version is in the copy)"
 msgstr "~/{file}: quello di {distro} con le tue righe in fondo (la tua versione completa è nella copia)"
 
-#: distrohopper/modules/shell.py:162
-msgid "Without this item the file is replaced with the one of the old system."
-msgstr "Senza questa voce il file viene sostituito con quello del vecchio sistema."
+#: distrohopper/modules/shell.py
+msgid "Two ways to bring back ~/{file}: merged with the one of this system, or the old one as it was. Only one is used: ticking one unticks the other. With neither, the file of this system stays as it is."
+msgstr "Due modi per riavere ~/{file}: unito a quello di questo sistema, oppure quello vecchio così com'era. Se ne usa uno solo: spuntarne uno toglie la spunta all'altro. Senza nessuno dei due resta il file di questo sistema."
+
+#: distrohopper/modules/shell.py
+msgid "Your lines go at the end of the file, in a block marked DistroHOPper. Lines that load files missing here (like /etc/bashrc, which only some distributions have) are left out."
+msgstr "Le tue righe vanno in fondo al file, in un blocco segnato DistroHOPper. Le righe che caricano file assenti qui (come /etc/bashrc, che hanno solo alcune distribuzioni) vengono tralasciate."
+
+#: distrohopper/modules/shell.py
+msgid "The whole file of the old system takes the place of this one, including what its distribution had written there. The file of this system is kept with the replaced files."
+msgstr "Il file del vecchio sistema prende per intero il posto di questo, compreso quello che ci aveva scritto la sua distribuzione. Il file di questo sistema resta nella cartella dei file sostituiti."
+
+#: distrohopper/modules/shell.py
+msgid "merged with the one of this system"
+msgstr "unito a quello di questo sistema"
+
+#: distrohopper/modules/shell.py
+msgid "the old one as it was"
+msgstr "quello vecchio così com'era"
+
+#: distrohopper/modules/shell.py
+msgid "~/{file}: use the one of the old system as it was"
+msgstr "~/{file}: usa quello del vecchio sistema così com'era"
+
+#: distrohopper/modules/shell.py
+msgid "~/{file}: the one of the old system, as it was"
+msgstr "~/{file}: quello del vecchio sistema, così com'era"
 
 #: distrohopper/modules/shell.py:198
 msgid "It was enabled by the distribution, not by your files."

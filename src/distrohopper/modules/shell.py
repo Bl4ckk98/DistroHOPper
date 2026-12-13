@@ -9,7 +9,7 @@ import shutil
 from pathlib import Path
 
 from distrohopper.core.i18n import _, ngettext
-from distrohopper.core.model import Default, Group, Item, Section
+from distrohopper.core.model import ALT, Default, Group, Item, Section
 from distrohopper.core.runner import read_text
 from distrohopper.engine.context import BREW_PREFIX, RunContext
 from distrohopper.modules.base import Module
@@ -86,6 +86,33 @@ def write_block(path: Path, content: str, origin: str) -> None:
     block = f"\n\n{BLOCK_START}\n# {origin}\n{content.strip()}\n{BLOCK_END}\n"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text((text + block).lstrip("\n"), encoding="utf-8")
+
+
+def old_shell_file(ctx: RunContext, copy: CopyReader, rel: str) -> str | None:
+    """The text of ~/<rel> in the copy, or None if the copy does not have it."""
+    dest = ctx.user_tmp("shell") / rel.replace("/", "_")
+    return read_text(dest) if copy.get_file("config", rel, dest) else None
+
+
+def shell_files_to_merge(ctx: RunContext, copy: CopyReader) -> dict[str, str]:
+    """{file: old text} of the shell files that this section offers to merge.
+
+    Only when the copy comes from another distribution and the file there differs from the one here:
+    each distribution writes its own defaults in these files. The settings section leaves them out,
+    so each file is offered in one place only.
+    """
+    src = copy.manifest.get("source") or {}
+    if not copy.has_tree("config") or src.get("distro_id") == ctx.system.distro_id:
+        return {}
+    out = {}
+    for rel in SHELL_FILES:
+        here = ctx.home / rel
+        if not here.is_file():
+            continue
+        old = old_shell_file(ctx, copy, rel)
+        if old is not None and old != read_text(here):
+            out[rel] = old
+    return out
 
 
 def _bash_ok(ctx: RunContext, text: str) -> bool:
@@ -256,8 +283,7 @@ class ShellModule(Module):
         )
 
     def _old_file(self, ctx: RunContext, copy: CopyReader, rel: str) -> str | None:
-        dest = ctx.user_tmp("shell") / rel.replace("/", "_")
-        return read_text(dest) if copy.get_file("config", rel, dest) else None
+        return old_shell_file(ctx, copy, rel)
 
     def _user_text(self, ctx: RunContext, copy: CopyReader) -> str:
         return "\n".join(
@@ -268,27 +294,41 @@ class ShellModule(Module):
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         section = self.section()
-        src = copy.manifest.get("source") or {}
-        cross = src.get("distro_id") != ctx.system.distro_id
-        if copy.has_tree("config") and cross:
-            for rel in SHELL_FILES:
-                here = ctx.home / rel
-                if not here.is_file():
-                    continue
-                old = self._old_file(ctx, copy, rel)
-                if old is None or old == read_text(here):
-                    continue
-                base = read_text(ctx.lists / "skel" / rel) or read_text(here)
-                n = sum(1 for line in added_lines(base, old) if line.strip())
-                section.add(
-                    Item(
-                        f"merge:{rel}",
-                        _("~/{file}: keep the one of this system and add your {n} lines").format(file=rel, n=n),
-                        None,
-                        Default.ON,
-                        _("Without this item the file is replaced with the one of the old system."),
-                    )
+        for rel, old in shell_files_to_merge(ctx, copy).items():
+            here = ctx.home / rel
+            base = read_text(ctx.lists / "skel" / rel) or read_text(here)
+            n = sum(1 for line in added_lines(base, old) if line.strip())
+            choice = _(
+                "Two ways to bring back ~/{file}: merged with the one of this system, or the old one as it was. "
+                "Only one is used: ticking one unticks the other. With neither, the file of this system stays "
+                "as it is."
+            ).format(file=rel)
+            section.add(
+                Item(
+                    f"merge:{rel}",
+                    _("~/{file}: keep the one of this system and add your {n} lines").format(file=rel, n=n),
+                    None,
+                    Default.ON,
+                    _(
+                        "Your lines go at the end of the file, in a block marked DistroHOPper. Lines that load "
+                        "files missing here (like /etc/bashrc, which only some distributions have) are left out."
+                    ),
+                    {ALT: f"{self.id}/old:{rel}", "via": _("merged with the one of this system"), "alt_note": choice},
                 )
+            )
+            section.add(
+                Item(
+                    f"old:{rel}",
+                    _("~/{file}: use the one of the old system as it was").format(file=rel),
+                    None,
+                    Default.OFF,
+                    _(
+                        "The whole file of the old system takes the place of this one, including what its "
+                        "distribution had written there. The file of this system is kept with the replaced files."
+                    ),
+                    {ALT: f"{self.id}/merge:{rel}", "via": _("the old one as it was"), "alt_note": choice},
+                )
+            )
         snapshot = read_text(ctx.lists / "shell.txt")
         if snapshot:
             mine = self._user_text(ctx, copy)
@@ -393,6 +433,9 @@ class ShellModule(Module):
                 extra_bash.append(INIT.get((name, "bash"), ""))
                 extra_fish.append(INIT.get((name, "fish"), ""))
         for item in items:
+            if item.startswith("old:"):
+                self._put_old(ctx, copy, item[4:])
+        for item in items:
             if not item.startswith("merge:"):
                 continue
             rel = item[6:]
@@ -409,6 +452,21 @@ class ShellModule(Module):
                 write_block(bashrc, "\n".join(existing + extra_bash), origin)
                 ctx.events.ok(_("Aliases and terminal tools added to ~/.bashrc"))
         self._write_fish(ctx, copy, "fish:bashrc" in items, [x for x in extra_fish if x])
+
+    def _put_old(self, ctx: RunContext, copy: CopyReader, rel: str) -> None:
+        """The file of the old system as it was; the one of this system goes with the replaced files."""
+        old = self._old_file(ctx, copy, rel)
+        here = ctx.home / rel
+        if old is None or (here.is_file() and read_text(here) == old):
+            return
+        if not ctx.dry_run:
+            replaced = ctx.backup_dir / rel
+            if here.is_file() and not replaced.exists():
+                replaced.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(here, replaced)
+            here.parent.mkdir(parents=True, exist_ok=True)
+            here.write_text(old, encoding="utf-8")
+        ctx.events.ok(_("~/{file}: the one of the old system, as it was").format(file=rel))
 
     def _merge(self, ctx: RunContext, copy: CopyReader, rel: str, origin: str, extra: list[str]) -> None:
         old = self._old_file(ctx, copy, rel)

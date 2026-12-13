@@ -55,14 +55,16 @@ class Inspector(QWidget):
         self.setMinimumWidth(250)
         self.show_hint()
 
-    def _alternative(self, mine: str = "", other: str = "") -> None:
+    def _alternative(self, mine: str = "", other: str = "", text: str = "") -> None:
+        """``text``: what the pair of items means, when it is not two ways to install a program."""
         self.alt_note.setVisible(bool(other))
         self.alt_button.setVisible(bool(other))
         if other:
             self.alt_note.setText(
-                _("Two ways to install it: {mine} or {other}. Only one is used: ticking one unticks the other.").format(
-                    mine=mine, other=other
-                )
+                text
+                or _(
+                    "Two ways to install it: {mine} or {other}. Only one is used: ticking one unticks the other."
+                ).format(mine=mine, other=other)
             )
             self.alt_button.setText(_("Use instead: {other}").format(other=other))
 
@@ -82,8 +84,8 @@ class Inspector(QWidget):
         self.note.setText(section.description)
         self.ident.setText(section.id)
 
-    def show_item(self, section: Section, item: Item, alternative: tuple[str, str] | None = None) -> None:
-        """``alternative``: (how this item installs, how its alternative does), when it has one."""
+    def show_item(self, section: Section, item: Item, alternative: tuple[str, str, str] | None = None) -> None:
+        """``alternative``: (how this item does it, how its alternative does, what the pair means), when it has one."""
         self._alternative(*(alternative or ()))
         self.kind.setText(section.title)
         self.title.setText(item.label)
@@ -385,7 +387,7 @@ class SelectionView(QWidget):
                 other.setCheckState(0, Qt.CheckState.Unchecked)
         self._timer.start()
 
-    # ------------------------------------------------------------ alternatives (one program, two ways to install it)
+    # ------------------------------------------------------------ alternatives (two ways to do one thing, one is used)
 
     def _item(self, section_id: str, item_id: str) -> Item | None:
         entry = self.sections.get(section_id)
@@ -457,7 +459,11 @@ class SelectionView(QWidget):
                     other_sec, other_id = other.data(0, ROLE)[1:]
                     other_item = self._item(other_sec, other_id)
                     if other_item is not None:
-                        alternative = (self._via(sec, item), self._via(other_sec, other_item))
+                        alternative = (
+                            self._via(sec, item),
+                            self._via(other_sec, other_item),
+                            str(item.data.get("alt_note") or ""),
+                        )
                 self.inspector.show_item(section, item, alternative)
 
     def summary(self) -> str:

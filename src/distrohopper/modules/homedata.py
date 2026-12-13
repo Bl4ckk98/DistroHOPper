@@ -16,6 +16,7 @@ from distrohopper.engine.context import RunContext
 from distrohopper.modules.base import Module, record, report_tree
 from distrohopper.modules.common import LARGE_ITEM, STEAM_BASES, matches_any, progress, sizes, steam_dirs
 from distrohopper.modules.session import close_flatpak_apps, close_steam, stop_desktop_services, stop_plasma
+from distrohopper.modules.shell import shell_files_to_merge
 from distrohopper.storage.base import CopyReader, CopyWriter
 from distrohopper.system import flatpak
 
@@ -249,11 +250,12 @@ class ConfigModule(TreeModule):
                     note=_("Some desktop settings apply at the next login: restart when the restore is done."),
                 )
             )
+        merged_there = shell_files_to_merge(ctx, copy)  # offered by the "Terminal and shell" section instead
         for root in roots:
-            if root in (".config", ".local"):
+            if root in (".config", ".local") or root in merged_there:
                 continue
             section.add(Item(root, f"~/{root}", None))
-        return section
+        return section if section.items else None
 
     def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
         out = []
@@ -269,6 +271,9 @@ class ConfigModule(TreeModule):
         if src.get("distro_id") and src.get("distro_id") != ctx.system.distro_id:
             sid = src["distro_id"]
             out += [f"/.local/share/{sid}/", f"/.config/{sid}/", "/.config/containers/storage.conf"]
+        if ctx.copy is not None:
+            # .bashrc, config.fish and friends: the "Terminal and shell" section merges them or puts them back.
+            out += [f"/{rel}" for rel in shell_files_to_merge(ctx, ctx.copy)]
         return out
 
     def before_restore(self, ctx: RunContext, items: list[str]) -> None:
