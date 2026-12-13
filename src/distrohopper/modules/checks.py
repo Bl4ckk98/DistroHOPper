@@ -129,7 +129,7 @@ class ChecksModule(Module):
     def description(self) -> str:
         return _(
             "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes "
-            "and fonts, and updates the old home path in the settings."
+            "and fonts, and fixes the settings that point to the old address of your files."
         )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
@@ -160,7 +160,7 @@ class ChecksModule(Module):
             section.add(
                 Item(
                     "paths",
-                    _("Update the old home path in the settings"),
+                    _("Fix the settings that still point to the old address of your files"),
                     None,
                     Default.ON,
                     _("{old} becomes {new}").format(old=", ".join(old), new=ctx.system.home),
@@ -193,7 +193,9 @@ class ChecksModule(Module):
             n = rewrite_paths(ctx, roots)
             ctx.events.ok(
                 ngettext(
-                    "Old home path updated in {n} settings file", "Old home path updated in {n} settings files", n
+                    "Address of your files fixed in {n} settings file",
+                    "Address of your files fixed in {n} settings files",
+                    n,
                 ).format(n=n)
             )
         if "entries" in items:

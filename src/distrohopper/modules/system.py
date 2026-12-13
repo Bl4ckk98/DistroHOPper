@@ -68,7 +68,8 @@ class SystemModule(Module):
 
     def description(self) -> str:
         return _(
-            "Data disks, groups, login shell, services, personal files in /etc, computer name, time zone and language."
+            "Data disks, permissions (groups), the terminal shell, services that start by themselves, your files in /etc, "
+            "computer name, time zone and language."
         )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
@@ -81,10 +82,12 @@ class SystemModule(Module):
                 section.add(
                     Item(
                         f"link:{old}",
-                        _("Link from the old home path ({path})").format(path=old),
+                        _("Find your files at their old address too ({path})").format(path=old),
                         None,
                         Default.ON,
-                        _("Programs that remember the old path keep working."),
+                        _(
+                            "On the old computer your files were in this folder, here they are in your new home: programs that remember the old address keep finding them."
+                        ),
                     )
                 )
 
@@ -102,7 +105,7 @@ class SystemModule(Module):
                 section.add(
                     Item(
                         f"fstab:{f[1]}",
-                        _("Mount the data disk at {path} at startup").format(path=f[1]),
+                        _("Make the data disk available at {path} at every start").format(path=f[1]),
                         None,
                         Default.ON,
                         _(
@@ -148,13 +151,20 @@ class SystemModule(Module):
 
         old_shell, here_shell = Path(src.get("login_shell", "")).name, Path(ctx.system.login_shell).name
         if old_shell and old_shell != here_shell:
+            # From bash to fish the Terminal section brings your settings over: staying on fish is the default.
+            to_fish = old_shell == "bash" and here_shell == "fish"
             section.add(
                 Item(
                     "shell",
-                    _("Use {old} as login shell (here it is {new})").format(old=old_shell, new=here_shell),
+                    _("Keep using {old} in the terminal (here it is {new})").format(old=old_shell, new=here_shell),
                     None,
-                    Default.ON,
-                    _("Your terminal settings are written for {old}.").format(old=old_shell),
+                    Default.OFF if to_fish else Default.ON,
+                    _(
+                        "Left unticked, the terminal stays {new}: the Terminal section writes your {old} "
+                        "settings for it."
+                    ).format(old=old_shell, new=here_shell)
+                    if to_fish
+                    else _("Your terminal settings are written for {old}.").format(old=old_shell),
                 )
             )
 
@@ -443,8 +453,13 @@ class SystemModule(Module):
             ctx.events.check_cancel()
             kind, _sep, value = item.partition(":")
             if kind == "link":
-                if ctx.admin("home.link", _("Link {old} to the new home").format(old=value), old=value) is not None:
-                    ctx.events.ok(_("Link {old} to {new}").format(old=value, new=ctx.system.home))
+                if (
+                    ctx.admin(
+                        "home.link", _("The old address {old} leads to your new home").format(old=value), old=value
+                    )
+                    is not None
+                ):
+                    ctx.events.ok(_("The old address {old} now leads to {new}").format(old=value, new=ctx.system.home))
             elif kind == "fstab":
                 line = next(
                     (
@@ -456,7 +471,11 @@ class SystemModule(Module):
                 )
                 res = ctx.admin("fstab.add", _("Data disk at {path}").format(path=value), lines=[line])
                 if res is not None:
-                    ctx.events.ok(_("Data disk at {path} (the previous fstab is kept next to it)").format(path=value))
+                    ctx.events.ok(
+                        _("Data disk at {path} (the previous disk settings are kept next to the new ones)").format(
+                            path=value
+                        )
+                    )
             elif kind == "groups":
                 mine = set(ctx.runner.query(["id", "-nG"]).out.split())
                 wanted = [g for g in _json(lists / "groups.json", []) if g not in mine and g != ctx.system.user]
@@ -475,8 +494,10 @@ class SystemModule(Module):
                     ctx.events.manual(
                         _("The {shell} shell is not installed: install it and set it with chsh.").format(shell=name)
                     )
-                elif ctx.admin("user.shell", _("Login shell {shell}").format(shell=name), shell=full) is not None:
-                    ctx.events.ok(_("Login shell: {shell} (from the next login)").format(shell=name))
+                elif (
+                    ctx.admin("user.shell", _("Use {shell} in the terminal").format(shell=name), shell=full) is not None
+                ):
+                    ctx.events.ok(_("The terminal uses {shell} from the next login").format(shell=name))
             elif kind == "service":
                 res = ctx.admin("services.enable", _("Service {unit}").format(unit=value), units=[value])
                 if res and res.get("enabled"):

@@ -1979,14 +1979,6 @@ msgstr "Strumenti per sviluppatori"
 msgid "Tools installed with pipx or uv are installed again with the Python of this system."
 msgstr "Gli strumenti installati con pipx o uv vengono reinstallati con il Python di questo sistema."
 
-#: distrohopper/modules/apps.py:600
-msgid "App profiles between Flatpak, Snap and native versions"
-msgstr "Profili delle app tra versioni Flatpak, Snap e native"
-
-#: distrohopper/modules/apps.py:603
-msgid "If this system uses another version of an app (for example native Firefox instead of Flatpak), its profile is moved where the new version looks for it."
-msgstr "Se qui usi un'altra versione di un'app (per esempio Firefox nativo invece che Flatpak), il profilo viene spostato dove lo cerca la nuova versione."
-
 #: distrohopper/modules/apps.py:110
 msgid "On an image-based system install only what you need: every package is added to the system image."
 msgstr "Su un sistema a immagine installa solo il necessario: ogni pacchetto si aggiunge all'immagine del sistema."
@@ -2123,10 +2115,6 @@ msgstr "Da AUR: {names}"
 msgid "{id} from {origin}"
 msgstr "{id} da {origin}"
 
-#: distrohopper/modules/apps.py:343
-msgid "Extension {id}"
-msgstr "Estensione {id}"
-
 #: distrohopper/modules/apps.py:370
 msgid "Flatpak apps from {remote}"
 msgstr "App Flatpak da {remote}"
@@ -2231,14 +2219,6 @@ msgstr "Installa da AUR: {cmd}"
 msgid "Custom Flatpak permissions for {app}"
 msgstr "Permessi Flatpak personalizzati per {app}"
 
-#: distrohopper/modules/apps.py:619
-msgid "{name}: move the profile if this system uses another version"
-msgstr "{name}: sposta il profilo se qui usi un'altra versione"
-
-#: distrohopper/modules/apps.py:622
-msgid "Native ~/{native}, Flatpak ~/{flatpak}"
-msgstr "Nativa ~/{native}, Flatpak ~/{flatpak}"
-
 #: distrohopper/modules/apps.py:671
 msgid "{name}: profile not moved ({error})"
 msgstr "{name}: profilo non spostato ({error})"
@@ -2266,10 +2246,6 @@ msgstr "{what}: {files} file ({size}), di cui {replaced} sostituiscono file già
 #: distrohopper/modules/checks.py:127
 msgid "Final checks"
 msgstr "Controlli finali"
-
-#: distrohopper/modules/checks.py:130
-msgid "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes and fonts, and updates the old home path in the settings."
-msgstr "Sistema le voci del menu e dell'avvio automatico, recupera gli sfondi, controlla temi e caratteri mancanti e aggiorna il vecchio percorso della home nelle impostazioni."
 
 #: distrohopper/modules/checks.py:140
 msgid "Turn off menu and autostart entries that point to missing programs"
@@ -2323,10 +2299,6 @@ msgstr "Recupera gli sfondi che stavano fuori dalla home"
 msgid "They are copied to ~/.local/share/wallpapers/distrohopper."
 msgstr "Vengono copiati in ~/.local/share/wallpapers/distrohopper."
 
-#: distrohopper/modules/checks.py:163
-msgid "Update the old home path in the settings"
-msgstr "Aggiorna il vecchio percorso della home nelle impostazioni"
-
 #: distrohopper/modules/checks.py:326
 msgid "Plasma theme {name}"
 msgstr "tema di Plasma {name}"
@@ -2334,12 +2306,6 @@ msgstr "tema di Plasma {name}"
 #: distrohopper/modules/checks.py:328
 msgid "GTK theme {name}"
 msgstr "tema GTK {name}"
-
-#: distrohopper/modules/checks.py:195
-msgid "Old home path updated in {n} settings file"
-msgid_plural "Old home path updated in {n} settings files"
-msgstr[0] "Vecchio percorso della home aggiornato in {n} file di impostazioni"
-msgstr[1] "Vecchio percorso della home aggiornato in {n} file di impostazioni"
 
 #: distrohopper/modules/checks.py:245
 msgid "{n} entry adapted to the commands of this system"
@@ -2395,10 +2361,6 @@ msgstr "{name} ({image})"
 msgid "Containers created from their original image are empty: reinstall the programs you used inside."
 msgstr "I container ricreati dall'immagine originale sono vuoti: reinstalla al loro interno i programmi che usavi."
 
-#: distrohopper/modules/containers.py:68
-msgid "Without this item the container is created again, empty, from its original image."
-msgstr "Senza questa voce il container viene ricreato vuoto dalla sua immagine originale."
-
 #: distrohopper/modules/containers.py:76
 msgid "A volume created automatically by a container."
 msgstr "Un volume creato automaticamente da un container."
@@ -2410,10 +2372,6 @@ msgstr "Dati di un container (per esempio un database)."
 #: distrohopper/modules/containers.py:158
 msgid "podman is not installed: containers were not created again"
 msgstr "podman non è installato: i container non sono stati ricreati"
-
-#: distrohopper/modules/containers.py:63
-msgid "Container {name}, with the programs installed in it ({image})"
-msgstr "Container {name}, con i programmi installati al suo interno ({image})"
 
 #: distrohopper/modules/containers.py:74
 msgid "Anonymous volume {id}"
@@ -2799,10 +2757,6 @@ msgstr "Terminale e shell"
 msgid ".bashrc and similar files, aliases and terminal tools. Merging keeps the defaults of this distribution and adds your own lines."
 msgstr ".bashrc e file simili, alias e strumenti del terminale. L'unione tiene le impostazioni predefinite di questa distribuzione e aggiunge le tue righe."
 
-#: distrohopper/modules/shell.py:317
-msgid "Bash aliases and variables copied for fish (~/.config/fish/conf.d/distrohopper.fish)"
-msgstr "Alias e variabili di bash copiati per fish (~/.config/fish/conf.d/distrohopper.fish)"
-
 #: distrohopper/modules/shell.py:215
 msgid "Brought from the old system ({distro})"
 msgstr "Portato dal vecchio sistema ({distro})"
@@ -2835,10 +2789,6 @@ msgstr "~/{file}: non è stato possibile unire i file, resta la tua versione com
 msgid "~/{file}: keep the one of this system and add your {n} lines"
 msgstr "~/{file}: tieni quello di questo sistema e aggiungi le tue {n} righe"
 
-#: distrohopper/modules/shell.py:181
-msgid "Alias {name} that the old system gave you"
-msgstr "Alias {name} che il vecchio sistema ti dava"
-
 #: distrohopper/modules/shell.py:195
 msgid "Turn on {tool} in the terminal, as on the old system"
 msgstr "Attiva {tool} nel terminale, come sul vecchio sistema"
@@ -2846,10 +2796,6 @@ msgstr "Attiva {tool} nel terminale, come sul vecchio sistema"
 #: distrohopper/modules/system.py:67
 msgid "System settings"
 msgstr "Impostazioni di sistema"
-
-#: distrohopper/modules/system.py:70
-msgid "Data disks, groups, login shell, services, personal files in /etc, computer name, time zone and language."
-msgstr "Dischi dati, gruppi, shell di accesso, servizi, file personali in /etc, nome del computer, fuso orario e lingua."
 
 #: distrohopper/modules/system.py:220
 msgid "replaces the one of this system"
@@ -2943,10 +2889,6 @@ msgstr "Driver NVIDIA non attivo"
 msgid "This system already has a crontab: compare it with lists/crontab.txt of the copy."
 msgstr "Questo sistema ha già un crontab: confrontalo con lists/crontab.txt della copia."
 
-#: distrohopper/modules/system.py:87
-msgid "Programs that remember the old path keep working."
-msgstr "I programmi che ricordano il vecchio percorso continuano a funzionare."
-
 #: distrohopper/modules/system.py:305
 msgid "Install it from the language settings of the distribution."
 msgstr "Installala dalle impostazioni della lingua della distribuzione."
@@ -2978,10 +2920,6 @@ msgstr "Servizi utente del vecchio sistema che qui non esistono: {units}"
 #: distrohopper/modules/system.py:142
 msgid "Add me to the groups: {groups}"
 msgstr "Aggiungimi ai gruppi: {groups}"
-
-#: distrohopper/modules/system.py:154
-msgid "Use {old} as login shell (here it is {new})"
-msgstr "Usa {old} come shell di accesso (qui è {new})"
 
 #: distrohopper/modules/system.py:157
 msgid "Your terminal settings are written for {old}."
@@ -3035,14 +2973,6 @@ msgstr "Macchine virtuali di sistema: {names}"
 msgid "Groups"
 msgstr "Gruppi"
 
-#: distrohopper/modules/system.py:84
-msgid "Link from the old home path ({path})"
-msgstr "Collegamento dal vecchio percorso della home ({path})"
-
-#: distrohopper/modules/system.py:105
-msgid "Mount the data disk at {path} at startup"
-msgstr "Monta il disco dati in {path} all'avvio"
-
 #: distrohopper/modules/system.py:108
 msgid "{line}: the same path as before, so game libraries and links keep working. 'nofail' is added."
 msgstr "{line}: lo stesso percorso di prima, così librerie dei giochi e collegamenti continuano a funzionare. Viene aggiunto 'nofail'."
@@ -3058,14 +2988,6 @@ msgstr "Lingua {lang}: qui non è installata"
 #: distrohopper/modules/system.py:332
 msgid "Keyboard layout of the desktop and of the login screen: {old} (here it is {new})"
 msgstr "Layout di tastiera del desktop e della schermata di accesso: {old} (qui è {new})"
-
-#: distrohopper/modules/system.py:446
-msgid "Link {old} to the new home"
-msgstr "Collega {old} alla nuova home"
-
-#: distrohopper/modules/system.py:447
-msgid "Link {old} to {new}"
-msgstr "Collegamento da {old} a {new}"
 
 #: distrohopper/modules/system.py:457
 msgid "Data disk at {path}"
@@ -3095,10 +3017,6 @@ msgstr "{path} (file protetto)"
 msgid "{path}: not saved"
 msgstr "{path}: non salvato"
 
-#: distrohopper/modules/system.py:459
-msgid "Data disk at {path} (the previous fstab is kept next to it)"
-msgstr "Disco dati in {path} (il fstab precedente resta accanto)"
-
 #: distrohopper/modules/system.py:465
 msgid "Groups: {groups}"
 msgstr "Gruppi: {groups}"
@@ -3110,14 +3028,6 @@ msgstr "La shell {shell} non è installata: installala e impostala con chsh."
 #: distrohopper/modules/system.py:481
 msgid "Service {unit}"
 msgstr "Servizio {unit}"
-
-#: distrohopper/modules/system.py:478
-msgid "Login shell {shell}"
-msgstr "Shell di accesso {shell}"
-
-#: distrohopper/modules/system.py:479
-msgid "Login shell: {shell} (from the next login)"
-msgstr "Shell di accesso: {shell} (dal prossimo accesso)"
 
 #: distrohopper/modules/system.py:483
 msgid "Service {unit} turned on"
@@ -3375,3 +3285,102 @@ msgstr "~/{path}: Proton GE e simili, necessari ai giochi impostati per usarli. 
 
 msgid "Steam itself, its runtime and the artwork of the games, in ~/{path}. Steam downloads them again at the first start: keeping them saves time and data."
 msgstr "Steam stesso, il suo runtime e le copertine dei giochi, in ~/{path}. Steam li riscarica da solo al primo avvio: tenerli fa risparmiare tempo e traffico."
+
+msgid "Your data in apps installed another way"
+msgstr "I tuoi dati nelle app installate in un altro modo"
+
+msgid "Firefox, Discord and other apps can be installed as Flatpak, as Snap or as a system program, and each way keeps your data (bookmarks, logins, settings) in a different folder. If an app is installed here in another way than before, your data is moved where it looks for it."
+msgstr "Firefox, Discord e altre app si possono installare come Flatpak, come Snap o come programma di sistema, e ogni modo tiene i tuoi dati (segnalibri, accessi, impostazioni) in una cartella diversa. Se qui un'app è installata in un modo diverso da prima, i tuoi dati vengono spostati dove li cerca."
+
+msgid "Flatpak add-on {id}"
+msgstr "Componente aggiuntivo Flatpak {id}"
+
+msgid "{name}: find your data even if it is installed differently here"
+msgstr "{name}: ritrova i tuoi dati anche se qui è installata in modo diverso"
+
+msgid "Folders: ~/{native} for the system program, ~/{flatpak} for the Flatpak."
+msgstr "Cartelle: ~/{native} per il programma di sistema, ~/{flatpak} per il Flatpak."
+
+msgid "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes and fonts, and fixes the settings that point to the old address of your files."
+msgstr "Sistema le voci del menu e dell'avvio automatico, recupera gli sfondi, controlla temi e caratteri mancanti e corregge le impostazioni che indicano il vecchio indirizzo dei tuoi file."
+
+msgid "Fix the settings that still point to the old address of your files"
+msgstr "Correggi le impostazioni che indicano ancora il vecchio indirizzo dei tuoi file"
+
+msgid "Address of your files fixed in {n} settings file"
+msgid_plural "Address of your files fixed in {n} settings files"
+msgstr[0] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
+msgstr[1] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
+
+msgid "Only its name and image: it comes back empty. Choose the next item to keep the programs installed in it too. Without both, it is not created again."
+msgstr "Solo il nome e l'immagine: torna vuoto. Scegli anche la voce seguente per tenere i programmi installati dentro. Senza nessuna delle due, non viene ricreato."
+
+msgid "The whole container is saved: it takes more space, but nothing has to be installed again."
+msgstr "Si salva tutto il container: occupa più spazio, ma non c'è niente da reinstallare."
+
+msgid "Container {name}: create it again ({image})"
+msgstr "Container {name}: ricrealo ({image})"
+
+msgid "Container {name}: also the programs installed in it"
+msgstr "Container {name}: anche i programmi installati dentro"
+
+msgid "Here the terminal uses fish, which does not read ~/.bashrc. Aliases, variables, folders added to PATH and the start of tools like starship or zoxide are written for fish in ~/.config/fish/conf.d/distrohopper.fish."
+msgstr "Qui il terminale usa fish, che non legge ~/.bashrc. Alias, variabili, cartelle aggiunte al PATH e l'avvio di strumenti come starship o zoxide vengono scritti per fish in ~/.config/fish/conf.d/distrohopper.fish."
+
+msgid "Brought from bash on the old system by DistroHOPper: fish reads this file at every start."
+msgstr "Portato da bash del vecchio sistema da DistroHOPper: fish legge questo file a ogni avvio."
+
+msgid "Your bash settings written for fish (~/.config/fish/conf.d/distrohopper.fish)"
+msgstr "Le tue impostazioni di bash scritte per fish (~/.config/fish/conf.d/distrohopper.fish)"
+
+msgid "Lines of ~/.bashrc to rewrite by hand for fish:"
+msgstr "Righe di ~/.bashrc da riscrivere a mano per fish:"
+
+msgid "{n} line of ~/.bashrc could not be converted for fish: it is at the end of ~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand."
+msgid_plural "{n} lines of ~/.bashrc could not be converted for fish: they are at the end of ~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand."
+msgstr[0] "{n} riga di ~/.bashrc non si è potuta convertire per fish: è in fondo a ~/.config/fish/conf.d/distrohopper.fish, da riscrivere a mano."
+msgstr[1] "{n} righe di ~/.bashrc non si sono potute convertire per fish: sono in fondo a ~/.config/fish/conf.d/distrohopper.fish, da riscrivere a mano."
+
+msgid "{n} line cannot be converted: it is listed at the end of that file, to rewrite by hand."
+msgid_plural "{n} lines cannot be converted: they are listed at the end of that file, to rewrite by hand."
+msgstr[0] "{n} riga non si può convertire: è elencata in fondo a quel file, da riscrivere a mano."
+msgstr[1] "{n} righe non si possono convertire: sono elencate in fondo a quel file, da riscrivere a mano."
+
+msgid "Use your ~/.bashrc settings in fish too ({n} lines)"
+msgstr "Usa le impostazioni di ~/.bashrc anche in fish ({n} righe)"
+
+msgid "Short command {name} that the old system gave you in the terminal (alias)"
+msgstr "Comando abbreviato {name} che il vecchio sistema ti dava nel terminale (alias)"
+
+msgid "Data disks, permissions (groups), the terminal shell, services that start by themselves, your files in /etc, computer name, time zone and language."
+msgstr "Dischi dati, permessi (gruppi), la shell del terminale, servizi che partono da soli, i tuoi file in /etc, nome del computer, fuso orario e lingua."
+
+msgid "On the old computer your files were in this folder, here they are in your new home: programs that remember the old address keep finding them."
+msgstr "Sul vecchio computer i tuoi file stavano in questa cartella, qui stanno nella nuova home: i programmi che ricordano il vecchio indirizzo continuano a trovarli."
+
+msgid "Keep using {old} in the terminal (here it is {new})"
+msgstr "Continua a usare {old} nel terminale (qui c'è {new})"
+
+msgid "Find your files at their old address too ({path})"
+msgstr "Ritrova i tuoi file anche al vecchio indirizzo ({path})"
+
+msgid "Make the data disk available at {path} at every start"
+msgstr "Rendi disponibile il disco dati in {path} a ogni avvio"
+
+msgid "Left unticked, the terminal stays {new}: the Terminal section writes your {old} settings for it."
+msgstr "Se non la spunti, il terminale resta {new}: la sezione Terminale ci riporta le tue impostazioni di {old}."
+
+msgid "The old address {old} leads to your new home"
+msgstr "Il vecchio indirizzo {old} porta alla tua nuova home"
+
+msgid "The old address {old} now leads to {new}"
+msgstr "Il vecchio indirizzo {old} ora porta a {new}"
+
+msgid "Data disk at {path} (the previous disk settings are kept next to the new ones)"
+msgstr "Disco dati in {path} (le impostazioni dei dischi precedenti restano accanto alle nuove)"
+
+msgid "Use {shell} in the terminal"
+msgstr "Usa {shell} nel terminale"
+
+msgid "The terminal uses {shell} from the next login"
+msgstr "Il terminale usa {shell} dal prossimo accesso"

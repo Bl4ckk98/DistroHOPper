@@ -59,13 +59,23 @@ class ContainersModule(Module):
         for c in list_containers(ctx):
             section.add(
                 Item(
-                    f"img:{c['name']}",
-                    _("Container {name}, with the programs installed in it ({image})").format(
-                        name=c["name"], image=c["image"]
+                    f"dbx:{c['name']}",
+                    _("Container {name}: create it again ({image})").format(name=c["name"], image=c["image"]),
+                    None,
+                    Default.ON,
+                    _(
+                        "Only its name and image: it comes back empty. Choose the next item to keep the programs "
+                        "installed in it too. Without both, it is not created again."
                     ),
+                )
+            )
+            section.add(
+                Item(
+                    f"img:{c['name']}",
+                    _("Container {name}: also the programs installed in it").format(name=c["name"]),
                     None,
                     Default.OFF,
-                    _("Without this item the container is created again, empty, from its original image."),
+                    _("The whole container is saved: it takes more space, but nothing has to be installed again."),
                 )
             )
         if m == "podman":

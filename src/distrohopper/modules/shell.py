@@ -8,7 +8,7 @@ import shlex
 import shutil
 from pathlib import Path
 
-from distrohopper.core.i18n import _
+from distrohopper.core.i18n import _, ngettext
 from distrohopper.core.model import Default, Group, Item, Section
 from distrohopper.core.runner import read_text
 from distrohopper.engine.context import BREW_PREFIX, RunContext
@@ -114,6 +114,133 @@ def add_brew_to_shell(ctx: RunContext) -> None:
             fh.write(f"\n# Homebrew (added by DistroHOPper)\n{line}\n")
 
 
+# ---------------------------------------------------------------- bash to fish
+
+# Tools started with eval "$(tool ... bash ...)": fish runs "tool ... fish | source" instead.
+_FISH_INIT_TOOLS = {
+    "starship",
+    "zoxide",
+    "atuin",
+    "direnv",
+    "fzf",
+    "mise",
+    "rtx",
+    "fnm",
+    "thefuck",
+    "brew",
+    "oh-my-posh",
+}
+_EVAL = re.compile(r"""^(?:.*(?:&&|;)\s*)?eval\s+["']?\$\((?P<cmd>[^)]*)\)["']?\s*$""")
+_ASSIGN = re.compile(r"^(?:export\s+)?(?P<name>[A-Za-z_][A-Za-z0-9_]*)=(?P<value>.*)$")
+_EXPORT_ONLY = re.compile(r"^export\s+(?P<names>[A-Za-z_][A-Za-z0-9_]*(?:\s+[A-Za-z_][A-Za-z0-9_]*)*)\s*$")
+_ONE_LINE_FUNCTION = re.compile(
+    r"^(?:function\s+)?(?P<name>[A-Za-z_][A-Za-z0-9_.-]*)\s*(?:\(\))?\s*\{\s*(?P<body>.+?);?\s*\}\s*$"
+)
+# bash settings that mean nothing to fish: dropped without a word.
+_BASH_ONLY = re.compile(
+    r"^(shopt|set\s+-o|set\s+\+o|bind|complete|stty|"
+    r"(export\s+)?(PS[1-4]|PROMPT_COMMAND|PROMPT_DIRTRIM|HIST[A-Z]*|BASH_[A-Z_]*)=|"
+    r"\[\[?\s*-z\s+\"?\$PS1\"?\s*\]\]?\s*&&\s*return|\[\[\s*\$-\s*!=\s*\*i\*\s*\]\]\s*&&\s*return)"
+)
+_BLOCK_OPEN = re.compile(r"^(if|for|while|until|case|select)\b|\{\s*$|\(\)\s*$")
+_BLOCK_CLOSE = re.compile(r"^(fi|done|esac|\})\b")
+
+
+def _fish_value(value: str) -> str | None:
+    """A bash value for fish, or None when it uses what fish has no equivalent for."""
+    if "`" in value or "$((" in value or re.search(r"\$\{[^}]*[:#%/]", value):
+        return None
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", r"{$\1}", value)
+
+
+def _fish_path(value: str) -> str | None:
+    """PATH=a:$PATH (or $PATH:a) as fish_add_path; None if it is not that simple."""
+    raw = value.strip("'\"")
+    parts = raw.split(":")
+    if "$PATH" not in parts and "${PATH}" not in parts:
+        return None
+    at = parts.index("$PATH") if "$PATH" in parts else parts.index("${PATH}")
+    dirs = [p for p in parts if p not in ("$PATH", "${PATH}")]
+    if not dirs or any(_fish_value(d) is None for d in dirs):
+        return None
+    words = " ".join(_fish_value(d) for d in dirs)
+    return f"fish_add_path --global --path {'--append ' if at == 0 else ''}{words}"
+
+
+def bash_to_fish(lines: list[str]) -> tuple[list[str], list[str]]:
+    """(fish lines, bash lines to fix by hand) for lines of a ~/.bashrc."""
+    out: list[str] = []
+    manual: list[str] = []
+    depth = 0
+    for raw in lines:
+        line = raw.strip()
+        if depth:
+            manual.append(raw)
+            if _BLOCK_CLOSE.match(line):
+                depth -= 1
+            elif _BLOCK_OPEN.search(line) and not line.rstrip(";").endswith(("fi", "done", "esac", "}")):
+                depth += 1
+            continue
+        if not line or line.startswith("#") or _BASH_ONLY.match(line):
+            continue
+        if re.fullmatch(r"umask\s+[0-7]{3,4}", line):
+            out.append(line)
+            continue
+        if re.fullmatch(r"""(?:\.|source)\s+["']?(?:\$HOME|~)/\.cargo/env["']?""", line):
+            out.append("test -f ~/.cargo/env.fish; and source ~/.cargo/env.fish")
+            continue
+        if line.startswith("alias "):
+            if "`" in line:
+                manual.append(raw)
+            else:
+                out.append(line)
+            continue
+        m = _EVAL.match(line)
+        if m:
+            words = m.group("cmd").split()
+            tool = Path(words[0]).name if words else ""
+            if tool in _FISH_INIT_TOOLS:
+                args = ["fish" if w in ("bash", "--bash") and tool != "fzf" else w for w in words[1:]]
+                if tool == "fzf":
+                    args = ["--fish"]
+                elif tool == "brew" and args == ["shellenv"]:
+                    args = ["shellenv", "fish"]
+                cmd = shlex.join([words[0], *args])
+                guard = f"test -x {words[0]}" if "/" in words[0] else f"type -q {tool}"
+                out.append(f"{guard}; and {cmd} | source")
+            else:
+                manual.append(raw)
+            continue
+        m = _ASSIGN.match(line)
+        if m and not re.search(r"\s(&&|\|\||;)\s", line):
+            name, value = m.group("name"), m.group("value")
+            if name == "PATH":
+                fish = _fish_path(value)
+            else:
+                v = _fish_value(value)
+                fish = f"set -gx {name} {v}" if v is not None else None
+            if fish:
+                out.append(fish)
+            else:
+                manual.append(raw)
+            continue
+        m = _EXPORT_ONLY.match(line)
+        if m:
+            out += [f"set -gx {n} ${n}" for n in m.group("names").split() if n != "PATH"]
+            continue
+        m = _ONE_LINE_FUNCTION.match(line)
+        if m and not re.search(r"`|\[\[|\$\{|\$\(\(", m.group("body")):
+            body = m.group("body").replace('"$@"', "$argv").replace("$@", "$argv")
+            body = re.sub(r'"\$([1-9])"', r"$argv[\1]", body)
+            body = re.sub(r"\$([1-9])", r"$argv[\1]", body)
+            out.append(f"function {m.group('name')}; {body}; end")
+            continue
+        if _BLOCK_OPEN.search(line) and not _BLOCK_CLOSE.search(line.split(";")[-1].strip() or "x"):
+            depth = 1
+        manual.append(raw)
+    return out, manual
+
+
 class ShellModule(Module):
     id = "shell"
     group = Group.APPS
@@ -178,7 +305,9 @@ class ShellModule(Module):
                 section.add(
                     Item(
                         f"alias:{name}",
-                        _("Alias {name} that the old system gave you").format(name=name),
+                        _("Short command {name} that the old system gave you in the terminal (alias)").format(
+                            name=name
+                        ),
                         None,
                         Default.ON,
                         line,
@@ -198,7 +327,44 @@ class ShellModule(Module):
                         _("It was enabled by the distribution, not by your files."),
                     )
                 )
+        port = self._fish_port(ctx, copy)
+        if port is not None and (port[0] or port[1]):
+            converted, manual = port
+            note = _(
+                "Here the terminal uses fish, which does not read ~/.bashrc. Aliases, variables, folders added to "
+                "PATH and the start of tools like starship or zoxide are written for fish in "
+                "~/.config/fish/conf.d/distrohopper.fish."
+            )
+            if manual:
+                note += " " + ngettext(
+                    "{n} line cannot be converted: it is listed at the end of that file, to rewrite by hand.",
+                    "{n} lines cannot be converted: they are listed at the end of that file, to rewrite by hand.",
+                    len(manual),
+                ).format(n=len(manual))
+            section.add(
+                Item(
+                    "fish:bashrc",
+                    _("Use your ~/.bashrc settings in fish too ({n} lines)").format(n=len(converted)),
+                    None,
+                    Default.ON,
+                    note,
+                )
+            )
         return section if section.items else None
+
+    def _fish_port(self, ctx: RunContext, copy: CopyReader) -> tuple[list[str], list[str]] | None:
+        """(fish lines, lines to rewrite by hand) of your bash settings, when bash was the shell and fish is now."""
+        src = copy.manifest.get("source") or {}
+        if Path(src.get("login_shell", "")).name != "bash" or Path(ctx.system.login_shell).name != "fish":
+            return None
+        lines: list[str] = []
+        for rel in (".bashrc", ".bash_aliases"):
+            old = self._old_file(ctx, copy, rel)
+            if old is None:
+                continue
+            base = read_text(ctx.lists / "skel" / rel)
+            lines += strip_block(added_lines(base, old) if base else old.splitlines())
+        return bash_to_fish(lines)
 
     def _alias_works(self, ctx: RunContext, value: str) -> bool:
         for path in re.findall(r"/[A-Za-z0-9._/-]+", value):
@@ -242,7 +408,7 @@ class ShellModule(Module):
                 existing = [line for line in _block_of(bashrc) if not line.startswith("# ")]
                 write_block(bashrc, "\n".join(existing + extra_bash), origin)
                 ctx.events.ok(_("Aliases and terminal tools added to ~/.bashrc"))
-        self._port_to_fish(ctx, copy, [x for x in extra_fish if x])
+        self._write_fish(ctx, copy, "fish:bashrc" in items, [x for x in extra_fish if x])
 
     def _merge(self, ctx: RunContext, copy: CopyReader, rel: str, origin: str, extra: list[str]) -> None:
         old = self._old_file(ctx, copy, rel)
@@ -287,34 +453,37 @@ class ShellModule(Module):
             )
         )
 
-    def _port_to_fish(self, ctx: RunContext, copy: CopyReader, extra_fish: list[str]) -> None:
+    def _write_fish(self, ctx: RunContext, copy: CopyReader, port: bool, extra_fish: list[str]) -> None:
         src = copy.manifest.get("source") or {}
         old_shell = Path(src.get("login_shell", "")).name
         plan = ctx.state.get("plan")
         final = old_shell if plan is not None and plan.has("system", "shell") else Path(ctx.system.login_shell).name
-        if old_shell != "bash" or final != "fish":
+        converted, manual = (self._fish_port(ctx, copy) or ([], [])) if port else ([], [])
+        if final != "fish" and not converted and not manual:
             return
-        lines = []
-        for rel in (".bashrc", ".bash_aliases"):
-            for line in (self._old_file(ctx, copy, rel) or "").splitlines():
-                s = line.strip()
-                if re.match(r"^(alias [A-Za-z0-9_.-]+=|export [A-Za-z_][A-Za-z0-9_]*=)", s) and not re.search(
-                    r"\$\{|`|&&|\|\||\[\[", s
-                ):
-                    lines.append(s)
-        lines += extra_fish
-        if not lines:
+        lines = converted + [x for x in extra_fish if x not in converted]
+        if not lines and not manual:
             return
+        text = "# " + _("Brought from bash on the old system by DistroHOPper: fish reads this file at every start.")
+        text += "\n" + "\n".join(lines) + "\n"
+        if manual:
+            text += "\n# " + _("Lines of ~/.bashrc to rewrite by hand for fish:") + "\n"
+            text += "\n".join(f"# {line}" for line in manual) + "\n"
         if not ctx.dry_run:
             dest = ctx.home / ".config/fish/conf.d/distrohopper.fish"
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_text(
-                "# Aliases and variables brought from bash on the old system (DistroHOPper).\n"
-                + "\n".join(lines)
-                + "\n",
-                encoding="utf-8",
+            dest.write_text(text, encoding="utf-8")
+        ctx.events.ok(_("Your bash settings written for fish (~/.config/fish/conf.d/distrohopper.fish)"))
+        if manual:
+            ctx.events.manual(
+                ngettext(
+                    "{n} line of ~/.bashrc could not be converted for fish: it is at the end of "
+                    "~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand.",
+                    "{n} lines of ~/.bashrc could not be converted for fish: they are at the end of "
+                    "~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand.",
+                    len(manual),
+                ).format(n=len(manual))
             )
-        ctx.events.ok(_("Bash aliases and variables copied for fish (~/.config/fish/conf.d/distrohopper.fish)"))
 
 
 def _block_of(path: Path) -> list[str]:

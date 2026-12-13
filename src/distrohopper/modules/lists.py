@@ -191,6 +191,34 @@ def data_disks_fstab(ctx: RunContext) -> list[str]:
     return out
 
 
+def chosen_containers(ctx: RunContext, boxes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The containers to create again on the new system: those chosen in this copy (all, without a choice)."""
+    plan = ctx.state.get("plan")
+    if plan is None:
+        return boxes
+    chosen = {i.split(":", 1)[1] for i in plan.items("containers") if i.startswith(("dbx:", "img:"))}
+    return [b for b in boxes if b.get("name") in chosen]
+
+
+def keep_chosen_brew(ctx: RunContext, brewfile: Path) -> None:
+    """Leave out of the Brewfile the Homebrew packages that were offered for this copy and not chosen."""
+    inv, plan = ctx.state.get("export_inventory"), ctx.state.get("plan")
+    section = inv.section("brew") if inv is not None else None
+    if section is None or plan is None or not brewfile.is_file():
+        return
+    offered, chosen = {i.id for i in section.items}, set(plan.items("brew"))
+    lines = []
+    for line in brewfile.read_text(encoding="utf-8").splitlines():
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0] in ("brew", "cask"):
+            name = parts[1].split(",")[0].strip().strip('"')
+            item = f"{parts[0]}:{name}"
+            if item in offered and item not in chosen:
+                continue
+        lines.append(line)
+    brewfile.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def write_lists(ctx: RunContext, folder: Path) -> dict[str, Any]:
     """Fill ``folder`` with the lists. Returns a short summary for the log."""
     r, sysi = ctx.runner, ctx.system
@@ -251,9 +279,10 @@ def write_lists(ctx: RunContext, folder: Path) -> dict[str, Any]:
         _write(folder / "nix.txt", r.query(["nix", "profile", "list"]).out)
     if r.which("brew"):
         r.query(["brew", "bundle", "dump", "--force", f"--file={folder / 'Brewfile'}"], timeout=300)
+        keep_chosen_brew(ctx, folder / "Brewfile")
 
     write_json(folder / "tools.json", [c for c in ctx.kb.tool_commands() if r.which(c)])
-    write_json(folder / "distrobox.json", list_containers(ctx))
+    write_json(folder / "distrobox.json", chosen_containers(ctx, list_containers(ctx)))
 
     if Path("/etc/skel").is_dir():
         shutil.copytree("/etc/skel", folder / "skel", symlinks=True, ignore_dangling_symlinks=True)

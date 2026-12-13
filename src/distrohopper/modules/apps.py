@@ -24,6 +24,33 @@ def _json(path: Path, default: Any) -> Any:
         return default
 
 
+_APP_DIRS = ("/usr/share/applications", "/usr/local/share/applications")
+
+
+def native_app(ctx: RunContext, app_id: str) -> str:
+    """Where the program of the Flatpak ``app_id`` is already installed outside Flatpak ("" if nowhere).
+
+    KDE and GNOME apps name their menu entry after the Flatpak id (org.kde.filelight.desktop) in
+    their system package too; other apps are known by their commands (the profiles table).
+    """
+    for folder in _APP_DIRS:
+        entry = Path(folder) / f"{app_id}.desktop"
+        if entry.is_file():
+            return str(entry)
+    for p in ctx.kb.profiles:
+        if p.flatpak == app_id:
+            for command in p.commands:
+                path = ctx.runner.which(command)
+                if path and "/flatpak/" not in os.path.realpath(path):
+                    return path
+    return ""
+
+
+def flatpak_names(app_ids: Any) -> set[str]:
+    """The last part of Flatpak ids, in lower case (org.kde.filelight: filelight), to match package names."""
+    return {i.rsplit(".", 1)[-1].lower() for i in app_ids}
+
+
 def _plan_has(ctx: RunContext, category: str, item: str | None = None) -> bool:
     plan = ctx.state.get("plan")
     if plan is None:
@@ -77,6 +104,7 @@ class ProgramsModule(Module):
         manager = ctx.system.package_manager
         candidates = self._candidates(ctx, copy)
         installed = ctx.pm.installed()
+        as_flatpak = flatpak_names(a.id for a in flatpak.apps(ctx.runner)) if ctx.runner.which("flatpak") else set()
         available = ctx.pm.available()
         repo, aur, missing = [], [], []
         for name, origin in sorted(candidates.items()):
@@ -84,8 +112,8 @@ class ProgramsModule(Module):
                 if name[4:] not in installed:
                     aur.append((name[4:], origin))
                 continue
-            if name in installed:
-                continue
+            if name in installed or name.lower() in as_flatpak:
+                continue  # installed here, as a package or as a Flatpak app
             if available is None or name in available:
                 repo.append((name, origin))
             else:
@@ -319,8 +347,8 @@ class FlatpakAppsModule(Module):
         installed_ids = {i for i, _inst in here}
         section = self.section()
         for app in data.get("apps") or []:
-            if app["id"] in installed_ids:
-                continue
+            if app["id"] in installed_ids or native_app(ctx, app["id"]):
+                continue  # already here, as a Flatpak or as a system program
             label = app.get("name") or app["id"]
             if app.get("installation") == "user":
                 label = _("{name} (for your user only)").format(name=label)
@@ -340,7 +368,7 @@ class FlatpakAppsModule(Module):
             section.add(
                 Item(
                     f"rt:{rt['ref']}",
-                    _("Extension {id}").format(id=ref_id),
+                    _("Flatpak add-on {id}").format(id=ref_id),
                     None,
                     Default.ON,
                     _("Installed by hand on the old system (themes, plugins, Vulkan layers)."),
@@ -433,6 +461,7 @@ class FlatpakAppsModule(Module):
 class BrewModule(Module):
     id = "brew"
     group = Group.APPS
+    export_order = 75
     restore_order = 100
 
     def title(self) -> str:
@@ -440,6 +469,24 @@ class BrewModule(Module):
 
     def description(self) -> str:
         return _("Packages installed with Homebrew. If Homebrew is missing, it is installed in its standard place.")
+
+    def export_inventory(self, ctx: RunContext, sizes: bool) -> Section | None:
+        """The packages installed on purpose with Homebrew: the copy keeps the chosen ones."""
+        if not ctx.runner.which("brew"):
+            return None
+        section = self.section()
+        for kind, args in (("brew", ["leaves", "--installed-on-request"]), ("cask", ["list", "--cask", "-1"])):
+            for name in ctx.runner.query(["brew", *args], timeout=120).lines():
+                name = name.strip()
+                if name:
+                    section.add(Item(f"{kind}:{name}", name + (" (cask)" if kind == "cask" else ""), None))
+        return section if section.items else None
+
+    def export_run(self, ctx: RunContext, items: list[str], writer: Any, manifest: dict[str, Any]) -> None:
+        # The Brewfile in the lists keeps only these (see lists.keep_chosen_brew).
+        from distrohopper.modules.base import record
+
+        record(manifest, self.id, [], [{"id": i, "label": i.split(":", 1)[1]} for i in items])
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         brewfile = ctx.lists / "Brewfile"
@@ -597,12 +644,13 @@ class ProfilesModule(Module):
     restore_order = 95
 
     def title(self) -> str:
-        return _("App profiles between Flatpak, Snap and native versions")
+        return _("Your data in apps installed another way")
 
     def description(self) -> str:
         return _(
-            "If this system uses another version of an app (for example native Firefox instead of Flatpak), "
-            "its profile is moved where the new version looks for it."
+            "Firefox, Discord and other apps can be installed as Flatpak, as Snap or as a system program, and "
+            "each way keeps your data (bookmarks, logins, settings) in a different folder. If an app is installed "
+            "here in another way than before, your data is moved where it looks for it."
         )
 
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
@@ -616,10 +664,12 @@ class ProfilesModule(Module):
                 section.add(
                     Item(
                         p.name,
-                        _("{name}: move the profile if this system uses another version").format(name=p.name),
+                        _("{name}: find your data even if it is installed differently here").format(name=p.name),
                         None,
                         Default.ON,
-                        _("Native ~/{native}, Flatpak ~/{flatpak}").format(native=p.native, flatpak=p.flatpak_path),
+                        _("Folders: ~/{native} for the system program, ~/{flatpak} for the Flatpak.").format(
+                            native=p.native, flatpak=p.flatpak_path
+                        ),
                     )
                 )
         return section if section.items else None
