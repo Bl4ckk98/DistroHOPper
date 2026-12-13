@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections import deque
 
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QFont
@@ -82,6 +83,11 @@ class RunView(QWidget):
         self.bar.setTextVisible(False)
         self.bar.setAccessibleName(_("Progress"))
         rl.addWidget(self.bar)
+        # What is happening now (the app being installed, the service being stopped)...
+        self.activity = label("")
+        self.activity.hide()
+        rl.addWidget(self.activity)
+        # ...and how far along: percentage, amount, speed, time left.
         self.detail = label("", "muted")
         rl.addWidget(self.detail)
         self.auth = Banner("caution", "")
@@ -108,6 +114,8 @@ class RunView(QWidget):
 
         self._rows: dict[str, QListWidgetItem] = {}
         self._started = 0.0
+        self._step_started = 0.0
+        self._samples: deque[tuple[float, int]] = deque()  # (time, bytes done) of the last seconds, for the speed
         self._clock = QTimer(self)
         self._clock.timeout.connect(self._tick)
 
@@ -128,6 +136,7 @@ class RunView(QWidget):
         self.log.clear()
         self._rows.clear()
         self.current.setText(title)
+        self._set_activity("")
         self.detail.setText("")
         self.auth.set("caution", "")
         self.bar.setRange(0, 0)
@@ -147,6 +156,41 @@ class RunView(QWidget):
         self.bar.setValue(100)
         self.auth.set("caution", "")
 
+    def _set_activity(self, text: str) -> None:
+        self.activity.setText(text)
+        self.activity.setVisible(bool(text))
+
+    def _progress_parts(self, ev: Progress) -> list[str]:
+        """Percentage, amount, speed and time left; speed and time are worked out here when not given."""
+        now = time.monotonic()
+        parts = []
+        if ev.fraction is not None:
+            parts.append(f"{int(ev.fraction * 100)}%")
+        if ev.total:
+            parts.append(_("{done} of {total}").format(done=fmt.size(ev.done), total=fmt.size(ev.total)))
+        elif ev.done:
+            parts.append(fmt.size(ev.done))
+        rate = ev.rate
+        if ev.done:
+            self._samples.append((now, ev.done))
+            while len(self._samples) > 2 and now - self._samples[0][0] > 30:
+                self._samples.popleft()
+            first_t, first_done = self._samples[0]
+            if not rate and now - first_t >= 3 and ev.done > first_done:
+                rate = (ev.done - first_done) / (now - first_t)
+        if rate:
+            parts.append(fmt.rate(rate))
+        left = None
+        if ev.total and rate and ev.done < ev.total:
+            left = (ev.total - ev.done) / rate
+        elif ev.fraction and 0.02 <= ev.fraction < 1:
+            spent = now - self._step_started
+            if spent >= 20:
+                left = spent * (1 - ev.fraction) / ev.fraction
+        if left is not None and left >= 1:
+            parts.append(_("about {time} left").format(time=fmt.duration(left)))
+        return parts
+
     def on_event(self, ev: Event) -> None:
         t = theme.tokens()
         if isinstance(ev, StepStarted):
@@ -157,7 +201,10 @@ class RunView(QWidget):
             self._rows[ev.key] = row
             self.current.setText(ev.title)
             self.bar.setRange(0, 0)
+            self._set_activity("")
             self.detail.setText("")
+            self._step_started = time.monotonic()
+            self._samples.clear()
             self.log.appendPlainText(f"\n==> {ev.title}")
         elif isinstance(ev, StepFinished):
             row = self._rows.get(ev.key)
@@ -178,20 +225,13 @@ class RunView(QWidget):
             else:
                 self.bar.setRange(0, 1000)
                 self.bar.setValue(int(ev.fraction * 1000))
-            parts = []
-            if ev.total:
-                parts.append(_("{done} of {total}").format(done=fmt.size(ev.done), total=fmt.size(ev.total)))
-            elif ev.done:
-                parts.append(fmt.size(ev.done))
-            if ev.rate:
-                parts.append(fmt.rate(ev.rate))
-            if ev.fraction is not None:
-                parts.insert(0, f"{int(ev.fraction * 100)}%")
-            self.detail.setText(", ".join(parts))
+            if ev.detail:
+                self._set_activity(ev.detail)
+            self.detail.setText(", ".join(self._progress_parts(ev)))
         elif isinstance(ev, Notice):
             self.log.appendPlainText(f"  [{ev.level}] {ev.text}")
             if ev.level == Level.INFO:
-                self.detail.setText(ev.text)
+                self._set_activity(ev.text)
                 return
             status = _level_status(ev.level)
             item = QListWidgetItem(icons.icon(_LEVEL_ICON[ev.level], status_color(status), 18), ev.text)

@@ -213,7 +213,7 @@ def op_flatpak_install(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     if remote != "flathub" and url.startswith("https://"):
         ctx.run(["flatpak", "remote-add", "--system", "--if-not-exists", remote, url])
     base = ["flatpak", "install", "--system", "-y", "--noninteractive"]
-    if ctx.run([*base, remote, *refs]) == 0:
+    if len(refs) > 1 and ctx.run([*base, remote, *refs]) == 0:
         return {"installed": refs, "failed": []}
     installed, failed = [], []
     for ref in refs:

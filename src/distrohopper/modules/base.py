@@ -76,6 +76,12 @@ def report_tree(ctx: RunContext, title: str, res: TreeResult, restore: bool = Fa
                 what=title, error=res.message.splitlines()[-1] if res.message else "?"
             )
         )
+    elif res.partial and res.message:
+        ctx.events.warning(
+            _("{what}: some files could not be read or written, see the log ({error})").format(
+                what=title, error=res.message.splitlines()[-1]
+            )
+        )
     elif res.partial:
         ctx.events.warning(_("{what}: some files could not be read or written, see the log").format(what=title))
     elif restore and ctx.dry_run:

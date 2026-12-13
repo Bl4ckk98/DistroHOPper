@@ -15,7 +15,13 @@ from distrohopper.core.patterns import Matcher
 from distrohopper.engine.context import RunContext
 from distrohopper.modules.base import Module, record, report_tree
 from distrohopper.modules.common import LARGE_ITEM, STEAM_BASES, matches_any, progress, sizes, steam_dirs
-from distrohopper.modules.session import close_flatpak_apps, close_steam, stop_desktop_services, stop_plasma
+from distrohopper.modules.session import (
+    close_flatpak_apps,
+    close_steam,
+    restart_plasma,
+    stop_desktop_services,
+    stop_plasma,
+)
 from distrohopper.modules.shell import shell_files_to_merge
 from distrohopper.storage.base import CopyReader, CopyWriter
 from distrohopper.system import flatpak
@@ -281,7 +287,11 @@ class ConfigModule(TreeModule):
         stop_desktop_services(ctx)
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
-        super().restore_run(ctx, items, copy)
+        try:
+            super().restore_run(ctx, items, copy)
+        finally:
+            # Back right away, even after a failure: the rest of the restore can take long, with a black screen.
+            restart_plasma(ctx)
         dconf = ctx.lists / "dconf.ini"
         if dconf.is_file() and ctx.runner.which("dconf") and "_base" in items:
             if ctx.dry_run or ctx.runner.run(["dconf", "load", "/"], input=dconf.read_text(encoding="utf-8")).ok:
@@ -299,7 +309,7 @@ class FlatpakDataModule(TreeModule):
     restore_order = 50
 
     def title(self) -> str:
-        return _("Flatpak app data (browsers included)")
+        return _("Flatpak app data")
 
     def description(self) -> str:
         return _(

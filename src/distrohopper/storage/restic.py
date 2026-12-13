@@ -58,6 +58,15 @@ class Restic:
         self.runner = runner
         self.password = password
         self.ssh_program = ssh_program
+        self._version: tuple[int, int, int] | None = None
+
+    def version(self) -> tuple[int, int, int]:
+        """The version of this restic, (0, 0, 0) if it cannot be read."""
+        if self._version is None:
+            from distrohopper.storage.restic_bin import version
+
+            self._version = version(self.runner, self.binary) or (0, 0, 0)
+        return self._version
 
     def env(self) -> dict[str, str]:
         env = {
@@ -543,19 +552,34 @@ class ResticReader(CopyReader):
         work = Path(tempfile.mkdtemp(prefix=f".restore-{category}-", dir=self.staging))
         try:
             args = ["restore", f"{snapshot}:{src_root}", "--target", str(work)]
+            if self.restic.version() >= (0, 17, 0):
+                # Only the user.* attributes, as rsync does for a normal user: the security.selinux labels
+                # of a copy made on Fedora cannot be set on a system without SELinux, and each would be an error.
+                args += ["--include-xattr", "user.*"]
             for r in roots:
                 args += ["--include", f"/{r}"]
+            errors: list[str] = []
 
             def on_message(msg: dict[str, Any]) -> None:
-                if msg.get("message_type") == "status" and on_progress:
+                kind = msg.get("message_type")
+                if kind == "status" and on_progress:
                     total = int(msg.get("total_bytes") or 0)
                     done = int(msg.get("bytes_restored") or 0)
                     on_progress(float(msg.get("percent_done") or 0), done, total, 0.0)
+                elif kind == "error":
+                    errors.append(restore_error(msg, (src_root, str(work))))
+                    self.runner._say(f"  restic: {errors[-1]}")
 
             rc = self.restic.stream_json(args, on_message)
-            if rc != 0:
-                return TreeResult(ok=False, message=f"restic restore exit code {rc}")
-            return merge_tree(work, home, roots, backup_dir=backup_dir, excludes=matcher, move=True)
+            if rc == 0:
+                return merge_tree(work, home, roots, backup_dir=backup_dir, excludes=matcher, move=True)
+            if rc == 1 and errors and any(work.iterdir()):
+                # Some files failed, the others are there: put back what was restored rather than nothing.
+                result = merge_tree(work, home, roots, backup_dir=backup_dir, excludes=matcher, move=True)
+                result.partial = True
+                result.message = result.message or _restore_errors_text(errors)
+                return result
+            return TreeResult(ok=False, message=_restore_errors_text(errors) or f"restic restore exit code {rc}")
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
@@ -582,6 +606,31 @@ class ResticReader(CopyReader):
 
     def tree_size(self, category: str, root: str) -> int | None:
         return None
+
+
+def restore_error(msg: dict[str, Any], roots: tuple[str, ...] = ()) -> str:
+    """One error of "restic restore --json" as text: the file, as a path of the home, and what went wrong.
+
+    ``roots``: folders the path may start with (the folder of the snapshot, the temporary target).
+    """
+    err = msg.get("error")
+    text = str((err.get("message") if isinstance(err, dict) else err) or "?").strip()
+    item = str(msg.get("item") or "")
+    for root in roots:
+        root = root.rstrip("/")
+        if root and item.startswith(root + "/"):
+            item = item[len(root) :]
+            break
+    if item.startswith("/"):
+        item = "~" + item
+    return f"{item}: {text}" if item else text
+
+
+def _restore_errors_text(errors: list[str]) -> str:
+    if not errors:
+        return ""
+    more = f" (+{len(errors) - 1})" if len(errors) > 1 else ""
+    return f"{errors[0]}{more}"
 
 
 def read_public_info(target: Target, copy_dir: str, runner: Runner) -> dict[str, Any] | None:

@@ -2469,8 +2469,8 @@ msgid "Files in ~/.config, ~/.local and the hidden files of the home: desktop la
 msgstr "File in ~/.config, ~/.local e file nascosti della home: disposizione del desktop, temi, scorciatoie, terminale e impostazioni di ogni programma. Le cache sono escluse."
 
 #: distrohopper/modules/homedata.py:285
-msgid "Flatpak app data (browsers included)"
-msgstr "Dati delle app Flatpak (browser compresi)"
+msgid "Flatpak app data"
+msgstr "Dati delle app Flatpak"
 
 #: distrohopper/modules/homedata.py:288
 msgid "The content of ~/.var/app: for browsers this means tabs, sessions, extensions and logins. Caches are left out."
@@ -3469,3 +3469,19 @@ msgid "{n} line cannot be converted: it is listed at the end of that file, to re
 msgid_plural "{n} lines cannot be converted: they are listed at the end of that file, to rewrite by hand."
 msgstr[0] "{n} riga non si può convertire: è elencata in fondo a quel file, da riscrivere a mano."
 msgstr[1] "{n} righe non si possono convertire: sono elencate in fondo a quel file, da riscrivere a mano."
+
+#: distrohopper/gui/widgets/runview.py
+msgid "about {time} left"
+msgstr "ne mancano circa {time}"
+
+#: distrohopper/modules/apps.py
+msgid "Installing {name} ({n} of {total})"
+msgstr "Installazione di {name} ({n} di {total})"
+
+#: distrohopper/modules/base.py
+msgid "{what}: some files could not be read or written, see the log ({error})"
+msgstr "{what}: alcuni file non sono stati letti o scritti, vedi il registro ({error})"
+
+#: distrohopper/modules/session.py
+msgid "Plasma panel started again"
+msgstr "Pannello di Plasma riavviato"

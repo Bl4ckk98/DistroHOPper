@@ -482,53 +482,74 @@ class FlatpakAppsModule(Module):
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
         data = _json(ctx.lists / "flatpak.json", {})
         urls = {r["name"]: r.get("url", "") for r in data.get("remotes") or []}
-        groups: dict[tuple[str, str], list[str]] = {}
+        # (installation, remote, ref, name shown while it installs), one at a time: the step can take long,
+        # and the window says which app is being installed and how many are left.
+        todo: list[tuple[str, str, str, str]] = []
         for app in data.get("apps") or []:
             if app["id"] in items:
-                groups.setdefault((app.get("installation", "system"), app.get("origin", "flathub")), []).append(
-                    f"{app['id']}//{app.get('branch') or 'stable'}"
+                todo.append(
+                    (
+                        app.get("installation", "system"),
+                        app.get("origin", "flathub"),
+                        f"{app['id']}//{app.get('branch') or 'stable'}",
+                        app.get("name") or app["id"],
+                    )
                 )
         for rt in data.get("runtimes") or []:
             if f"rt:{rt['ref']}" in items:
-                groups.setdefault((rt.get("installation", "system"), "flathub"), []).append(
-                    rt["ref"].removeprefix("runtime/")
-                )
-        for (installation, remote), refs in sorted(groups.items()):
+                ref = rt["ref"].removeprefix("runtime/")
+                todo.append((rt.get("installation", "system"), "flathub", ref, ref.split("/")[0]))
+        todo.sort(key=lambda t: (t[0], t[1]))
+        installed: list[str] = []
+        failed: list[str] = []
+        user_ready = False
+        no_admin = False  # the administrator password was not given: one warning says it, for all of them
+        for n, (installation, remote, ref, name) in enumerate(todo, 1):
             ctx.events.check_cancel()
+            if installation == "system" and no_admin:
+                continue
+            ctx.events.progress(
+                (n - 1) / len(todo),
+                detail=_("Installing {name} ({n} of {total})").format(name=name, n=n, total=len(todo)),
+            )
             if installation == "system":
                 res = ctx.admin(
                     "flatpak.install",
                     _("Flatpak apps from {remote}").format(remote=remote),
                     remote=remote,
                     url=urls.get(remote, ""),
-                    refs=refs,
+                    refs=[ref],
                 )
-                installed = res.get("installed", []) if res else []
-                failed = res.get("failed", []) if res else []
+                if res is None:
+                    no_admin = True
+                    continue
+                ok = ref in (res.get("installed") or [])
             else:
                 if not ctx.runner.which("flatpak") and not ctx.dry_run:
                     ctx.events.warning(_("Flatpak is not installed: apps for your user were not installed"))
-                    continue
-                ctx.runner.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", flatpak.FLATHUB_URL])
-                base = ["flatpak", "install", "--user", "-y", "--noninteractive"]
-                if ctx.runner.run([*base, remote, *refs]).ok:
-                    installed, failed = refs, []
-                else:
-                    installed, failed = [], []
-                    for ref in refs:
-                        ok = (
-                            ctx.runner.run([*base, remote, ref]).ok
-                            or ctx.runner.run([*base, "flathub", ref.split("//")[0]]).ok
-                        )
-                        (installed if ok else failed).append(ref)
-            if installed:
-                ctx.events.ok(
-                    ngettext("{n} Flatpak app installed", "{n} Flatpak apps installed", len(installed)).format(
-                        n=len(installed)
+                    break
+                if not user_ready:
+                    ctx.runner.run(
+                        ["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", flatpak.FLATHUB_URL]
                     )
+                    user_ready = True
+                base = ["flatpak", "install", "--user", "-y", "--noninteractive"]
+                ok = (
+                    ctx.runner.run([*base, remote, ref]).ok or ctx.runner.run([*base, "flathub", ref.split("//")[0]]).ok
                 )
-            for ref in failed:
-                ctx.events.warning(_("Flatpak app not installed: {id}").format(id=ref.split("//")[0]))
+            if ok:
+                installed.append(name)
+            elif not ctx.dry_run:
+                failed.append(name)
+                ctx.events.warning(_("Flatpak app not installed: {id}").format(id=name))
+        if todo:
+            ctx.events.progress(1.0)
+        if installed:
+            ctx.events.ok(
+                ngettext("{n} Flatpak app installed", "{n} Flatpak apps installed", len(installed)).format(
+                    n=len(installed)
+                )
+            )
         self._overrides(ctx)
 
     def _overrides(self, ctx: RunContext) -> None:

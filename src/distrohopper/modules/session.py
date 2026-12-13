@@ -36,6 +36,7 @@ def restart_plasma(ctx: RunContext) -> None:
             r.run(["kstart", "plasmashell"])
         else:
             r.run(["setsid", "-f", "plasmashell"])
+    ctx.events.info(_("Plasma panel started again"))
 
 
 def stop_desktop_services(ctx: RunContext) -> None:
