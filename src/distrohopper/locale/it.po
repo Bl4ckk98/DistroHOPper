@@ -527,6 +527,20 @@ msgstr "Destinazione: {where} ({kind})"
 msgid "To write: {need}"
 msgstr "Da scrivere: {need}"
 
+#: distrohopper/engine/runs.py:524
+msgid "Could not log in to {host} with an SSH key. Type the password, or set up a key (ssh-copy-id {args}) and try again."
+msgstr "Accesso a {host} con la chiave SSH non riuscito. Scrivi la password, oppure configura una chiave (ssh-copy-id {args}) e riprova."
+
+msgid "Could not log in to {host}: check the user and the password."
+msgstr "Accesso a {host} non riuscito: controlla l'utente e la password."
+
+msgid "{host} does not match the identity this computer knew for it: if it was reinstalled, remove the old one with ssh-keygen -R {known} and try again."
+msgstr "{host} non corrisponde all'identità che questo computer conosceva: se è stato reinstallato, togli quella vecchia con ssh-keygen -R {known} e riprova."
+
+#: distrohopper/engine/runs.py:527
+msgid "The server {host} does not answer. Check the address, the port and that it is switched on."
+msgstr "Il server {host} non risponde. Controlla l'indirizzo, la porta e che sia acceso."
+
 #: distrohopper/engine/runs.py:649
 msgid "Your {old} settings are in place: install {old} and choose it on the login screen to use them."
 msgstr "Le tue impostazioni di {old} sono al loro posto: installa {old} e sceglilo nella schermata di accesso per usarle."
@@ -1651,6 +1665,21 @@ msgstr "utente@server:/cartella/per/le/copie"
 msgid "SSH address"
 msgstr "Indirizzo SSH"
 
+msgid "Port"
+msgstr "Porta"
+
+msgid "SSH port"
+msgstr "Porta SSH"
+
+msgid "SSH password"
+msgstr "Password SSH"
+
+msgid "Password (empty: log in with an SSH key)"
+msgstr "Password (vuota: accesso con la chiave SSH)"
+
+msgid "The SSH password could not be saved in the keyring: later copies of this job will not be able to log in to the server."
+msgstr "Non è stato possibile salvare la password SSH nel portachiavi: le prossime copie di questo lavoro non potranno accedere al server."
+
 #: distrohopper/gui/widgets/places.py:153
 msgid "Folder for the copy"
 msgstr "Cartella per la copia"
@@ -1762,6 +1791,10 @@ msgstr "Ripristinala con legacy/migrazione-linux-v2.sh, il programma che l'ha cr
 #: distrohopper/gui/widgets/places.py:325
 msgid "Looking on {host}..."
 msgstr "Cerco su {host}..."
+
+#: distrohopper/gui/widgets/places.py:332
+msgid "No copy found there, or the server cannot be reached: check address, port and password."
+msgstr "Nessuna copia trovata lì, oppure il server non è raggiungibile: controlla indirizzo, porta e password."
 
 #: distrohopper/gui/widgets/places.py:100
 msgid "Selected folder"
@@ -1967,10 +2000,6 @@ msgstr "App ed estensioni Flatpak (temi, plugin) del vecchio sistema che qui non
 msgid "Homebrew"
 msgstr "Homebrew"
 
-#: distrohopper/modules/apps.py:442
-msgid "Packages installed with Homebrew. If Homebrew is missing, it is installed in its standard place."
-msgstr "Pacchetti installati con Homebrew. Se Homebrew manca, viene installato nella sua posizione standard."
-
 #: distrohopper/modules/apps.py:505
 msgid "Developer tools"
 msgstr "Strumenti per sviluppatori"
@@ -2002,10 +2031,6 @@ msgstr "Ogni app trova già il suo profilo"
 #: distrohopper/modules/apps.py:346
 msgid "Installed by hand on the old system (themes, plugins, Vulkan layers)."
 msgstr "Installata a mano sul vecchio sistema (temi, plugin, livelli Vulkan)."
-
-#: distrohopper/modules/apps.py:474
-msgid "Install Homebrew, then run: brew bundle install --file=<copy>/lists/Brewfile"
-msgstr "Installa Homebrew, poi esegui: brew bundle install --file=<copia>/lists/Brewfile"
 
 #: distrohopper/modules/apps.py:479
 msgid "Homebrew could not be installed"
@@ -2114,6 +2139,10 @@ msgstr "Da AUR: {names}"
 #: distrohopper/modules/apps.py:333
 msgid "{id} from {origin}"
 msgstr "{id} da {origin}"
+
+#: distrohopper/modules/apps.py:343
+msgid "Flatpak add-on {id}"
+msgstr "Componente aggiuntivo Flatpak {id}"
 
 #: distrohopper/modules/apps.py:370
 msgid "Flatpak apps from {remote}"
@@ -2247,6 +2276,10 @@ msgstr "{what}: {files} file ({size}), di cui {replaced} sostituiscono file già
 msgid "Final checks"
 msgstr "Controlli finali"
 
+#: distrohopper/modules/checks.py:130
+msgid "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes and fonts, and fixes the settings that point to the old address of your files."
+msgstr "Sistema le voci del menu e dell'avvio automatico, recupera gli sfondi, controlla temi e caratteri mancanti e corregge le impostazioni che indicano il vecchio indirizzo dei tuoi file."
+
 #: distrohopper/modules/checks.py:140
 msgid "Turn off menu and autostart entries that point to missing programs"
 msgstr "Disattiva le voci del menu e dell'avvio automatico che puntano a programmi assenti"
@@ -2299,6 +2332,10 @@ msgstr "Recupera gli sfondi che stavano fuori dalla home"
 msgid "They are copied to ~/.local/share/wallpapers/distrohopper."
 msgstr "Vengono copiati in ~/.local/share/wallpapers/distrohopper."
 
+#: distrohopper/modules/checks.py:163
+msgid "Fix the settings that still point to the old address of your files"
+msgstr "Correggi le impostazioni che indicano ancora il vecchio indirizzo dei tuoi file"
+
 #: distrohopper/modules/checks.py:326
 msgid "Plasma theme {name}"
 msgstr "tema di Plasma {name}"
@@ -2306,6 +2343,12 @@ msgstr "tema di Plasma {name}"
 #: distrohopper/modules/checks.py:328
 msgid "GTK theme {name}"
 msgstr "tema GTK {name}"
+
+#: distrohopper/modules/checks.py:195
+msgid "Address of your files fixed in {n} settings file"
+msgid_plural "Address of your files fixed in {n} settings files"
+msgstr[0] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
+msgstr[1] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
 
 #: distrohopper/modules/checks.py:245
 msgid "{n} entry adapted to the commands of this system"
@@ -2492,6 +2535,18 @@ msgstr "Alcune impostazioni del desktop si applicano al prossimo accesso: riavvi
 #: distrohopper/modules/homedata.py:312
 msgid "{app}: the app is no longer installed, only its data is left."
 msgstr "{app}: l'app non è più installata, restano solo i suoi dati."
+
+msgid "Steam: Proton prefixes"
+msgstr "Steam: prefix di Proton"
+
+msgid "~/{path}: the Windows folders of the games played with Proton. They hold the saves of the games without Steam Cloud."
+msgstr "~/{path}: le cartelle Windows dei giochi avviati con Proton. Contengono i salvataggi dei giochi senza Steam Cloud."
+
+msgid "Steam: added Proton versions"
+msgstr "Steam: versioni di Proton aggiunte"
+
+msgid "~/{path}: Proton GE and similar, needed by the games set to use them. ProtonPlus or ProtonUp can also download them again."
+msgstr "~/{path}: Proton GE e simili, necessari ai giochi impostati per usarli. Si possono anche riscaricare con ProtonPlus o ProtonUp."
 
 #: distrohopper/modules/homedata.py:424
 msgid "Games installed in ~/{path}"
@@ -2789,6 +2844,10 @@ msgstr "~/{file}: non è stato possibile unire i file, resta la tua versione com
 msgid "~/{file}: keep the one of this system and add your {n} lines"
 msgstr "~/{file}: tieni quello di questo sistema e aggiungi le tue {n} righe"
 
+#: distrohopper/modules/shell.py:181
+msgid "Short command {name} that the old system gave you in the terminal (alias)"
+msgstr "Comando abbreviato {name} che il vecchio sistema ti dava nel terminale (alias)"
+
 #: distrohopper/modules/shell.py:195
 msgid "Turn on {tool} in the terminal, as on the old system"
 msgstr "Attiva {tool} nel terminale, come sul vecchio sistema"
@@ -2796,6 +2855,10 @@ msgstr "Attiva {tool} nel terminale, come sul vecchio sistema"
 #: distrohopper/modules/system.py:67
 msgid "System settings"
 msgstr "Impostazioni di sistema"
+
+#: distrohopper/modules/system.py:70
+msgid "Data disks, permissions (groups), the terminal shell, services that start by themselves, your files in /etc, computer name, time zone and language."
+msgstr "Dischi dati, permessi (gruppi), la shell del terminale, servizi che partono da soli, i tuoi file in /etc, nome del computer, fuso orario e lingua."
 
 #: distrohopper/modules/system.py:220
 msgid "replaces the one of this system"
@@ -2889,6 +2952,10 @@ msgstr "Driver NVIDIA non attivo"
 msgid "This system already has a crontab: compare it with lists/crontab.txt of the copy."
 msgstr "Questo sistema ha già un crontab: confrontalo con lists/crontab.txt della copia."
 
+#: distrohopper/modules/system.py:87
+msgid "On the old computer your files were in this folder, here they are in your new home: programs that remember the old address keep finding them."
+msgstr "Sul vecchio computer i tuoi file stavano in questa cartella, qui stanno nella nuova home: i programmi che ricordano il vecchio indirizzo continuano a trovarli."
+
 #: distrohopper/modules/system.py:305
 msgid "Install it from the language settings of the distribution."
 msgstr "Installala dalle impostazioni della lingua della distribuzione."
@@ -2920,6 +2987,10 @@ msgstr "Servizi utente del vecchio sistema che qui non esistono: {units}"
 #: distrohopper/modules/system.py:142
 msgid "Add me to the groups: {groups}"
 msgstr "Aggiungimi ai gruppi: {groups}"
+
+#: distrohopper/modules/system.py:154
+msgid "Keep using {old} in the terminal (here it is {new})"
+msgstr "Continua a usare {old} nel terminale (qui c'è {new})"
 
 #: distrohopper/modules/system.py:157
 msgid "Your terminal settings are written for {old}."
@@ -2973,6 +3044,14 @@ msgstr "Macchine virtuali di sistema: {names}"
 msgid "Groups"
 msgstr "Gruppi"
 
+#: distrohopper/modules/system.py:84
+msgid "Find your files at their old address too ({path})"
+msgstr "Ritrova i tuoi file anche al vecchio indirizzo ({path})"
+
+#: distrohopper/modules/system.py:105
+msgid "Make the data disk available at {path} at every start"
+msgstr "Rendi disponibile il disco dati in {path} a ogni avvio"
+
 #: distrohopper/modules/system.py:108
 msgid "{line}: the same path as before, so game libraries and links keep working. 'nofail' is added."
 msgstr "{line}: lo stesso percorso di prima, così librerie dei giochi e collegamenti continuano a funzionare. Viene aggiunto 'nofail'."
@@ -2988,6 +3067,14 @@ msgstr "Lingua {lang}: qui non è installata"
 #: distrohopper/modules/system.py:332
 msgid "Keyboard layout of the desktop and of the login screen: {old} (here it is {new})"
 msgstr "Layout di tastiera del desktop e della schermata di accesso: {old} (qui è {new})"
+
+#: distrohopper/modules/system.py:446
+msgid "The old address {old} leads to your new home"
+msgstr "Il vecchio indirizzo {old} porta alla tua nuova home"
+
+#: distrohopper/modules/system.py:447
+msgid "The old address {old} now leads to {new}"
+msgstr "Il vecchio indirizzo {old} ora porta a {new}"
 
 #: distrohopper/modules/system.py:457
 msgid "Data disk at {path}"
@@ -3017,6 +3104,10 @@ msgstr "{path} (file protetto)"
 msgid "{path}: not saved"
 msgstr "{path}: non salvato"
 
+#: distrohopper/modules/system.py:459
+msgid "Data disk at {path} (the previous disk settings are kept next to the new ones)"
+msgstr "Disco dati in {path} (le impostazioni dei dischi precedenti restano accanto alle nuove)"
+
 #: distrohopper/modules/system.py:465
 msgid "Groups: {groups}"
 msgstr "Gruppi: {groups}"
@@ -3028,6 +3119,14 @@ msgstr "La shell {shell} non è installata: installala e impostala con chsh."
 #: distrohopper/modules/system.py:481
 msgid "Service {unit}"
 msgstr "Servizio {unit}"
+
+#: distrohopper/modules/system.py:478
+msgid "Use {shell} in the terminal"
+msgstr "Usa {shell} nel terminale"
+
+#: distrohopper/modules/system.py:479
+msgid "The terminal uses {shell} from the next login"
+msgstr "Il terminale usa {shell} dal prossimo accesso"
 
 #: distrohopper/modules/system.py:483
 msgid "Service {unit} turned on"
@@ -3133,17 +3232,56 @@ msgstr "Copia ricevuta in rete"
 msgid "Copy of {host} received: {size}"
 msgstr "Copia di {host} ricevuta: {size}"
 
-msgid "Could not log in to {host}: check the user and the password."
-msgstr "Accesso a {host} non riuscito: controlla l'utente e la password."
+msgid "or instead: {item}"
+msgstr "oppure invece: {item}"
 
-msgid "Could not log in to {host} with an SSH key. Type the password, or set up a key (ssh-copy-id {args}) and try again."
-msgstr "Accesso a {host} con la chiave SSH non riuscito. Scrivi la password, oppure configura una chiave (ssh-copy-id {args}) e riprova."
+msgid "Two ways to install it: {mine} or {other}. Only one is used: ticking one unticks the other."
+msgstr "Si può installare in due modi: {mine} oppure {other}. Ne serve uno solo: spuntandone uno si toglie l'altro."
 
-msgid "{host} does not match the identity this computer knew for it: if it was reinstalled, remove the old one with ssh-keygen -R {known} and try again."
-msgstr "{host} non corrisponde all'identità che questo computer conosceva: se è stato reinstallato, togli quella vecchia con ssh-keygen -R {known} e riprova."
+msgid "Use instead: {other}"
+msgstr "Usa invece: {other}"
 
-msgid "The server {host} does not answer. Check the address, the port and that it is switched on."
-msgstr "Il server {host} non risponde. Controlla l'indirizzo, la porta e che sia acceso."
+msgid "Packages installed with Homebrew, and terminal tools that Homebrew installs better here. If Homebrew is missing, it is installed in its standard place."
+msgstr "Pacchetti installati con Homebrew e tool da terminale che qui conviene installare con Homebrew. Se Homebrew manca, viene installato nella sua posizione standard."
+
+msgid "The old system had it twice, as a system package and with Homebrew: keep one."
+msgstr "Il vecchio sistema lo aveva due volte, come pacchetto di sistema e con Homebrew: tienine uno."
+
+msgid "Installed with Homebrew on the old system."
+msgstr "Sul vecchio sistema era installato con Homebrew."
+
+msgid "Homebrew installs it in your home and leaves the system image as it is."
+msgstr "Homebrew lo installa nella tua home e lascia com'è l'immagine del sistema."
+
+msgid "This system does not accept new packages in its image: Homebrew installs it in your home."
+msgstr "Questo sistema non accetta nuovi pacchetti nella sua immagine: Homebrew lo installa nella tua home."
+
+msgid "This distribution has no package for it: Homebrew can install it."
+msgstr "Questa distribuzione non ha un pacchetto per questo programma: Homebrew può installarlo."
+
+msgid "This system does not accept new packages in its image: use Homebrew, Flatpak or a distrobox container."
+msgstr "Questo sistema non accetta nuovi pacchetti nella sua immagine: usa Homebrew, Flatpak o un container distrobox."
+
+msgid "This system does not accept new packages: install these programs another way (Homebrew, Flatpak or a distrobox container): {names}"
+msgstr "Questo sistema non accetta nuovi pacchetti: installa questi programmi in un altro modo (Homebrew, Flatpak o un container distrobox): {names}"
+
+msgid "system package"
+msgstr "pacchetto di sistema"
+
+msgid "{name} (or as a system package)"
+msgstr "{name} (oppure come pacchetto di sistema)"
+
+msgid "Already on this system ({path}): installing it with Homebrew too would give you two copies."
+msgstr "Già presente in questo sistema ({path}): installarlo anche con Homebrew ne darebbe due copie."
+
+msgid "Install Homebrew, then run: {cmd}"
+msgstr "Installa Homebrew, poi esegui: {cmd}"
+
+msgid "{name} (or with Homebrew)"
+msgstr "{name} (oppure con Homebrew)"
+
+msgid "Add the ones you still need with this command, then restart: {cmd}"
+msgstr "Aggiungi quelli che ti servono ancora con questo comando, poi riavvia: {cmd}"
 
 msgid "Servers"
 msgstr "Server"
@@ -3177,9 +3315,6 @@ msgstr "ottima"
 
 msgid "Strength:"
 msgstr "Sicurezza:"
-
-msgid "The SSH password could not be saved in the keyring: later copies of this job will not be able to log in to the server."
-msgstr "Non è stato possibile salvare la password SSH nel portachiavi: le prossime copie di questo lavoro non potranno accedere al server."
 
 msgid "Computers reachable by SSH where copies can go. A server is saved after a check; then pick it when you make or restore a copy."
 msgstr "Computer raggiungibili via SSH dove mettere le copie. Un server si salva dopo una verifica; poi lo scegli quando fai o ripristini una copia."
@@ -3238,35 +3373,14 @@ msgstr "Eliminare il server {name}? Le copie che contiene restano dove sono."
 msgid "Checked {when}."
 msgstr "Verificato {when}."
 
-msgid "SSH port"
-msgstr "Porta SSH"
-
-msgid "Password (empty: log in with an SSH key)"
-msgstr "Password (vuota: accesso con la chiave SSH)"
-
-msgid "SSH password"
-msgstr "Password SSH"
-
 msgid "Choose a saved server..."
 msgstr "Scegli un server salvato..."
-
-msgid "Port"
-msgstr "Porta"
-
-msgid "No copy found there, or the server cannot be reached: check address, port and password."
-msgstr "Nessuna copia trovata lì, oppure il server non è raggiungibile: controlla indirizzo, porta e password."
 
 msgid "Steam (its account, the Proton prefixes, the added Proton versions and the program, each on its own), Lutris, Heroic, Wine and umu. Installed Steam games are a separate section."
 msgstr "Steam (il suo account, i prefix di Proton, le versioni di Proton aggiunte e il programma, ognuno a parte), Lutris, Heroic, Wine e umu. I giochi Steam installati sono una sezione a parte."
 
 msgid "Games installed in the home. They take a lot of space, but save downloading them again. Open a library to choose the games one by one."
 msgstr "Giochi installati nella home. Occupano molto spazio, ma evitano di riscaricarli. Apri una libreria per scegliere i giochi uno per uno."
-
-msgid "Steam: Proton prefixes"
-msgstr "Steam: prefix di Proton"
-
-msgid "Steam: added Proton versions"
-msgstr "Steam: versioni di Proton aggiunte"
 
 msgid "Steam: the program"
 msgstr "Steam: il programma"
@@ -3277,12 +3391,6 @@ msgstr "L'accesso, le impostazioni di Steam, dei giochi e dei controller, gli sc
 msgid "Steam: the account and the settings (~/{path})"
 msgstr "Steam: l'account e le impostazioni (~/{path})"
 
-msgid "~/{path}: the Windows folders of the games played with Proton. They hold the saves of the games without Steam Cloud."
-msgstr "~/{path}: le cartelle Windows dei giochi avviati con Proton. Contengono i salvataggi dei giochi senza Steam Cloud."
-
-msgid "~/{path}: Proton GE and similar, needed by the games set to use them. ProtonPlus or ProtonUp can also download them again."
-msgstr "~/{path}: Proton GE e simili, necessari ai giochi impostati per usarli. Si possono anche riscaricare con ProtonPlus o ProtonUp."
-
 msgid "Steam itself, its runtime and the artwork of the games, in ~/{path}. Steam downloads them again at the first start: keeping them saves time and data."
 msgstr "Steam stesso, il suo runtime e le copertine dei giochi, in ~/{path}. Steam li riscarica da solo al primo avvio: tenerli fa risparmiare tempo e traffico."
 
@@ -3292,25 +3400,11 @@ msgstr "I tuoi dati nelle app installate in un altro modo"
 msgid "Firefox, Discord and other apps can be installed as Flatpak, as Snap or as a system program, and each way keeps your data (bookmarks, logins, settings) in a different folder. If an app is installed here in another way than before, your data is moved where it looks for it."
 msgstr "Firefox, Discord e altre app si possono installare come Flatpak, come Snap o come programma di sistema, e ogni modo tiene i tuoi dati (segnalibri, accessi, impostazioni) in una cartella diversa. Se qui un'app è installata in un modo diverso da prima, i tuoi dati vengono spostati dove li cerca."
 
-msgid "Flatpak add-on {id}"
-msgstr "Componente aggiuntivo Flatpak {id}"
-
 msgid "{name}: find your data even if it is installed differently here"
 msgstr "{name}: ritrova i tuoi dati anche se qui è installata in modo diverso"
 
 msgid "Folders: ~/{native} for the system program, ~/{flatpak} for the Flatpak."
 msgstr "Cartelle: ~/{native} per il programma di sistema, ~/{flatpak} per il Flatpak."
-
-msgid "Fixes the menu and autostart entries, brings back the wallpapers, checks for missing themes and fonts, and fixes the settings that point to the old address of your files."
-msgstr "Sistema le voci del menu e dell'avvio automatico, recupera gli sfondi, controlla temi e caratteri mancanti e corregge le impostazioni che indicano il vecchio indirizzo dei tuoi file."
-
-msgid "Fix the settings that still point to the old address of your files"
-msgstr "Correggi le impostazioni che indicano ancora il vecchio indirizzo dei tuoi file"
-
-msgid "Address of your files fixed in {n} settings file"
-msgid_plural "Address of your files fixed in {n} settings files"
-msgstr[0] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
-msgstr[1] "Indirizzo dei tuoi file corretto in {n} file di impostazioni"
 
 msgid "Only its name and image: it comes back empty. Choose the next item to keep the programs installed in it too. Without both, it is not created again."
 msgstr "Solo il nome e l'immagine: torna vuoto. Scegli anche la voce seguente per tenere i programmi installati dentro. Senza nessuna delle due, non viene ricreato."
@@ -3336,6 +3430,12 @@ msgstr "Le tue impostazioni di bash scritte per fish (~/.config/fish/conf.d/dist
 msgid "Lines of ~/.bashrc to rewrite by hand for fish:"
 msgstr "Righe di ~/.bashrc da riscrivere a mano per fish:"
 
+msgid "Use your ~/.bashrc settings in fish too ({n} lines)"
+msgstr "Usa le impostazioni di ~/.bashrc anche in fish ({n} righe)"
+
+msgid "Left unticked, the terminal stays {new}: the Terminal section writes your {old} settings for it."
+msgstr "Se non la spunti, il terminale resta {new}: la sezione Terminale ci riporta le tue impostazioni di {old}."
+
 msgid "{n} line of ~/.bashrc could not be converted for fish: it is at the end of ~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand."
 msgid_plural "{n} lines of ~/.bashrc could not be converted for fish: they are at the end of ~/.config/fish/conf.d/distrohopper.fish, to rewrite by hand."
 msgstr[0] "{n} riga di ~/.bashrc non si è potuta convertire per fish: è in fondo a ~/.config/fish/conf.d/distrohopper.fish, da riscrivere a mano."
@@ -3345,42 +3445,3 @@ msgid "{n} line cannot be converted: it is listed at the end of that file, to re
 msgid_plural "{n} lines cannot be converted: they are listed at the end of that file, to rewrite by hand."
 msgstr[0] "{n} riga non si può convertire: è elencata in fondo a quel file, da riscrivere a mano."
 msgstr[1] "{n} righe non si possono convertire: sono elencate in fondo a quel file, da riscrivere a mano."
-
-msgid "Use your ~/.bashrc settings in fish too ({n} lines)"
-msgstr "Usa le impostazioni di ~/.bashrc anche in fish ({n} righe)"
-
-msgid "Short command {name} that the old system gave you in the terminal (alias)"
-msgstr "Comando abbreviato {name} che il vecchio sistema ti dava nel terminale (alias)"
-
-msgid "Data disks, permissions (groups), the terminal shell, services that start by themselves, your files in /etc, computer name, time zone and language."
-msgstr "Dischi dati, permessi (gruppi), la shell del terminale, servizi che partono da soli, i tuoi file in /etc, nome del computer, fuso orario e lingua."
-
-msgid "On the old computer your files were in this folder, here they are in your new home: programs that remember the old address keep finding them."
-msgstr "Sul vecchio computer i tuoi file stavano in questa cartella, qui stanno nella nuova home: i programmi che ricordano il vecchio indirizzo continuano a trovarli."
-
-msgid "Keep using {old} in the terminal (here it is {new})"
-msgstr "Continua a usare {old} nel terminale (qui c'è {new})"
-
-msgid "Find your files at their old address too ({path})"
-msgstr "Ritrova i tuoi file anche al vecchio indirizzo ({path})"
-
-msgid "Make the data disk available at {path} at every start"
-msgstr "Rendi disponibile il disco dati in {path} a ogni avvio"
-
-msgid "Left unticked, the terminal stays {new}: the Terminal section writes your {old} settings for it."
-msgstr "Se non la spunti, il terminale resta {new}: la sezione Terminale ci riporta le tue impostazioni di {old}."
-
-msgid "The old address {old} leads to your new home"
-msgstr "Il vecchio indirizzo {old} porta alla tua nuova home"
-
-msgid "The old address {old} now leads to {new}"
-msgstr "Il vecchio indirizzo {old} ora porta a {new}"
-
-msgid "Data disk at {path} (the previous disk settings are kept next to the new ones)"
-msgstr "Disco dati in {path} (le impostazioni dei dischi precedenti restano accanto alle nuove)"
-
-msgid "Use {shell} in the terminal"
-msgstr "Usa {shell} nel terminale"
-
-msgid "The terminal uses {shell} from the next login"
-msgstr "Il terminale usa {shell} dal prossimo accesso"

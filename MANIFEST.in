@@ -1,4 +1,4 @@
-include README.md CHANGELOG.md
+include README.md
 recursive-include docs *.md
 recursive-include packaging *.spec *.desktop
 recursive-include tools *.py *.sh

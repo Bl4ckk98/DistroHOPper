@@ -29,7 +29,7 @@ from typing import Any
 from distrohopper.knowledge import KnowledgeBase
 from distrohopper.snapshot.btrfs import BTRFS_SUBVOLUME_INODE, SNAPSHOT_NAME
 from distrohopper.system.flatpak import FLATHUB_URL
-from distrohopper.system.packages import install_commands, valid_names
+from distrohopper.system.packages import install_commands, rpm_ostree_check, valid_names
 
 Say = Callable[[str], None]
 
@@ -166,7 +166,16 @@ def op_packages_install(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
     ok = all(ctx.run(cmd, env) == 0 for cmd, env in cmds)
     if ok:
         return {"installed": names, "failed": []}
-    if manager == "rpm-ostree" or len(names) == 1:
+    if len(names) == 1:
+        return {"installed": [], "failed": names}
+    if manager == "rpm-ostree":
+        # One transaction for everything: a single package that cannot be added stops all the others.
+        # Find the ones that can be added without touching the system, then add them in one go.
+        ctx.say("Looking for the packages that stop the installation")
+        mid = len(names) // 2
+        good = _rpm_ostree_installable(ctx, names[:mid]) + _rpm_ostree_installable(ctx, names[mid:])
+        if good and all(ctx.run(cmd, env) == 0 for cmd, env in install_commands(manager, good, which)):
+            return {"installed": good, "failed": [n for n in names if n not in good]}
         return {"installed": [], "failed": names}
     installed, failed = [], []
     for name in names:
@@ -176,6 +185,18 @@ def op_packages_install(ctx: Context, args: dict[str, Any]) -> dict[str, Any]:
         else:
             failed.append(name)
     return {"installed": installed, "failed": failed}
+
+
+def _rpm_ostree_installable(ctx: Context, names: list[str]) -> list[str]:
+    """The packages among ``names`` that rpm-ostree can add, found by halves with --dry-run."""
+    if not names:
+        return []
+    if ctx.run(rpm_ostree_check(names)) == 0:
+        return names
+    if len(names) == 1:
+        return []
+    mid = len(names) // 2
+    return _rpm_ostree_installable(ctx, names[:mid]) + _rpm_ostree_installable(ctx, names[mid:])
 
 
 _REF = re.compile(r"^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]*){0,3}$")

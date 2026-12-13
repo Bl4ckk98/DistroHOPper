@@ -6,6 +6,7 @@ import grp
 import json
 import os
 import re
+import shlex
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +48,17 @@ def _device_present(spec: str) -> int:
     if spec.startswith("/dev/"):
         return int(Path(spec).exists())
     return 2
+
+
+def kernel_args_hint(ctx: RunContext, args: list[str]) -> str:
+    """How to add kernel parameters on this system."""
+    if ctx.system.package_manager == "rpm-ostree":
+        cmd = "sudo rpm-ostree kargs " + " ".join(shlex.quote(f"--append={a}") for a in args)
+    elif ctx.runner.which("grubby"):
+        cmd = "sudo grubby --update-kernel=ALL " + shlex.quote("--args=" + " ".join(args))
+    else:
+        return _("Add them in the boot loader settings if you still need them.")
+    return _("Add the ones you still need with this command, then restart: {cmd}").format(cmd=cmd)
 
 
 def old_home_paths(copy: CopyReader, home: str) -> list[str]:
@@ -391,7 +403,7 @@ class SystemModule(Module):
                     _("Kernel parameters you had: {args}").format(args=" ".join(args)),
                     None,
                     Default.INFO,
-                    _("Add them in the boot loader settings if you still need them."),
+                    kernel_args_hint(ctx, args),
                 )
             )
         firewall = read_text(lists / "firewall.txt")

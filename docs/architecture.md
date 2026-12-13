@@ -27,9 +27,13 @@ La cartella del programma contenente copie ricevute, log e cache viene esclusa d
 
 ## Tabelle estendibili
 
-Copia i file pertinenti da `src/distrohopper/knowledge/` a `~/.config/distrohopper/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili.
+Copia i file pertinenti da `src/distrohopper/knowledge/` a `~/.config/distrohopper/knowledge/`, mantenendo il formato TOML. Le tabelle personali vengono lette dopo quelle incluse. I pacchetti descrivono equivalenze tra famiglie di distribuzioni, i profili indicano percorsi nativi, Flatpak e Snap e le esclusioni evitano cache e dati rigenerabili. Nella tabella dei tool, `package` dà il nome del pacchetto comune alle famiglie non elencate e `brew` la formula Homebrew dei tool da terminale. Questa formula viene proposta sui sistemi a immagine e come alternativa al pacchetto quando il vecchio sistema usava Homebrew.
 
 Le traduzioni sono file `.po` in `src/distrohopper/locale/`, letti direttamente. Le stringhe sorgente sono in inglese; il catalogo italiano è completo. Un nuovo catalogo rende la lingua disponibile nelle impostazioni, e il cambio di lingua ricostruisce la finestra senza riavvio. `tools/i18n.py` estrae le stringhe (`extract`), elenca quelle da tradurre (`check it`) e aggiunge le nuove a un catalogo (`update it`); `tests/test_i18n.py` controlla completezza e segnaposto.
+
+## Alternative
+
+Una voce dell'inventario può indicare in `data["alt"]` (`sezione/voce`) un altro modo di ottenere la stessa cosa, per esempio `programs/htop` e `brew/brew:htop`. Delle due se ne sceglie al massimo una: `Plan.settle` risolve i conflitti tenendo la voce consigliata, o quella indicata esplicitamente con `--select`. La selezione grafica toglie la spunta all'alternativa e il pannello laterale offre il passaggio all'altra. `data["via"]` dà un nome breve al modo, come «Homebrew» o «pacchetto di sistema».
 
 ## Formati delle copie
 

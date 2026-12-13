@@ -23,6 +23,9 @@ class Group:
     SYSTEM = "system"
 
 
+ALT = "alt"  # Item.data key: "section/item" of the same thing done another way; at most one of the two is chosen
+
+
 @dataclass
 class Item:
     id: str
@@ -31,6 +34,12 @@ class Item:
     default: Default = Default.ON
     note: str = ""
     data: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def alternative(self) -> tuple[str, str] | None:
+        """(section, item) of the alternative to this item, if it has one."""
+        section, _sep, item = str(self.data.get(ALT) or "").partition("/")
+        return (section, item) if section and item else None
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -191,7 +200,29 @@ class Plan:
                         plan.select(section.id, sub, chosen)
                     continue
                 plan.select(section.id, item.id, on)
+        plan.settle(inventory)
         return plan
+
+    def settle(self, inventory: Inventory, prefer: frozenset[str] | set[str] = frozenset()) -> None:
+        """Never keep both items of a pair of alternatives: the one in ``prefer`` ("section/item") stays,
+        otherwise the recommended one."""
+        for section in inventory.sections:
+            for item in section.selectable:
+                alt = item.alternative
+                if alt is None or not self.has(section.id, item.id) or not self.has(*alt):
+                    continue
+                mine, theirs = f"{section.id}/{item.id}", "/".join(alt)
+                other = inventory.item(*alt)
+                if mine in prefer and theirs not in prefer:
+                    keep_mine = True
+                elif theirs in prefer and mine not in prefer:
+                    keep_mine = False
+                else:
+                    keep_mine = item.default == Default.ON or other is None or other.default != Default.ON
+                if keep_mine:
+                    self.select(*alt, False)
+                else:
+                    self.select(section.id, item.id, False)
 
     def to_dict(self) -> dict[str, Any]:
         return {"action": self.action, "selected": self.selected, "excluded": self.excluded, "options": self.options}

@@ -5,16 +5,17 @@ from __future__ import annotations
 import json
 import os
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from distrohopper.core.i18n import _, ngettext
-from distrohopper.core.model import Default, Group, Item, Section
-from distrohopper.engine.context import RunContext
+from distrohopper.core.model import ALT, Default, Group, Item, Section
+from distrohopper.engine.context import BREW_PREFIX, RunContext
 from distrohopper.modules.base import Module
 from distrohopper.storage.base import CopyReader
 from distrohopper.system import appimage, flatpak
-from distrohopper.system.packages import AUTOMATIC, aur_available, needs_reboot_after_install
+from distrohopper.system.packages import AUTOMATIC, aur_available, can_install, needs_reboot_after_install
 
 
 def _json(path: Path, default: Any) -> Any:
@@ -22,6 +23,42 @@ def _json(path: Path, default: Any) -> Any:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return default
+
+
+@dataclass
+class _Candidate:
+    """A program of the old system that could be installed here."""
+
+    origin: str  # shown to the user: "package htop", "command fzf"...
+    command: str = ""  # its command, when the tool table knows it
+    old_name: str = ""  # its package name on the old system
+    package: bool = False  # it was a package installed on purpose on the old system
+
+
+@dataclass
+class BrewOffer:
+    """A program that the Homebrew section offers, alone or as the alternative of a system package."""
+
+    formula: str  # as Homebrew knows it, with the tap when it has one
+    program: str  # the item of the same program in "System programs", or "" when there is none
+    origin: str
+    default: Default
+    reason: str  # why Homebrew is offered
+
+
+def brewfile_formulas(path: Path) -> dict[str, str]:
+    """{formula name: name with its tap} of the formulas in a Brewfile."""
+    out: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        parts = line.split(None, 1)
+        if len(parts) == 2 and parts[0] == "brew":
+            full = parts[1].split(",")[0].strip().strip('"')
+            out.setdefault(full.rsplit("/", 1)[-1], full)
+    return out
 
 
 _APP_DIRS = ("/usr/share/applications", "/usr/local/share/applications")
@@ -72,65 +109,117 @@ class ProgramsModule(Module):
             "with their names translated for it."
         )
 
-    def _candidates(self, ctx: RunContext, copy: CopyReader) -> dict[str, str]:
+    def _candidates(self, ctx: RunContext, copy: CopyReader) -> dict[str, _Candidate]:
         """{package name here: where it comes from}."""
         lists = ctx.lists
         pkgs = _json(lists / "packages.json", {})
         src_family = pkgs.get("family") or (copy.manifest.get("source") or {}).get("family", "")
         here = ctx.system.family
-        out: dict[str, str] = {}
+        out: dict[str, _Candidate] = {}
         for name in pkgs.get("user_installed") or []:
             mapped = ctx.kb.map_package(src_family, here, name)
+            command = ctx.kb.tool_for_package(src_family, name) or ctx.kb.tool_for_package(here, mapped)
+            if command and ctx.runner.which(command):
+                continue  # already here, whatever installed it (the image, Homebrew...)
             if mapped and mapped not in out:
-                out[mapped] = _("package {name}").format(name=name)
+                out[mapped] = _Candidate(_("package {name}").format(name=name), command, name, package=True)
         if pkgs.get("manager") == "pacman" and ctx.system.package_manager == "pacman":
             for name in pkgs.get("foreign") or []:
-                out.setdefault(f"aur:{name}", "AUR")
+                out.setdefault(f"aur:{name}", _Candidate("AUR"))
         for command in _json(lists / "tools.json", []):
             if ctx.runner.which(command):
                 continue
             mapped = ctx.kb.tool_package(command, here)
             if mapped:
-                out.setdefault(mapped, _("command {name}").format(name=command))
+                out.setdefault(mapped, _Candidate(_("command {name}").format(name=command), command))
         for svc in (copy.categories().get("network") or {}).get("vpn_types") or []:
             mapped = ctx.kb.map_package("fedora", here, f"NetworkManager-{svc}")
-            out.setdefault(mapped, _("VPN {kind}").format(kind=svc))
+            out.setdefault(mapped, _Candidate(_("VPN {kind}").format(kind=svc)))
         return out
 
+    def _brew_offer(
+        self, ctx: RunContext, name: str, cand: _Candidate, brewfile: dict[str, str], here: bool
+    ) -> BrewOffer | None:
+        """How Homebrew could install candidate ``name`` instead, if it should be offered.
+
+        ``here``: the system package exists in the repositories of this system and can be installed.
+        """
+        formula = ctx.kb.tool_brew(cand.command) if cand.command else ""
+        before = next((brewfile[n] for n in (formula, name, cand.old_name) if n and n in brewfile), "")
+        atomic = ctx.system.atomic
+        if before:
+            formula = before
+        if not formula:
+            return None
+        if not here:
+            if before:
+                reason = _("Installed with Homebrew on the old system.")
+            elif atomic:
+                reason = _("This system does not accept new packages in its image: Homebrew installs it in your home.")
+            else:
+                reason = _("This distribution has no package for it: Homebrew can install it.")
+            on = bool(before) or atomic or bool(ctx.runner.which("brew")) or bool(brewfile)
+            return BrewOffer(formula, "", cand.origin, Default.ON if on else Default.OFF, reason)
+        if before and cand.package and not atomic:
+            reason = _("The old system had it twice, as a system package and with Homebrew: keep one.")
+            return BrewOffer(formula, name, cand.origin, Default.OFF, reason)
+        if before:
+            reason = _("Installed with Homebrew on the old system.")
+        elif atomic:
+            reason = _("Homebrew installs it in your home and leaves the system image as it is.")
+        else:
+            return None
+        return BrewOffer(formula, name, cand.origin, Default.ON, reason)
+
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
+        ctx.state["brew_offers"] = {}
         if not (ctx.lists / "packages.json").is_file() and not (ctx.lists / "snap.json").is_file():
             return None
         section = self.section()
-        manager = ctx.system.package_manager
+        installable = can_install(ctx.system)
         candidates = self._candidates(ctx, copy)
         installed = ctx.pm.installed()
         as_flatpak = flatpak_names(a.id for a in flatpak.apps(ctx.runner)) if ctx.runner.which("flatpak") else set()
         available = ctx.pm.available()
         repo, aur, missing = [], [], []
-        for name, origin in sorted(candidates.items()):
+        for name, cand in sorted(candidates.items()):
             if name.startswith("aur:"):
                 if name[4:] not in installed:
-                    aur.append((name[4:], origin))
+                    aur.append((name[4:], cand))
                 continue
             if name in installed or name.lower() in as_flatpak:
                 continue  # installed here, as a package or as a Flatpak app
             if available is None or name in available:
-                repo.append((name, origin))
+                repo.append((name, cand))
             else:
-                missing.append((name, origin))
+                missing.append((name, cand))
         if missing and available is not None:
-            provided = ctx.pm.provides([n for n, _o in missing])
+            provided = ctx.pm.provides([n for n, _c in missing])
             repo += [m for m in missing if m[0] in provided]
             missing = [m for m in missing if m[0] not in provided]
-        if manager == "pacman" and ctx.system.aur_helper and missing:
-            found = aur_available([n for n, _o in missing]) or set()
+        if ctx.system.package_manager == "pacman" and ctx.system.aur_helper and installable and missing:
+            found = aur_available([n for n, _c in missing]) or set()
             aur += [m for m in missing if m[0] in found]
             missing = [m for m in missing if m[0] not in found]
-        if aur and ctx.system.aur_helper:
-            known = aur_available([n for n, _o in aur])
+        if aur and ctx.system.aur_helper and installable:
+            known = aur_available([n for n, _c in aur])
             if known is not None:
                 missing += [a for a in aur if a[0] not in known]
                 aur = [a for a in aur if a[0] in known]
+
+        # Terminal tools that Homebrew can install: offered in the Homebrew section, as the only way
+        # or as an alternative to the system package (the user ticks one of the two).
+        brewfile = brewfile_formulas(ctx.lists / "Brewfile")
+        offers: dict[str, BrewOffer] = {}
+        offered: dict[str, BrewOffer] = {}  # package name here -> its Homebrew offer
+        in_repo = {n for n, _c in repo}
+        for name, cand in repo + missing:
+            offer = self._brew_offer(ctx, name, cand, brewfile, installable and name in in_repo)
+            if offer is not None and offer.formula not in offers:
+                offers[offer.formula] = offered[name] = offer
+        ctx.state["brew_offers"] = offers
+        missing = [m for m in missing if m[0] not in offered]
+
         default = Default.ON
         atomic_note = ""
         if ctx.system.atomic:
@@ -138,30 +227,37 @@ class ProgramsModule(Module):
             atomic_note = " " + _(
                 "On an image-based system install only what you need: every package is added to the system image."
             )
-        if manager not in AUTOMATIC:
-            for name, origin in repo:
-                section.add(
-                    Item(
-                        f"info:{name}",
-                        name,
-                        None,
-                        Default.INFO,
-                        _("From the old system: {origin}.").format(origin=origin),
+        if not installable:
+            locked = ctx.system.atomic and ctx.system.package_manager in AUTOMATIC
+            for name, cand in repo:
+                if name in offered:
+                    continue  # Homebrew installs it: see that section
+                note = _("From the old system: {origin}.").format(origin=cand.origin)
+                if locked:
+                    note += " " + _(
+                        "This system does not accept new packages in its image: use Homebrew, Flatpak or a "
+                        "distrobox container."
                     )
-                )
+                section.add(Item(f"info:{name}", name, None, Default.INFO, note))
         else:
-            for name, origin in repo:
+            for name, cand in repo:
+                note = _("From the old system: {origin}.").format(origin=cand.origin) + atomic_note
+                offer = offered.get(name)
+                if offer is None or not offer.program:
+                    section.add(Item(name, name, None, default, note))
+                    continue
                 section.add(
                     Item(
                         name,
-                        name,
+                        _("{name} (or with Homebrew)").format(name=name),
                         None,
-                        default,
-                        _("From the old system: {origin}.").format(origin=origin) + atomic_note,
+                        Default.OFF if offer.default == Default.ON else default,
+                        note + " " + offer.reason,
+                        {ALT: f"brew/brew:{offer.formula}", "via": _("system package")},
                     )
                 )
-        for name, origin in aur:
-            if ctx.system.aur_helper:
+        for name, cand in aur:
+            if ctx.system.aur_helper and installable:
                 section.add(
                     Item(
                         f"aur:{name}",
@@ -172,9 +268,9 @@ class ProgramsModule(Module):
                     )
                 )
             else:
-                missing.append((name, origin))
+                missing.append((name, cand))
         if missing:
-            names = ", ".join(n for n, _o in missing[:40]) + (" …" if len(missing) > 40 else "")
+            names = ", ".join(n for n, _c in missing[:40]) + (" …" if len(missing) > 40 else "")
             section.add(
                 Item(
                     "info:missing",
@@ -221,7 +317,7 @@ class ProgramsModule(Module):
         if not appimage.has_library(appimage.FUSE2):
             candidates = ctx.kb.library_packages(appimage.FUSE2, ctx.system.family)
             package = next((c for c in candidates if available is None or c in available), "")
-            if package and ctx.system.package_manager in AUTOMATIC:
+            if package and can_install(ctx.system):
                 section.add(
                     Item(
                         f"lib:{package}",
@@ -287,7 +383,14 @@ class ProgramsModule(Module):
         repo = list(dict.fromkeys(self.needed_tools(ctx, copy) + repo))
         aur = [i[4:] for i in items if i.startswith("aur:")]
         snaps = [i[5:] for i in items if i.startswith("snap:")]
-        if repo and manager in AUTOMATIC:
+        if repo and not can_install(ctx.system):
+            ctx.events.manual(
+                _(
+                    "This system does not accept new packages: install these programs another way "
+                    "(Homebrew, Flatpak or a distrobox container): {names}"
+                ).format(names=", ".join(repo))
+            )
+        elif repo:
             res = ctx.admin("packages.install", _("Installing programs"), manager=manager, names=repo)
             if res is not None:
                 if res.get("installed"):
@@ -468,7 +571,10 @@ class BrewModule(Module):
         return _("Homebrew")
 
     def description(self) -> str:
-        return _("Packages installed with Homebrew. If Homebrew is missing, it is installed in its standard place.")
+        return _(
+            "Packages installed with Homebrew, and terminal tools that Homebrew installs better here. "
+            "If Homebrew is missing, it is installed in its standard place."
+        )
 
     def export_inventory(self, ctx: RunContext, sizes: bool) -> Section | None:
         """The packages installed on purpose with Homebrew: the copy keeps the chosen ones."""
@@ -488,28 +594,51 @@ class BrewModule(Module):
 
         record(manifest, self.id, [], [{"id": i, "label": i.split(":", 1)[1]} for i in items])
 
+    def _outside_brew(self, ctx: RunContext, formula: str) -> str:
+        """Where the command of ``formula`` already is on this system, outside Homebrew ("" if nowhere)."""
+        path = ctx.runner.which(ctx.kb.brew_command(formula)) or ""
+        if not path or os.path.realpath(path).startswith((str(BREW_PREFIX) + "/", str(ctx.home / ".linuxbrew") + "/")):
+            return ""
+        return path
+
     def restore_inventory(self, ctx: RunContext, copy: CopyReader) -> Section | None:
         brewfile = ctx.lists / "Brewfile"
-        if not brewfile.is_file():
+        offers: dict[str, BrewOffer] = ctx.state.get("brew_offers") or {}
+        if not brewfile.is_file() and not offers:
             return None
         have = set(ctx.runner.query(["brew", "list", "-1"]).lines()) if ctx.runner.which("brew") else set()
         section = self.section()
-        for line in brewfile.read_text(encoding="utf-8").splitlines():
+        entries: list[tuple[str, str]] = []
+        for line in brewfile.read_text(encoding="utf-8").splitlines() if brewfile.is_file() else []:
             parts = line.split(None, 1)
-            if len(parts) < 2 or parts[0] not in ("brew", "cask"):
-                continue
-            name = parts[1].split(",")[0].strip().strip('"')
+            if len(parts) == 2 and parts[0] in ("brew", "cask"):
+                entries.append((parts[0], parts[1].split(",")[0].strip().strip('"')))
+        listed = {name for kind, name in entries if kind == "brew"}
+        entries += [("brew", formula) for formula in offers if formula not in listed]
+        for kind, name in entries:
             if name.split("/")[-1] in have:
                 continue
-            section.add(Item(f"{parts[0]}:{name}", name + (" (cask)" if parts[0] == "cask" else ""), None))
+            item = Item(f"{kind}:{name}", name + (" (cask)" if kind == "cask" else ""), None)
+            offer = offers.get(name) if kind == "brew" else None
+            if offer is not None:
+                item.default = offer.default
+                item.note = _("From the old system: {origin}.").format(origin=offer.origin) + " " + offer.reason
+                if offer.program:
+                    item.label = _("{name} (or as a system package)").format(name=name)
+                    item.data = {ALT: f"programs/{offer.program}", "via": "Homebrew"}
+            elif kind == "brew" and (path := self._outside_brew(ctx, name)):
+                item.default = Default.OFF
+                item.note = _(
+                    "Already on this system ({path}): installing it with Homebrew too would give you two copies."
+                ).format(path=path)
+            section.add(item)
         return section if section.items else None
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
-        from distrohopper.engine.context import BREW_PREFIX
-
+        brewfile = ctx.lists / "Brewfile"
         lines = [
             line
-            for line in (ctx.lists / "Brewfile").read_text(encoding="utf-8").splitlines()
+            for line in (brewfile.read_text(encoding="utf-8").splitlines() if brewfile.is_file() else [])
             if line.startswith("tap ")
         ]
         lines += [f'{i.split(":", 1)[0]} "{i.split(":", 1)[1]}"' for i in items]
@@ -518,7 +647,13 @@ class BrewModule(Module):
             return
         if not ctx.runner.which("brew"):
             if ctx.admin("brew.prefix", _("Folder for Homebrew ({path})").format(path=BREW_PREFIX)) is None:
-                ctx.events.manual(_("Install Homebrew, then run: brew bundle install --file=<copy>/lists/Brewfile"))
+                formulas = [i.split(":", 1)[1] for i in items if i.startswith("brew:")]
+                casks = [i.split(":", 1)[1] for i in items if i.startswith("cask:")]
+                cmd = " && ".join(
+                    ["brew install " + " ".join(formulas)] * bool(formulas)
+                    + ["brew install --cask " + " ".join(casks)] * bool(casks)
+                )
+                ctx.events.manual(_("Install Homebrew, then run: {cmd}").format(cmd=cmd))
                 return
             if not ctx.runner.run(
                 ["git", "clone", "--depth=1", "https://github.com/Homebrew/brew", str(BREW_PREFIX / "Homebrew")]
@@ -535,9 +670,9 @@ class BrewModule(Module):
 
             add_brew_to_shell(ctx)
             ctx.events.ok(_("Homebrew installed in {path}").format(path=BREW_PREFIX))
-        brewfile = ctx.tmp / "Brewfile"
-        brewfile.write_text("\n".join(lines) + "\n", encoding="utf-8")
-        if ctx.runner.run(["brew", "bundle", "install", "--no-upgrade", f"--file={brewfile}"], timeout=None).ok:
+        work = ctx.tmp / "Brewfile"
+        work.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if ctx.runner.run(["brew", "bundle", "install", "--no-upgrade", f"--file={work}"], timeout=None).ok:
             ctx.events.ok(_("Homebrew packages: {n}").format(n=len(items)))
         else:
             ctx.events.warning(_("Some Homebrew packages were not installed, see the log"))

@@ -247,7 +247,9 @@ def install_commands(
         cmds = [["apt-get", "update"], ["apt-get", "install", "-y", *names]]
     elif manager == "zypper":
         if which.get("transactional-update"):
-            cmds = [["transactional-update", "--non-interactive", "pkg", "install", *names]]
+            # --continue builds on the latest snapshot: without it every call starts again from the running
+            # system, and a second call (one package at a time, after a failure) would drop what the first added.
+            cmds = [["transactional-update", "--non-interactive", "--continue", "pkg", "install", *names]]
         else:
             cmds = [["zypper", "--non-interactive", "install", "--auto-agree-with-licenses", *names]]
     elif manager == "xbps":
@@ -259,6 +261,17 @@ def install_commands(
     else:
         return []
     return [(c, env) for c in cmds]
+
+
+def rpm_ostree_check(names: list[str]) -> list[str]:
+    """A command that resolves the installation of ``names`` with rpm-ostree, without changing the system."""
+    return ["rpm-ostree", "install", "--dry-run", "--idempotent", "--allow-inactive", *valid_names(names)]
+
+
+def can_install(info: SystemInfo) -> bool:
+    """Whether packages can be added here: some image-based systems (SteamOS, an image without
+    rpm-ostree) keep the system read-only and accept no package at all."""
+    return info.package_manager in AUTOMATIC and (not info.atomic or info.layering)
 
 
 def needs_reboot_after_install(manager: str, which: dict[str, str | None]) -> bool:

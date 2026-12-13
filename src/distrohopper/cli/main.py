@@ -131,6 +131,8 @@ def _apply_selection(plan: Plan, inv: Inventory, select: list[str], exclude: lis
         for it in section.selectable:
             if not item or it.id == item:
                 plan.select(cat, it.id, False)
+    # Two ways to install the same program: an item named with --select wins over its alternative.
+    plan.settle(inv, prefer={s for s in select if "/" in s})
 
 
 def _print_inventory(inv: Inventory, plan: Plan) -> None:
@@ -145,6 +147,8 @@ def _print_inventory(inv: Inventory, plan: Plan) -> None:
                 mark = "x" if plan.has(section.id, item.id) else " "
             size = f"  {fmt.size(item.size)}" if item.size else ""
             print(f"  [{mark}] {item.label}{size}   ({section.id}/{item.id})")
+            if item.alternative and item.default != Default.INFO:
+                print("        " + _("or instead: {item}").format(item="/".join(item.alternative)))
 
 
 # ---------------------------------------------------------------- commands

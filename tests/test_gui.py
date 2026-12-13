@@ -289,6 +289,54 @@ def test_transfer_send_while_waiting_to_receive(window, monkeypatch):
     assert not page.send_choice.isChecked() and not page.recv_choice.isChecked()
 
 
+def test_two_ways_to_install_a_program_untick_each_other(window):
+    from PySide6.QtCore import Qt
+
+    from distrohopper.core.model import ALT, Default, Inventory, Item, Plan, Section
+    from distrohopper.gui.widgets.selection import SelectionView
+
+    on, off = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+    programs = Section(
+        "programs",
+        "System programs",
+        "",
+        items=[
+            Item("fastfetch", "fastfetch (or with Homebrew)", None, Default.OFF, "", {ALT: "brew/brew:fastfetch"}),
+            Item("htop", "htop"),
+        ],
+    )
+    brew = Section(
+        "brew",
+        "Homebrew",
+        "",
+        items=[Item("brew:fastfetch", "fastfetch", None, Default.ON, "", {ALT: "programs/fastfetch"})],
+    )
+    plan = Plan.from_inventory(Inventory("restore", sections=[programs, brew]))
+    view = SelectionView()
+    view.add_section(programs, plan)
+    view.add_section(brew, plan)
+    system, formula = view.nodes[("programs", "fastfetch")], view.nodes[("brew", "brew:fastfetch")]
+    assert formula.checkState(0) == on and system.checkState(0) == off
+
+    system.setCheckState(0, on)
+    assert formula.checkState(0) == off
+
+    view.tree.setCurrentItem(system)
+    assert not view.inspector.alt_button.isHidden() and "Homebrew" in view.inspector.alt_button.text()
+    view.inspector.alt_button.click()
+    assert formula.checkState(0) == on and system.checkState(0) == off
+    assert view.tree.currentItem() is formula
+
+    view._all(True)  # everything, but one way for each program: the recommended one
+    assert formula.checkState(0) == on and system.checkState(0) == off
+    assert view.nodes[("programs", "htop")].checkState(0) == on
+
+    view.sections["programs"][1].setCheckState(0, on)  # the whole section of system programs
+    assert system.checkState(0) == on and formula.checkState(0) == off
+    chosen = view.plan("restore")
+    assert chosen.has("programs", "fastfetch") and not chosen.has("brew", "brew:fastfetch")
+
+
 def test_ssh_fields_give_port_and_password(window):
     fields = window.pages["backup"].picker.ssh
     fields.address.setText("ada@nas:/srv/copie")

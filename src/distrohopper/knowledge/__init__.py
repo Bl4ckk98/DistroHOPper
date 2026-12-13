@@ -69,8 +69,30 @@ class KnowledgeBase:
     def tool_package(self, command: str, family: str) -> str:
         for entry in reversed(self.data["tools"].get("tool", [])):
             if entry.get("command") == command:
-                return entry.get(family, command)
+                return _tool_package(entry, family)
         return command
+
+    def tool_for_package(self, family: str, name: str) -> str:
+        """The command of the tool that package ``name`` of ``family`` provides, or ""."""
+        for entry in reversed(self.data["tools"].get("tool", [])):
+            if entry.get("command") and _tool_package(entry, family) == name:
+                return entry["command"]
+        return ""
+
+    def tool_brew(self, command: str) -> str:
+        """The Homebrew formula of a terminal tool, or "" when the tool is not meant to come from Homebrew."""
+        for entry in reversed(self.data["tools"].get("tool", [])):
+            if entry.get("command") == command:
+                return str(entry.get("brew", ""))
+        return ""
+
+    def brew_command(self, formula: str) -> str:
+        """The command a Homebrew formula provides (the formula name when the table does not say)."""
+        short = formula.rsplit("/", 1)[-1]
+        for entry in reversed(self.data["tools"].get("tool", [])):
+            if entry.get("brew") == short and entry.get("command"):
+                return entry["command"]
+        return short
 
     def library_packages(self, soname: str, family: str) -> list[str]:
         """Packages that provide the library ``soname`` in ``family``, in order of preference."""
@@ -111,6 +133,10 @@ class KnowledgeBase:
 
     def regex(self, name: str) -> re.Pattern[str]:
         return re.compile(self.data["system"].get(name) or "^$")
+
+
+def _tool_package(entry: dict[str, Any], family: str) -> str:
+    return str(entry.get(family) or entry.get("package") or entry.get("command", ""))
 
 
 def _merge(base: dict[str, Any], extra: dict[str, Any]) -> None:

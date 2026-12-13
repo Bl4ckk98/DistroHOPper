@@ -2,8 +2,15 @@
 # manager (an image, a manual install). On the new system, if the command is
 # missing, the package that provides it is offered.
 #
-# "command" is the executable to look for; the family keys name the package.
-# A value starting with "aur:" exists only in the AUR (Arch family).
+# "command" is the executable to look for; the family keys name the package,
+# "package" names it for the families not listed, and without either the
+# package is called like the command. A value starting with "aur:" exists only
+# in the AUR (Arch family).
+#
+# "brew" is the Homebrew formula of a terminal tool. It is offered instead of
+# the system package on image-based systems, and as an alternative when the old
+# system had installed the tool with Homebrew. Leave it out for programs that
+# need the system (services, drivers, login shells, desktop integration).
 
 [[tool]]
 command = "flatpak"
@@ -31,6 +38,7 @@ command = "curl"
 
 [[tool]]
 command = "restic"
+brew = "restic"
 
 [[tool]]
 command = "distrobox"
@@ -94,9 +102,11 @@ command = "syncthing"
 
 [[tool]]
 command = "btop"
+brew = "btop"
 
 [[tool]]
 command = "nvtop"
+brew = "nvtop"
 
 [[tool]]
 command = "fish"
@@ -138,27 +148,35 @@ alpine = "cronie"
 command = "pipx"
 arch = "python-pipx"
 suse = "python3-pipx"
+brew = "pipx"
 
 [[tool]]
 command = "uv"
+brew = "uv"
 
 [[tool]]
 command = "fastfetch"
+brew = "fastfetch"
 
 [[tool]]
 command = "starship"
+brew = "starship"
 
 [[tool]]
 command = "zoxide"
+brew = "zoxide"
 
 [[tool]]
 command = "fzf"
+brew = "fzf"
 
 [[tool]]
 command = "atuin"
+brew = "atuin"
 
 [[tool]]
 command = "direnv"
+brew = "direnv"
 
 [[tool]]
 command = "input-remapper-control"
@@ -178,6 +196,86 @@ debian = "wireguard-tools"
 suse = "wireguard-tools"
 void = "wireguard-tools"
 alpine = "wireguard-tools"
+
+# Common terminal tools: on an image-based system they come from Homebrew.
+
+[[tool]]
+command = "rg"
+package = "ripgrep"
+brew = "ripgrep"
+
+[[tool]]
+command = "bat"
+brew = "bat"
+
+[[tool]]
+command = "eza"
+brew = "eza"
+
+[[tool]]
+command = "fd"
+fedora = "fd-find"
+debian = "fd-find"
+brew = "fd"
+
+[[tool]]
+command = "nvim"
+package = "neovim"
+brew = "neovim"
+
+[[tool]]
+command = "htop"
+brew = "htop"
+
+[[tool]]
+command = "tmux"
+brew = "tmux"
+
+[[tool]]
+command = "jq"
+brew = "jq"
+
+[[tool]]
+command = "gh"
+arch = "github-cli"
+void = "github-cli"
+alpine = "github-cli"
+brew = "gh"
+
+[[tool]]
+command = "lazygit"
+brew = "lazygit"
+
+[[tool]]
+command = "delta"
+package = "git-delta"
+void = "delta"
+alpine = "delta"
+brew = "git-delta"
+
+[[tool]]
+command = "ncdu"
+brew = "ncdu"
+
+[[tool]]
+command = "duf"
+brew = "duf"
+
+[[tool]]
+command = "micro"
+brew = "micro"
+
+[[tool]]
+command = "zellij"
+brew = "zellij"
+
+[[tool]]
+command = "hyperfine"
+brew = "hyperfine"
+
+[[tool]]
+command = "just"
+brew = "just"
 
 # Libraries needed by programs that live outside the package manager.
 # Each family lists its package names, the first available one is installed.

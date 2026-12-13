@@ -29,6 +29,8 @@ LOADED = Qt.ItemDataRole.UserRole + 1  # False: sub-items not loaded yet
 
 
 class Inspector(QWidget):
+    switch = Signal()  # the user asked to use the alternative of the item shown
+
     def __init__(self):
         super().__init__()
         frame = panel("inspector")
@@ -41,15 +43,31 @@ class Inspector(QWidget):
         self.kind = label("", "caption")
         self.title = label("", "section")
         self.size = label("", "muted")
-        self.note = label("")
+        self.note = label("", selectable=True)
+        self.alt_note = label("", "muted")
+        self.alt_button = button("", self.switch.emit, role="link")
         self.ident = label("", "mono", selectable=True)
-        for w in (self.kind, self.title, self.size, self.note, self.ident):
+        for w in (self.kind, self.title, self.size, self.note, self.alt_note):
             lay.addWidget(w)
+        lay.addWidget(self.alt_button, 0, Qt.AlignmentFlag.AlignLeft)
+        lay.addWidget(self.ident)
         lay.addStretch(1)
         self.setMinimumWidth(250)
         self.show_hint()
 
+    def _alternative(self, mine: str = "", other: str = "") -> None:
+        self.alt_note.setVisible(bool(other))
+        self.alt_button.setVisible(bool(other))
+        if other:
+            self.alt_note.setText(
+                _("Two ways to install it: {mine} or {other}. Only one is used: ticking one unticks the other.").format(
+                    mine=mine, other=other
+                )
+            )
+            self.alt_button.setText(_("Use instead: {other}").format(other=other))
+
     def show_hint(self) -> None:
+        self._alternative()
         self.kind.setText("")
         self.title.setText(_("Pick an item"))
         self.size.setText("")
@@ -57,13 +75,16 @@ class Inspector(QWidget):
         self.ident.setText("")
 
     def show_section(self, section: Section, size: int) -> None:
+        self._alternative()
         self.kind.setText(_("Section"))
         self.title.setText(section.title)
         self.size.setText(_("{size} selected").format(size=fmt.size(size)) if size else "")
         self.note.setText(section.description)
         self.ident.setText(section.id)
 
-    def show_item(self, section: Section, item: Item) -> None:
+    def show_item(self, section: Section, item: Item, alternative: tuple[str, str] | None = None) -> None:
+        """``alternative``: (how this item installs, how its alternative does), when it has one."""
+        self._alternative(*(alternative or ()))
         self.kind.setText(section.title)
         self.title.setText(item.label)
         self.size.setText(fmt.size(item.size) if item.size else "")
@@ -119,6 +140,7 @@ class SelectionView(QWidget):
         self.tree.itemExpanded.connect(self._expanded)
         split.addWidget(self.tree)
         self.inspector = Inspector()
+        self.inspector.switch.connect(self._switch_to_alternative)
         split.addWidget(self.inspector)
         split.setStretchFactor(0, 3)
         split.setStretchFactor(1, 1)
@@ -187,6 +209,7 @@ class SelectionView(QWidget):
         if plan is not None:
             for i in range(top.childCount()):
                 self._apply_nested(top.child(i), plan)
+        self._settle()
         self.tree.blockSignals(False)
         self._refresh()
 
@@ -299,6 +322,7 @@ class SelectionView(QWidget):
             if sec in plan.selected or sec in plan.excluded:
                 node.setCheckState(0, Qt.CheckState.Checked if plan.has(sec, item_id) else Qt.CheckState.Unchecked)
                 self._apply_nested(node, plan)
+        self._settle()
         self.tree.blockSignals(False)
         self._refresh()
 
@@ -317,6 +341,7 @@ class SelectionView(QWidget):
             item = section.item(item_id)
             on = bool(item) and section.default_on and item.default == Default.ON
             node.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+        self._settle()
         self.tree.blockSignals(False)
         self._refresh()
 
@@ -325,6 +350,7 @@ class SelectionView(QWidget):
         for node in self._top_items():
             if not node.isHidden():
                 node.setCheckState(0, Qt.CheckState.Checked if on else Qt.CheckState.Unchecked)
+        self._settle()
         self.tree.blockSignals(False)
         self._refresh()
 
@@ -352,8 +378,58 @@ class SelectionView(QWidget):
             if text and any(visible):
                 top.setExpanded(True)
 
-    def _on_change(self, *_args) -> None:
+    def _on_change(self, node: QTreeWidgetItem | None = None, _column: int = 0) -> None:
+        if node is not None and node.checkState(0) == Qt.CheckState.Checked:
+            other = self._alt_node(node)
+            if other is not None and other.checkState(0) != Qt.CheckState.Unchecked:
+                other.setCheckState(0, Qt.CheckState.Unchecked)
         self._timer.start()
+
+    # ------------------------------------------------------------ alternatives (one program, two ways to install it)
+
+    def _item(self, section_id: str, item_id: str) -> Item | None:
+        entry = self.sections.get(section_id)
+        return (entry[0].item(item_id) if entry else None) or self.extra.get((section_id, item_id))
+
+    def _alt_node(self, node: QTreeWidgetItem) -> QTreeWidgetItem | None:
+        data = node.data(0, ROLE)
+        if not data or data[0] != "item":
+            return None
+        item = self._item(data[1], data[2])
+        alt = item.alternative if item else None
+        other = self.nodes.get(alt) if alt else None
+        if other is None or not other.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+            return None
+        return other
+
+    def _settle(self) -> None:
+        """After a change of many items at once, keep only one item of each pair: the recommended one."""
+        for (sec, item_id), node in list(self.nodes.items()):
+            if node.checkState(0) != Qt.CheckState.Checked:
+                continue
+            other = self._alt_node(node)
+            if other is None or other.checkState(0) != Qt.CheckState.Checked:
+                continue
+            item = self._item(sec, item_id)
+            other_item = self._item(*other.data(0, ROLE)[1:])
+            keep = item is not None and (
+                item.default == Default.ON or other_item is None or other_item.default != Default.ON
+            )
+            (other if keep else node).setCheckState(0, Qt.CheckState.Unchecked)
+
+    def _via(self, section_id: str, item: Item) -> str:
+        return str(item.data.get("via") or self.sections[section_id][0].title)
+
+    def _switch_to_alternative(self) -> None:
+        node = self.tree.currentItem()
+        other = self._alt_node(node) if node is not None else None
+        if other is None:
+            return
+        other.setCheckState(0, Qt.CheckState.Checked)  # unticks the current one through _on_change
+        if other.parent() is not None:
+            other.parent().setExpanded(True)
+        self.tree.setCurrentItem(other)
+        self.tree.scrollToItem(other)
 
     def _refresh(self) -> None:
         self.tree.blockSignals(True)
@@ -375,7 +451,14 @@ class SelectionView(QWidget):
         elif kind == "item":
             item = section.item(item_id) or self.extra.get((sec, item_id))
             if item:
-                self.inspector.show_item(section, item)
+                other = self._alt_node(node) if item.default != Default.INFO else None
+                alternative = None
+                if other is not None:
+                    other_sec, other_id = other.data(0, ROLE)[1:]
+                    other_item = self._item(other_sec, other_id)
+                    if other_item is not None:
+                        alternative = (self._via(sec, item), self._via(other_sec, other_item))
+                self.inspector.show_item(section, item, alternative)
 
     def summary(self) -> str:
         n, size = self.selected()
