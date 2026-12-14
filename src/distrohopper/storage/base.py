@@ -150,6 +150,14 @@ class CopyReader(ABC):
     def roots(self, category: str) -> list[str]:
         return list((self.categories().get(category) or {}).get("roots") or [])
 
+    def missing_roots(self, category: str, roots: list[str]) -> set[str]:
+        """Roots the manifest lists but the copy does not hold.
+
+        Older copies listed the large items the user had left out. Empty when the
+        backend cannot tell without reading the whole copy.
+        """
+        return set()
+
     @abstractmethod
     def get_tree(
         self,

@@ -46,11 +46,16 @@ class TreeModule(Module):
 
     def export_run(self, ctx: RunContext, items: list[str], writer: CopyWriter, manifest: dict[str, Any]) -> None:
         roots, extra = self.roots_for(ctx, items)
-        roots = [r for r in roots if os.path.lexists(ctx.source_root / r)]
+        excludes = [*self.excludes(ctx), *extra]
+        matcher = Matcher(excludes)
+        # A root left out whole (a large item the user deselected) is not in the copy: the restore must not offer it.
+        roots = [
+            r for r in roots if os.path.lexists(ctx.source_root / r) and not matcher.leaves_out(r, ctx.source_root)
+        ]
         if not roots:
             ctx.events.info(_("Nothing to copy"))
             return
-        res = writer.put_tree(self.id, ctx.source_root, roots, [*self.excludes(ctx), *extra], on_progress=progress(ctx))
+        res = writer.put_tree(self.id, ctx.source_root, roots, excludes, on_progress=progress(ctx))
         report_tree(ctx, self.title(), res)
         if res.ok:
             inv = ctx.state.get("export_inventory")
@@ -270,8 +275,9 @@ class ConfigModule(TreeModule):
                 )
             )
         merged_there = shell_files_to_merge(ctx, copy)  # offered by the "Terminal and shell" section instead
+        missing = copy.missing_roots(self.id, [r for r in roots if r not in (".config", ".local")])
         for root in roots:
-            if root in (".config", ".local") or root in merged_there:
+            if root in (".config", ".local") or root in merged_there or root in missing:
                 continue
             section.add(Item(root, f"~/{root}", None))
         return section if section.items else None

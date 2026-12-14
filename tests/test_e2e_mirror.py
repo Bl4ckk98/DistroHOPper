@@ -205,3 +205,38 @@ def test_mirror_round_trip_preserves_user_attributes_and_hardlinks(tmp_path):
     restored = new_home / "Documents/note.txt"
     assert os.getxattr(restored, "user.distrohopper-test") == b"fake-tag"
     assert restored.stat().st_ino == (new_home / "Documents/second-name.txt").stat().st_ino
+
+
+@needs("rsync")
+def test_a_large_item_left_out_is_not_offered_back(tmp_path, make_context, monkeypatch):
+    from distrohopper.modules import homedata
+
+    monkeypatch.setattr(homedata, "LARGE_ITEM", 1000)
+    old_home = tmp_path / "old" / "bob"
+    _files(old_home, {".config/app/a.conf": "a", ".bigapp/data": "x" * 5000, ".small": "s"})
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    ctx = make_context(old_home, host="bob-pc")
+    inv = runs.export_inventory(ctx)
+    plan = Plan.from_inventory(inv)
+    assert plan.has("config", ".bigapp")
+    plan.select("config", ".bigapp", False)
+    out = runs.run_export(
+        ctx, runs.ExportRequest(target=Target(str(disk)), plan=plan, backend="mirror", secrets="skip", inventory=inv)
+    )
+    assert out.status in ("ok", "warning"), [n.text for n in out.report.errors]
+    copy_dir = disk / "distrohopper-bob-pc"
+    manifest = json.loads((copy_dir / "manifest.json").read_text())
+    roots = manifest["categories"]["config"]["roots"]
+    assert ".small" in roots and ".bigapp" not in roots
+    assert not (copy_dir / "data/config/.bigapp").exists()
+
+    # Copies made before listed it anyway: the restore does not offer what the copy does not hold.
+    roots.append(".bigapp")
+    (copy_dir / "manifest.json").write_text(json.dumps(manifest))
+    new_home = tmp_path / "new" / "alice"
+    new_home.mkdir(parents=True)
+    rctx = make_context(new_home, dry_run=True, host="alice-pc")
+    copy = runs.open_copy(rctx, scan_folder(disk)[0])
+    ids = {i.id for i in runs.restore_inventory(rctx, copy).section("config").items}
+    assert ".small" in ids and ".bigapp" not in ids

@@ -17,6 +17,7 @@ import fnmatch
 import re
 from dataclasses import dataclass
 from functools import lru_cache
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -75,6 +76,16 @@ class Matcher:
             if rule.dirs_only and not is_dir:
                 continue
             if rule.regex.match(rel):
+                return True
+        return False
+
+    def leaves_out(self, relpath: str, home: Path) -> bool:
+        """True if nothing of ``relpath`` gets copied: it or a folder that holds it is excluded."""
+        parts = relpath.strip("/").split("/")
+        for n in range(1, len(parts) + 1):
+            rel = "/".join(parts[:n])
+            path = home / rel
+            if self.excluded(rel, n < len(parts) or (path.is_dir() and not path.is_symlink())):
                 return True
         return False
 

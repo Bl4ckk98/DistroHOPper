@@ -283,6 +283,9 @@ def test_look_is_a_choice_of_the_settings_section(tmp_path, make_context):
         def roots(self, category):
             return [".config", ".local"]
 
+        def missing_roots(self, category, roots):
+            return set()
+
     ctx.copy = Copy()
     module = ConfigModule()
     section = module.restore_inventory(ctx, ctx.copy)

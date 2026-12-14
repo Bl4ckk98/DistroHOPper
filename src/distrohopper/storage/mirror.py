@@ -456,6 +456,18 @@ class MirrorReader(CopyReader):
             return self.target.ssh(self.runner, ["test", "-f", f"{self.target.path}/{relpath}"]).ok
         return Path(self.target.path, relpath).is_file()
 
+    def missing_roots(self, category: str, roots: list[str]) -> set[str]:
+        base = f"{self.target.path}/data/{category}"
+        if not roots:
+            return set()
+        if self.target.remote:
+            script = 'cd "$1" || exit 0; shift; for p; do [ -e "$p" ] || [ -L "$p" ] || printf "%s\\n" "$p"; done'
+            res = self.target.ssh(self.runner, ["sh", "-c", script, "sh", base, *roots])
+            return set(res.out.splitlines()) & set(roots) if res.ok else set()
+        if not os.path.isdir(base):
+            return set()
+        return {r for r in roots if not os.path.lexists(os.path.join(base, r))}
+
     def tree_size(self, category: str, root: str) -> int | None:
         if self.target.remote:
             return None

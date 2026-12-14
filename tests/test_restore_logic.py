@@ -30,6 +30,9 @@ class FakeCopy:
     def roots(self, cat):
         return self.categories().get(cat, {}).get("roots", [])
 
+    def missing_roots(self, cat, roots):
+        return set()
+
     def encrypted_parts(self):
         return []
 
