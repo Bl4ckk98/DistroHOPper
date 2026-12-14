@@ -1,5 +1,7 @@
-name: Validate
-on: [push, pull_request]
+name: Validate and release
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -21,3 +23,58 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
       - run: python -m build
+
+  release:
+    name: Build and publish AppImage
+    needs: tests
+    if: github.event_name != 'pull_request' && github.event.deleted != true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install libraries for the AppImage startup check
+        run: |
+          { grep -rl packages.microsoft.com /etc/apt/sources.list.d/ || true; } | xargs -r sudo rm -f
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libopengl0
+      - name: Build portable executable and AppImage
+        run: tools/build-appimage.sh
+      - name: Check packaged CLI, helper and GUI without FUSE
+        run: python3 tools/smoke_bundle.py dist/DistroHOPper-x86_64.AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+      - name: Publish a release for this push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PUSH_REF: ${{ github.ref_name }}
+        run: |
+          tag="build-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}-${GITHUB_SHA:0:7}"
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          Automated development build from $PUSH_REF.
+
+          Commit: $GITHUB_SHA
+          Build log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+
+          Download DistroHOPper-x86_64.AppImage, make it executable and run it as a regular user:
+
+          ~~~sh
+          chmod +x DistroHOPper-x86_64.AppImage
+          ./DistroHOPper-x86_64.AppImage
+          ~~~
+
+          Requires Linux x86_64 with glibc 2.34 or newer. Python and Qt are included; external backup tools are installed separately.
+          If FUSE is unavailable, run ./DistroHOPper-x86_64.AppImage --appimage-extract-and-run.
+          Verify the download with sha256sum -c SHA256SUMS.
+          EOF
+          gh release create "$tag" \
+            dist/DistroHOPper-x86_64.AppImage dist/SHA256SUMS \
+            --target "$GITHUB_SHA" \
+            --title "DistroHOPper build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA:0:7})" \
+            --notes-file "$notes" \
+            --prerelease --latest=false

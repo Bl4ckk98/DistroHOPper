@@ -35,6 +35,17 @@ def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+def executable() -> str:
+    """The persistent executable, outside an AppImage's temporary mount if packaged."""
+    binary = os.path.realpath(sys.executable)
+    appimage = os.environ.get("APPIMAGE", "") if is_frozen() else ""
+    appdir = os.path.realpath(os.environ.get("APPDIR", ""))
+    if appimage and os.environ.get("APPDIR") and os.path.commonpath((binary, appdir)) == appdir:
+        if os.path.isfile(appimage):
+            return os.path.realpath(appimage)
+    return binary
+
+
 def _bundle() -> str:
     return str(getattr(sys, "_MEIPASS", "") or "")
 

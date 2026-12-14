@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from distrohopper import APP_ID, APP_NAME, LEGACY_ID, __version__
-from distrohopper.core import fmt
+from distrohopper.core import fmt, frozen
 from distrohopper.core.events import Cancelled, Report
 from distrohopper.core.files import write_atomic
 from distrohopper.core.history import History, RunRecord
@@ -488,7 +488,7 @@ def _save_program(ctx: RunContext, target: Target, copy_dir: str) -> None:
         return
     folder = Path(target.path) / f"{copy_dir}.program"
     folder.mkdir(parents=True, exist_ok=True)
-    programs = [(Path(sys.executable), folder / APP_ID)]
+    programs = [(Path(frozen.executable()), folder / APP_ID)]
     binary = restic_for(ctx)
     if binary:
         programs.append((Path(binary), folder / "restic"))

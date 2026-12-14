@@ -39,8 +39,15 @@ fi
 image=${DISTROHOPPER_BUILD_IMAGE:-quay.io/almalinuxorg/almalinux:9}
 cache="${XDG_CACHE_HOME:-$HOME/.cache}/distrohopper-build"
 mkdir -p "$cache/pip" "$cache/dnf"
+owner_uid=$(id -u)
+owner_gid=$(id -g)
+if [ "$(basename "$engine")" = podman ] && [ "$("$engine" info --format '{{.Host.Security.Rootless}}')" = true ]; then
+    # In podman's default rootless namespace, container root maps to the host user.
+    owner_uid=0
+    owner_gid=0
+fi
 set -- --rm --security-opt label=disable -v "$root:/src" -w /src -v "$cache/pip:/root/.cache/pip" \
-    -v "$cache/dnf:/var/cache/dnf" -e "HOST_UID=$(id -u)" -e "HOST_GID=$(id -g)"
+    -v "$cache/dnf:/var/cache/dnf" -e "HOST_UID=$owner_uid" -e "HOST_GID=$owner_gid"
 if [ -n "$restic" ]; then
     set -- "$@" -v "$(realpath "$restic"):/opt/restic:ro" -e DISTROHOPPER_RESTIC=/opt/restic
 fi

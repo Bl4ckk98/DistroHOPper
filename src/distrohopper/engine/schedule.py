@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from distrohopper import APP_ID
+from distrohopper.core import frozen
 from distrohopper.core.paths import AppPaths
 from distrohopper.core.runner import Runner
 from distrohopper.core.settings import Job
@@ -34,7 +35,7 @@ def unit_dir(paths: AppPaths) -> Path:
 def program_command() -> tuple[str, str]:
     """(ExecStart prefix, extra Environment line) to run this program from systemd."""
     if getattr(sys, "frozen", False) or "__compiled__" in globals():
-        return _unit_quote(os.path.realpath(sys.executable)), ""
+        return _unit_quote(frozen.executable()), ""
     src = Path(__file__).resolve().parents[2]
     return f"{_unit_quote(sys.executable)} -m distrohopper", f"Environment={_unit_quote(f'PYTHONPATH={src}')}"
 

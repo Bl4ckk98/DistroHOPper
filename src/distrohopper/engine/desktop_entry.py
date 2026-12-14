@@ -15,6 +15,7 @@ from importlib import resources
 from pathlib import Path
 
 from distrohopper import APP_ID
+from distrohopper.core import frozen
 from distrohopper.core.files import write_atomic
 
 _ENTRY = """[Desktop Entry]
@@ -58,7 +59,7 @@ def _quote(arg: str) -> str:
 def exec_command() -> str:
     """How the menu starts this copy of the program."""
     if getattr(sys, "frozen", False) or "__compiled__" in globals():
-        return _quote(os.path.realpath(sys.executable))
+        return _quote(frozen.executable())
     src = str(Path(__file__).resolve().parents[2])
     return " ".join(["env", _quote(f"PYTHONPATH={src}"), _quote(sys.executable), "-m", "distrohopper"])
 

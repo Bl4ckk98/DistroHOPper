@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
@@ -59,7 +60,12 @@ def main():
         ):
             raise RuntimeError(result.stderr or result.stdout)
         proc = subprocess.Popen(
-            [str(binary), "gui"], env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            [str(binary), "gui"],
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
         )
         try:
             time.sleep(4)
@@ -67,8 +73,12 @@ def main():
                 out, err = proc.communicate()
                 raise RuntimeError(err or out or f"GUI exited with {proc.returncode}")
         finally:
-            if proc.poll() is None:
-                proc.terminate()
+            # AppImage extraction adds a launcher that does not forward SIGTERM.
+            # Stop the whole isolated process group, including the frozen GUI.
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
             out, err = proc.communicate(timeout=10)
         if "Traceback" in err:
             raise RuntimeError(err)
