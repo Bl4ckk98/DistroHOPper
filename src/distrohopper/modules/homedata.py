@@ -13,7 +13,7 @@ from distrohopper.core.i18n import _, ngettext
 from distrohopper.core.model import Default, Item, Section
 from distrohopper.core.patterns import Matcher
 from distrohopper.engine.context import RunContext
-from distrohopper.modules import look, plasma
+from distrohopper.modules import fit, look, plasma
 from distrohopper.modules.base import Module, record, report_tree
 from distrohopper.modules.common import LARGE_ITEM, STEAM_BASES, matches_any, progress, sizes, steam_dirs
 from distrohopper.modules.session import (
@@ -312,6 +312,7 @@ class ConfigModule(TreeModule):
         stop_desktop_services(ctx)
         # The icons this system gives its menu button and other applets, before the old layout replaces them.
         ctx.state["plasma_icons_here"] = plasma.icons_in_layout(ctx.home)
+        ctx.state["default_apps_here"] = fit.default_apps(ctx.home)
         if "_base" in items and "_look" not in items:
             ctx.state["look_here"] = look.snapshot(ctx.home)
 
@@ -322,6 +323,7 @@ class ConfigModule(TreeModule):
                 if "_look" not in items:
                     keep_look(ctx)
                 fit_plasma_layout(ctx, copy)
+                fit_desktop(ctx)
         finally:
             # Back right away, even after a failure: the rest of the restore can take long, with a black screen.
             restart_plasma(ctx)
@@ -330,6 +332,8 @@ class ConfigModule(TreeModule):
             text = dconf.read_text(encoding="utf-8")
             if "_look" not in items:
                 text = look.without_dconf_look(text)
+            text, changes = fit.fit_dconf(text, fit.Here(ctx.home, ctx.runner.env))
+            report_fit(ctx, changes)
             if ctx.dry_run or ctx.runner.run(["dconf", "load", "/"], input=text).ok:
                 ctx.events.ok(_("GNOME and GTK app settings (dconf)"))
             else:
@@ -347,6 +351,67 @@ def keep_look(ctx: RunContext) -> None:
         ctx.events.warning(_("The look of this system was not kept: {error}").format(error=e))
         return
     ctx.events.ok(_("Look of this system kept: theme, colors, icons and cursor"))
+
+
+def fit_desktop(ctx: RunContext) -> None:
+    """Default apps, pinned apps, menu icons and variables of the old desktop, fitted to this system.
+
+    Every desktop: KDE, GNOME, Cinnamon, MATE, Xfce, LXQt, Budgie (see the fit module).
+    """
+    try:
+        here = fit.Here(ctx.home, ctx.runner.env)
+        changes = [
+            *fit.fit_default_apps(here, ctx.state.get("default_apps_here") or {}),
+            *fit.fit_panels(here),
+            *fit.fit_environment_d(here),
+        ]
+    except OSError as e:
+        ctx.events.warning(_("Default apps and panels not checked: {error}").format(error=e))
+        return
+    report_fit(ctx, changes)
+
+
+def report_fit(ctx: RunContext, changes: list[fit.Change]) -> None:
+    whats = {
+        "terminal": _("Terminal"),
+        "browser": _("Web browser"),
+        "file manager": _("File manager"),
+        "mail": _("Email program"),
+    }
+    renamed = [c for c in changes if c.kind == "pinned" and c.new]
+    dropped = [c.old for c in changes if c.kind == "pinned" and not c.new]
+    if renamed:
+        ctx.events.info(
+            ngettext(
+                "Pinned apps: {n} app points to its version on this system",
+                "Pinned apps: {n} apps point to their version on this system",
+                len(renamed),
+            ).format(n=len(renamed))
+        )
+    if dropped:
+        ctx.events.info(
+            _("Pinned apps: left out the apps that are not on this system: {names}").format(names=", ".join(dropped))
+        )
+    for c in changes:
+        if c.kind == "app":
+            text = (
+                _("{what}: {old} is not on this system, the one of this system is used ({new})")
+                if c.new
+                else _("{what}: {old} is not on this system, the standard one of the desktop is used")
+            )
+            ctx.events.info(text.format(what=whats.get(c.what, c.what), old=c.old or "?", new=c.new))
+        elif c.kind == "icon":
+            ctx.events.info(
+                _("{what}: the icon {old} is not on this system, it gets its standard icon").format(
+                    what=_("Menu button"), old=c.old
+                )
+            )
+        elif c.kind == "variable":
+            ctx.events.info(
+                _(
+                    "{name}: {program} is not on this system, the line of ~/.config/environment.d is now a comment"
+                ).format(name=c.what, program=c.old)
+            )
 
 
 def fit_plasma_layout(ctx: RunContext, copy: CopyReader) -> None:

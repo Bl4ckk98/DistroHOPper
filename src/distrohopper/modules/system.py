@@ -14,6 +14,7 @@ from distrohopper.core.i18n import _
 from distrohopper.core.model import PATH, Default, Group, Item, Section
 from distrohopper.core.runner import read_text
 from distrohopper.engine.context import RunContext
+from distrohopper.modules import fit
 from distrohopper.modules.base import Module
 from distrohopper.modules.lists import _settings
 from distrohopper.storage.base import CopyReader
@@ -264,15 +265,20 @@ class SystemModule(Module):
                     "; ".join(hosts),
                 )
             )
-        env_lines = self._personal_lines(lists / "environment.txt", Path("/etc/environment"))
+        env_lines, env_left_out = self._environment_lines(ctx)
         if env_lines:
+            note = "; ".join(env_lines)
+            if env_left_out:
+                note += "\n" + _("Left out, their program is not on this system: {lines}").format(
+                    lines="; ".join(env_left_out)
+                )
             section.add(
                 Item(
                     "environment",
                     _("Variables of /etc/environment ({n})").format(n=len(env_lines)),
                     None,
                     Default.ON,
-                    "; ".join(env_lines),
+                    note,
                 )
             )
 
@@ -448,6 +454,13 @@ class SystemModule(Module):
             section.add(Item("nvidiainfo", _("NVIDIA driver not active"), None, Default.INFO, hint))
         return section if section.items else None
 
+    def _environment_lines(self, ctx: RunContext) -> tuple[list[str], list[str]]:
+        """(lines to add, lines left out) of /etc/environment: EDITOR=/usr/bin/msedit is left out without msedit."""
+        here = fit.Here(ctx.home, ctx.runner.env)
+        lines = self._personal_lines(ctx.lists / "environment.txt", Path("/etc/environment"))
+        left_out = [line for line in lines if fit.missing_program(line, here)[0]]
+        return [line for line in lines if line not in left_out], left_out
+
     @staticmethod
     def _personal_lines(saved: Path, here: Path, skip_localhost: bool = False) -> list[str]:
         current = {line.strip() for line in read_text(here).splitlines()}
@@ -553,7 +566,7 @@ class SystemModule(Module):
                 if ctx.admin("hosts.append", _("Personal lines of /etc/hosts"), lines=lines) is not None:
                     ctx.events.ok(_("Personal lines of /etc/hosts"))
             elif kind == "environment":
-                lines = self._personal_lines(lists / "environment.txt", Path("/etc/environment"))
+                lines = self._environment_lines(ctx)[0]
                 if ctx.admin("environment.append", _("Variables of /etc/environment"), lines=lines) is not None:
                     ctx.events.ok(_("Variables of /etc/environment"))
             elif kind == "hostname":

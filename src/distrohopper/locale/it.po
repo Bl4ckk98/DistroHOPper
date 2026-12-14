@@ -3540,3 +3540,38 @@ msgstr "La copia viene da un altro computer: con la stessa identità i due compu
 
 msgid "The copy comes from another computer: choose it only if this one replaces it, otherwise the two would have the same SSH identity."
 msgstr "La copia viene da un altro computer: sceglila solo se questo lo sostituisce, altrimenti i due avrebbero la stessa identità SSH."
+
+msgid "Terminal"
+msgstr "Terminale"
+
+msgid "Web browser"
+msgstr "Browser"
+
+msgid "File manager"
+msgstr "Gestore dei file"
+
+msgid "Email program"
+msgstr "Programma di posta"
+
+msgid "{what}: {old} is not on this system, the one of this system is used ({new})"
+msgstr "{what}: {old} non c'è su questo sistema, si usa quello di questo sistema ({new})"
+
+msgid "{what}: {old} is not on this system, the standard one of the desktop is used"
+msgstr "{what}: {old} non c'è su questo sistema, si usa quello predefinito del desktop"
+
+msgid "Pinned apps: {n} app points to its version on this system"
+msgid_plural "Pinned apps: {n} apps point to their version on this system"
+msgstr[0] "App fissate: {n} app punta alla sua versione su questo sistema"
+msgstr[1] "App fissate: {n} app puntano alla loro versione su questo sistema"
+
+msgid "Pinned apps: left out the apps that are not on this system: {names}"
+msgstr "App fissate: tolte quelle che non ci sono su questo sistema: {names}"
+
+msgid "Default apps and panels not checked: {error}"
+msgstr "App predefinite e pannelli non controllati: {error}"
+
+msgid "{name}: {program} is not on this system, the line of ~/.config/environment.d is now a comment"
+msgstr "{name}: {program} non c'è su questo sistema, la riga di ~/.config/environment.d ora è un commento"
+
+msgid "Left out, their program is not on this system: {lines}"
+msgstr "Lasciate fuori, il loro programma non c'è su questo sistema: {lines}"
