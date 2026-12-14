@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from distrohopper.core.i18n import _
-from distrohopper.core.model import Default, Group, Item, Section
+from distrohopper.core.model import PATH, Default, Group, Item, Section
 from distrohopper.core.runner import read_text
 from distrohopper.engine.context import RunContext
 from distrohopper.modules.base import Module
@@ -221,6 +221,7 @@ class SystemModule(Module):
                             None,
                             Default.OFF,
                             _("Readable only by the administrator: saved with the system data."),
+                            {PATH: path},
                         )
                     )
                 else:
@@ -233,6 +234,7 @@ class SystemModule(Module):
                             _(
                                 "Readable only by the administrator: save the network and system data section too to include it."
                             ),
+                            {PATH: path},
                         )
                     )
                 continue
@@ -247,6 +249,7 @@ class SystemModule(Module):
                     None,
                     Default.ON if path.startswith(safe) else Default.OFF,
                     _("Personal file on the old system."),
+                    {PATH: path},
                 )
             )
 

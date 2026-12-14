@@ -36,6 +36,8 @@ Le traduzioni sono file `.po` in `src/distrohopper/locale/`, letti direttamente.
 
 Una voce dell'inventario può indicare in `data["alt"]` (`sezione/voce`) un altro modo di ottenere la stessa cosa, per esempio `programs/htop` e `brew/brew:htop`. Delle due se ne sceglie al massimo una: `Plan.settle` risolve i conflitti tenendo la voce consigliata, o quella indicata esplicitamente con `--select`. La selezione grafica toglie la spunta all'alternativa e il pannello laterale offre il passaggio all'altra. `data["via"]` dà un nome breve al modo, come «Homebrew» o «pacchetto di sistema». `data["alt_note"]`, se presente, sostituisce la frase sui due modi di installare.
 
+Una voce che rappresenta un file può indicarne il percorso in `data["path"]` (`model.PATH`), come fanno i file di `/etc` nel ripristino. La selezione grafica mette queste voci in un albero di cartelle, al posto della prima di loro. Ogni cartella ha una casella che accende o spegne tutti i suoi file. Una cartella con un solo file non diventa un nodo, e una catena di cartelle senza file propri occupa una riga sola (`systemd/system/`). Le cartelle esistono solo nella vista: il piano registra soltanto le voci.
+
 Anche i file della shell (`.bashrc`, `config.fish` e simili) usano una coppia di alternative quando la copia viene da un'altra distribuzione e il file è diverso da quello di qui: `shell/merge:<file>` tiene il file di questo sistema e aggiunge le righe dell'utente, `shell/old:<file>` rimette quello vecchio intero. Senza nessuna delle due resta il file di questo sistema. In quel caso le impostazioni delle app non elencano e non copiano quei file (`shell_files_to_merge`), così ogni file si sceglie in un posto solo.
 
 ## Formati delle copie

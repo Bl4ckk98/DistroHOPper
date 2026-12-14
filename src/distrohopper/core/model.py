@@ -24,6 +24,7 @@ class Group:
 
 
 ALT = "alt"  # Item.data key: "section/item" of the same thing done another way; at most one of the two is chosen
+PATH = "path"  # Item.data key: the file the item stands for; the selection shows such items in a tree of folders
 
 
 @dataclass

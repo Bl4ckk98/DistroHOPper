@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
 
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
@@ -20,12 +22,70 @@ from PySide6.QtWidgets import (
 
 from distrohopper.core import fmt
 from distrohopper.core.i18n import _, ngettext
-from distrohopper.core.model import Default, Inventory, Item, Plan, Section
+from distrohopper.core.model import PATH, Default, Inventory, Item, Plan, Section
 from distrohopper.gui import icons, theme
 from distrohopper.gui.widgets.core import button, label, panel
 
 ROLE = Qt.ItemDataRole.UserRole
 LOADED = Qt.ItemDataRole.UserRole + 1  # False: sub-items not loaded yet
+
+
+class _Branch(QTreeWidgetItem):
+    """A section or a folder of items: its tick follows the items under it. Qt's own gives no tick at all
+    as soon as one row under it cannot be ticked (a thing to do by hand); this one leaves such rows out."""
+
+    def data(self, column: int, role: int):
+        if (
+            role == Qt.ItemDataRole.CheckStateRole
+            and column == 0
+            and self.flags() & Qt.ItemFlag.ItemIsAutoTristate
+            and self.childCount()
+        ):
+            states = set()
+            for i in range(self.childCount()):
+                value = self.child(i).data(0, role)
+                if value is not None:
+                    states.add(Qt.CheckState(value))
+            if len(states) == 1:
+                return states.pop().value
+            if states:
+                return Qt.CheckState.PartiallyChecked.value
+        return super().data(column, role)
+
+
+@dataclass
+class _Folder:
+    """Items with a path (``data[PATH]``), arranged by the folders they are in."""
+
+    path: str = ""
+    folders: dict[str, _Folder] = field(default_factory=dict)
+    items: list[Item] = field(default_factory=list)
+
+    @classmethod
+    def of(cls, items: list[Item]) -> _Folder:
+        root = cls()
+        for item in items:
+            folder = root
+            for part in PurePosixPath(item.data[PATH]).parent.parts:
+                inner = str(PurePosixPath(folder.path, part)) if folder.path else part
+                folder = folder.folders.setdefault(part, cls(inner))
+            folder.items.append(item)
+        return root
+
+    def all_items(self) -> list[Item]:
+        return self.items + [i for f in self.folders.values() for i in f.all_items()]
+
+    def squeezed(self) -> _Folder:
+        """The folder, or the first one under it that holds more than a single folder: ``/etc/fonts/conf.d``
+        is one row, not three."""
+        folder = self
+        while not folder.items and len(folder.folders) == 1:
+            folder = next(iter(folder.folders.values()))
+        return folder
+
+
+def _relative(path: str, base: str) -> str:
+    return str(PurePosixPath(path).relative_to(base)) if base else path
 
 
 class Inspector(QWidget):
@@ -84,6 +144,20 @@ class Inspector(QWidget):
         self.note.setText(section.description)
         self.ident.setText(section.id)
 
+    def show_folder(self, section: Section, path: str, count: int, size: int) -> None:
+        self._alternative()
+        self.kind.setText(section.title)
+        self.title.setText(path.rstrip("/") + "/")
+        self.size.setText(_("{size} selected").format(size=fmt.size(size)) if size else "")
+        self.note.setText(
+            ngettext(
+                "{n} file in this folder: its box turns them all on or off at once.",
+                "{n} files in this folder: its box turns them all on or off at once.",
+                count,
+            ).format(n=count)
+        )
+        self.ident.setText("")
+
     def show_item(self, section: Section, item: Item, alternative: tuple[str, str, str] | None = None) -> None:
         """``alternative``: (how this item does it, how its alternative does, what the pair means), when it has one."""
         self._alternative(*(alternative or ()))
@@ -99,7 +173,8 @@ class Inspector(QWidget):
 
 class SelectionView(QWidget):
     """Sections and items with check boxes. Items marked ``data["children"]`` open into sub-items on demand
-    (folders into their subfolders), so a part of a folder can be chosen."""
+    (folders into their subfolders), so a part of a folder can be chosen. Items with a path (``data[PATH]``)
+    are shown in the folders they are in, each with a box for all of its files."""
 
     changed = Signal()
     reset = Signal()  # the user went back to the recommended choices: the page forgets what it remembered
@@ -109,6 +184,7 @@ class SelectionView(QWidget):
         self.sections: dict[str, tuple[Section, QTreeWidgetItem]] = {}
         self.extra: dict[tuple[str, str], Item] = {}  # sub-items loaded on demand
         self.nodes: dict[tuple[str, str], QTreeWidgetItem] = {}
+        self.groups: list[QTreeWidgetItem] = []  # folders of items with a path
         # children_provider(section, item) -> sub-items; sizes_provider(section, ids, done) fills sizes later.
         self.children_provider: Callable[[str, str], list[Item]] | None = None
         self.sizes_provider: Callable[[str, list[str], Callable[[dict[str, int]], None]], None] | None = None
@@ -164,15 +240,17 @@ class SelectionView(QWidget):
         self.sections.clear()
         self.extra.clear()
         self.nodes.clear()
+        self.groups.clear()
         self.inspector.show_hint()
 
-    def _node(self, section_id: str, item: Item, checked: bool) -> QTreeWidgetItem:
+    def _node(self, section_id: str, item: Item, checked: bool, text: str = "") -> QTreeWidgetItem:
+        """``text``: what the row says when it is not the label, as for a file inside its folder."""
         t = theme.tokens()
-        node = QTreeWidgetItem([item.label, fmt.size(item.size) if item.size else ""])
+        node = QTreeWidgetItem([text or item.label, fmt.size(item.size) if item.size else ""])
         node.setData(0, ROLE, ("item", section_id, item.id))
         node.setData(1, ROLE, item.size or 0)
         node.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        node.setToolTip(0, item.note or item.label)
+        node.setToolTip(0, item.label if text else (item.note or item.label))
         if item.default == Default.INFO:
             node.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             node.setIcon(0, icons.icon("info", t.muted, 16))
@@ -191,14 +269,22 @@ class SelectionView(QWidget):
 
     def add_section(self, section: Section, plan: Plan | None = None) -> None:
         self.tree.blockSignals(True)
-        top = QTreeWidgetItem([section.title, ""])
+        top = _Branch([section.title, ""])
         f = theme.font(13, QFont.Weight.DemiBold)
         top.setFont(0, f)
         top.setData(0, ROLE, ("section", section.id, ""))
         top.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+        def on(item: Item) -> bool:
+            return plan.has(section.id, item.id) if plan else (section.default_on and item.default == Default.ON)
+
+        with_path = [item for item in section.items if item.data.get(PATH)]
+        folders = _Folder.of(with_path) if len(with_path) > 1 else None
         for item in section.items:
-            on = plan.has(section.id, item.id) if plan else (section.default_on and item.default == Default.ON)
-            top.addChild(self._node(section.id, item, on))
+            if folders is None or not item.data.get(PATH):
+                top.addChild(self._node(section.id, item, on(item)))
+            elif item is with_path[0]:  # the folders go where the first file was
+                self._add_folder(top, section.id, folders, "", on)
         if section.selectable:
             top.setFlags(
                 Qt.ItemFlag.ItemIsEnabled
@@ -210,13 +296,54 @@ class SelectionView(QWidget):
             top.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
         self.tree.addTopLevelItem(top)
         top.setExpanded(len(section.items) <= 8)
+        for group in self.groups:
+            if group.parent() is top:  # the first level of folders open, the ones inside closed
+                group.setExpanded(True)
         self.sections[section.id] = (section, top)
         if plan is not None:
-            for i in range(top.childCount()):
-                self._apply_nested(top.child(i), plan)
+            for node in self._item_children(top):
+                self._apply_nested(node, plan)
         self._settle()
         self.tree.blockSignals(False)
         self._refresh()
+
+    def _add_folder(
+        self, parent: QTreeWidgetItem, section_id: str, folder: _Folder, base: str, on: Callable[[Item], bool]
+    ) -> None:
+        """Put under ``parent`` the folders and files of ``folder``; ``base``: the path ``parent`` stands for.
+        A folder with a single file in it is no folder: the file goes straight under ``parent``."""
+        for sub in sorted((f.squeezed() for f in folder.folders.values()), key=lambda f: f.path.lower()):
+            files = sub.all_items()
+            if len(files) == 1:
+                self._add_file(parent, section_id, files[0], base, on)
+                continue
+            name = _relative(sub.path, base).rstrip("/") + "/"
+            group = _Branch(
+                [ngettext("{path} ({n} file)", "{path} ({n} files)", len(files)).format(path=name, n=len(files)), ""]
+            )
+            group.setData(0, ROLE, ("group", section_id, sub.path))
+            group.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            group.setToolTip(0, sub.path)
+            group.setIcon(0, icons.icon("folder", theme.tokens().muted, 16))
+            group.setFlags(
+                Qt.ItemFlag.ItemIsEnabled
+                | Qt.ItemFlag.ItemIsSelectable
+                | Qt.ItemFlag.ItemIsUserCheckable
+                | Qt.ItemFlag.ItemIsAutoTristate
+            )
+            parent.addChild(group)
+            self.groups.append(group)
+            self._add_folder(group, section_id, sub, sub.path, on)
+        for item in sorted(folder.items, key=lambda i: str(i.data[PATH]).lower()):
+            self._add_file(parent, section_id, item, base, on)
+
+    def _add_file(
+        self, parent: QTreeWidgetItem, section_id: str, item: Item, base: str, on: Callable[[Item], bool]
+    ) -> None:
+        path = str(item.data[PATH])
+        name = _relative(path, base)
+        text = name + item.label[len(path) :] if item.label.startswith(path) else item.label
+        parent.addChild(self._node(section_id, item, on(item), text))
 
     # ------------------------------------------------------------ sub-items loaded on demand
 
@@ -263,13 +390,24 @@ class SelectionView(QWidget):
         self._refresh()
 
     def _item_children(self, node: QTreeWidgetItem) -> list[QTreeWidgetItem]:
+        """The items that can be ticked right under ``node``, those in its folders included."""
         out = []
         for i in range(node.childCount()):
             child = node.child(i)
             data = child.data(0, ROLE)
-            if data and data[0] == "item" and child.flags() & Qt.ItemFlag.ItemIsUserCheckable:
+            if data and data[0] == "group":
+                out.extend(self._item_children(child))
+            elif data and data[0] == "item" and child.flags() & Qt.ItemFlag.ItemIsUserCheckable:
                 out.append(child)
         return out
+
+    def _count_files(self, node: QTreeWidgetItem) -> int:
+        return sum(self._count_files(r) if r.data(0, ROLE)[0] == "group" else 1 for r in self._rows(node))
+
+    def _rows(self, node: QTreeWidgetItem) -> list[QTreeWidgetItem]:
+        """The rows right under ``node`` that the search can show or hide: items, things to know, folders."""
+        rows = [node.child(i) for i in range(node.childCount())]
+        return [r for r in rows if (r.data(0, ROLE) or ("",))[0] in ("item", "group")]
 
     def _apply_nested(self, node: QTreeWidgetItem, plan: Plan) -> None:
         """Open the items for which the plan chose only some sub-items, and tick those."""
@@ -359,20 +497,18 @@ class SelectionView(QWidget):
         def matches(node: QTreeWidgetItem) -> bool:
             return not text or text in node.text(0).lower() or text in (node.toolTip(0) or "").lower()
 
-        def show(node: QTreeWidgetItem) -> bool:
-            visible_children = [show(c) for c in self._item_children(node)]
-            ok = matches(node) or any(visible_children)
+        def show(node: QTreeWidgetItem, everything: bool = False) -> bool:
+            """``everything``: the folder it is in was found, so all of its content is shown."""
+            whole = everything or (bool(text) and node.data(0, ROLE)[0] == "group" and matches(node))
+            visible_children = [show(c, whole) for c in self._rows(node)]
+            ok = whole or matches(node) or any(visible_children)
             node.setHidden(not ok)
             if text and any(visible_children):
                 node.setExpanded(True)
             return ok
 
         for _sid, (section, top) in self.sections.items():
-            visible = [show(child) for child in self._item_children(top)]
-            for i in range(top.childCount()):
-                child = top.child(i)
-                if not (child.flags() & Qt.ItemFlag.ItemIsUserCheckable):
-                    child.setHidden(bool(text) and not matches(child))
+            visible = [show(child) for child in self._rows(top)]
             top.setHidden(bool(text) and not any(visible) and text not in section.title.lower())
             if text and any(visible):
                 top.setExpanded(True)
@@ -435,6 +571,9 @@ class SelectionView(QWidget):
         for _sid, (_section, top) in self.sections.items():
             total = sum(n.data(1, ROLE) or 0 for child in self._item_children(top) for n in self._effective(child))
             top.setText(1, fmt.size(total) if total else "")
+        for group in self.groups:
+            total = sum(n.data(1, ROLE) or 0 for child in self._item_children(group) for n in self._effective(child))
+            group.setText(1, fmt.size(total) if total else "")
         self.tree.blockSignals(False)
         self.changed.emit()
 
@@ -447,6 +586,9 @@ class SelectionView(QWidget):
         if kind == "section":
             total = sum(n.data(1, ROLE) or 0 for child in self._item_children(node) for n in self._effective(child))
             self.inspector.show_section(section, total)
+        elif kind == "group":
+            total = sum(n.data(1, ROLE) or 0 for child in self._item_children(node) for n in self._effective(child))
+            self.inspector.show_folder(section, item_id, self._count_files(node), total)
         elif kind == "item":
             item = section.item(item_id) or self.extra.get((sec, item_id))
             if item:

@@ -358,6 +358,57 @@ def test_reset_goes_back_to_the_defaults(window):
     assert a.checkState(0) == on and b.checkState(0) == off and forgotten == [True]
 
 
+def test_files_are_shown_in_their_folders(window):
+    from PySide6.QtCore import Qt
+
+    from distrohopper.core.model import PATH, Default, Inventory, Item, Plan, Section
+    from distrohopper.gui.widgets.selection import ROLE, SelectionView
+
+    on, off = Qt.CheckState.Checked, Qt.CheckState.Unchecked
+    paths = [
+        "/etc/fonts/conf.d/10-a.conf",
+        "/etc/fonts/conf.d/31-b.conf",
+        "/etc/modprobe.d/x.conf",
+        "/etc/modprobe.d/y.conf",
+        "/etc/X11/xorg.conf.d/00-keyboard.conf",
+    ]
+    items = [Item("service:foo", "Turn on foo")]
+    items += [Item(f"etc:{p}", f"{p} (new file)", None, Default.ON, "", {PATH: p}) for p in paths]
+    items.append(Item("etcinfo:/etc/shadow", "/etc/shadow: not saved", None, Default.INFO, "", {PATH: "/etc/shadow"}))
+    system = Section("system", "System settings", "", items=items)
+    view = SelectionView()
+    view.add_section(system, Plan.from_inventory(Inventory("restore", sections=[system])))
+    top = view.sections["system"][1]
+    folders = {g.data(0, ROLE)[2]: g for g in view.groups}
+    assert set(folders) == {"/etc", "/etc/fonts/conf.d", "/etc/modprobe.d"}  # a folder with one file is no folder
+    assert folders["/etc/fonts/conf.d"].parent() is folders["/etc"]
+    assert folders["/etc/fonts/conf.d"].text(0).startswith("fonts/conf.d/")
+    keyboard = view.nodes[("system", "etc:/etc/X11/xorg.conf.d/00-keyboard.conf")]
+    assert keyboard.parent() is folders["/etc"] and keyboard.text(0) == "X11/xorg.conf.d/00-keyboard.conf (new file)"
+    assert top.child(0).text(0) == "Turn on foo" and top.child(1) is folders["/etc"]
+    assert top.checkState(0) == on  # the row to do by hand does not take the tick away from the section
+
+    folders["/etc/fonts/conf.d"].setCheckState(0, off)  # the whole folder at once
+    assert view.nodes[("system", "etc:/etc/fonts/conf.d/10-a.conf")].checkState(0) == off
+    assert folders["/etc"].checkState(0) == Qt.CheckState.PartiallyChecked
+    chosen = view.plan("restore")
+    assert not chosen.has("system", "etc:/etc/fonts/conf.d/31-b.conf") and chosen.has(
+        "system", "etc:/etc/modprobe.d/x.conf"
+    )
+    assert view.selected()[0] == 4
+
+    view.tree.setCurrentItem(folders["/etc/modprobe.d"])
+    assert view.inspector.title.text() == "/etc/modprobe.d/"
+
+    view.search.setText("modprobe")  # a folder found shows all of its files
+    assert not view.nodes[("system", "etc:/etc/modprobe.d/y.conf")].isHidden()
+    assert folders["/etc/fonts/conf.d"].isHidden() and not folders["/etc"].isHidden()
+    view.search.setText("")
+
+    view.apply(Plan.from_inventory(Inventory("restore", sections=[system])))
+    assert folders["/etc"].checkState(0) == on
+
+
 def test_reset_button_forgets_the_remembered_choices(window):
     from distrohopper.core.model import Plan
 

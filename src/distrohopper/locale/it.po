@@ -3489,3 +3489,13 @@ msgstr "Reimposta le scelte"
 #: distrohopper/gui/widgets/selection.py
 msgid "Go back to the recommended choices and forget the ones remembered from last time."
 msgstr "Torna alle scelte consigliate e dimentica quelle ricordate dall'ultima volta."
+
+msgid "{n} file in this folder: its box turns them all on or off at once."
+msgid_plural "{n} files in this folder: its box turns them all on or off at once."
+msgstr[0] "{n} file in questa cartella: la sua casella li attiva o disattiva tutti insieme."
+msgstr[1] "{n} file in questa cartella: la sua casella li attiva o disattiva tutti insieme."
+
+msgid "{path} ({n} file)"
+msgid_plural "{path} ({n} files)"
+msgstr[0] "{path} ({n} file)"
+msgstr[1] "{path} ({n} file)"
