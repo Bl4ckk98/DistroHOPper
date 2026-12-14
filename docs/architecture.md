@@ -40,6 +40,15 @@ Una voce che rappresenta un file può indicarne il percorso in `data["path"]` (`
 
 Anche i file della shell (`.bashrc`, `config.fish` e simili) usano una coppia di alternative quando la copia viene da un'altra distribuzione e il file è diverso da quello di qui: `shell/merge:<file>` tiene il file di questo sistema e aggiunge le righe dell'utente, `shell/old:<file>` rimette quello vecchio intero. Senza nessuna delle due resta il file di questo sistema. In quel caso le impostazioni delle app non elencano e non copiano quei file (`shell_files_to_merge`), così ogni file si sceglie in un posto solo.
 
+## Il desktop sul nuovo sistema
+
+Le impostazioni del desktop arrivano come file, ma alcune parti dipendono da cosa c'è sul sistema di arrivo.
+
+- **Aspetto.** La voce `config/_look` porta tema, colori, icone, puntatore e bordi delle finestre. Senza di essa `modules/look.py` lascia fuori i file che contengono solo l'aspetto (`kdedefaults/`, Kvantum, CSS di GTK). Rimette poi le chiavi d'aspetto che questo sistema aveva in `kdeglobals`, `plasmarc`, `kcminputrc`, `kwinrc` e `settings.ini` di GTK, insieme ai gruppi `Colors:*`. Le chiavi che qui non c'erano vengono tolte, così vale di nuovo il predefinito. Per GNOME, la stessa scelta toglie le chiavi del tema da quanto passa a `dconf load`.
+- **Pannello.** `modules/plasma.py` corregge il layout ripristinato prima che Plasma riparta. A quel punto app e Flatpak sono già installate; Plasma, se ripartisse prima, scarterebbe i lanciatori che non trova e salverebbe la lista accorciata. I lanciatori della barra diventano ID delle app (`applications:…`), validi per Flatpak di sistema o dell'utente. Se l'app è qui in un'altra forma, prendono l'ID equivalente, per esempio `steam.desktop` e `com.valvesoftware.Steam.desktop`; un'app che non c'è viene tolta. Un'icona assente qui, come il logo della vecchia distribuzione sul pulsante del menu, viene sostituita da quella che lo stesso applet aveva su questo sistema, oppure viene tolta.
+- **Voci del menu.** I controlli finali spostano nei file sostituiti le voci di `~/.local/share/applications`, sottocartelle comprese, e di `~/.config/autostart` che non possono partire. Sono quelle di un comando assente, di una Flatpak non installata, di un container distrobox che non esiste, di un gioco Steam non installato o di Waydroid non inizializzato. Un lanciatore della barra che puntava a una di esse viene tolto con Plasma fermo.
+- **Identità del computer.** Identità Tailscale e chiavi del server SSH sono proposte spuntate solo se la copia viene da questo computer: stessa installazione (`machine-id`), stessa scheda di rete con indirizzo di fabbrica o stesso adattatore Bluetooth. Su un altro computer due macchine con la stessa identità Tailscale si rubano la connessione, e con MagicDNS smettono di risolvere i nomi.
+
 ## Formati delle copie
 
 Lo specchio contiene `manifest.json`, `lists/`, `data/<categoria>/`, `secure/` e `versions/`. Il manifest è JSON, mai codice da eseguire. Le copie successive usano rsync e conservano i file modificati nelle versioni.

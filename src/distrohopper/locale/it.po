@@ -2353,10 +2353,10 @@ msgstr[0] "{n} voce adattata ai comandi di questo sistema"
 msgstr[1] "{n} voci adattate ai comandi di questo sistema"
 
 #: distrohopper/modules/checks.py:253
-msgid "{n} menu or autostart entry pointed to a missing program: it was moved to {path}"
-msgid_plural "{n} menu or autostart entries pointed to missing programs: they were moved to {path}"
-msgstr[0] "{n} voce del menu o dell'avvio automatico puntava a un programma assente: è stata spostata in {path}"
-msgstr[1] "{n} voci del menu o dell'avvio automatico puntavano a programmi assenti: sono state spostate in {path}"
+msgid "{n} menu or autostart entry pointed to a missing program, container or game: it was moved to {path}"
+msgid_plural "{n} menu or autostart entries pointed to missing programs, containers or games: they were moved to {path}"
+msgstr[0] "{n} voce del menu o dell'avvio automatico puntava a un programma, un container o un gioco assente: è stata spostata in {path}"
+msgstr[1] "{n} voci del menu o dell'avvio automatico puntavano a programmi, container o giochi assenti: sono state spostate in {path}"
 
 #: distrohopper/modules/checks.py:295
 msgid "{n} wallpaper brought back"
@@ -3499,3 +3499,44 @@ msgid "{path} ({n} file)"
 msgid_plural "{path} ({n} files)"
 msgstr[0] "{path} ({n} file)"
 msgstr[1] "{path} ({n} file)"
+
+msgid "Taskbar: left out the apps whose menu entry was moved: {names}"
+msgstr "Barra delle applicazioni: tolte le app la cui voce del menu è stata spostata: {names}"
+
+msgid "Look of this system kept: theme, colors, icons and cursor"
+msgstr "Mantenuto l'aspetto di questo sistema: tema, colori, icone e puntatore"
+
+msgid "Menu button"
+msgstr "Pulsante del menu"
+
+msgid "Look of the old system: theme, colors, icons, cursor, window borders"
+msgstr "Aspetto del vecchio sistema: tema, colori, icone, puntatore, bordi delle finestre"
+
+msgid "Taskbar: {n} app points to its version on this system"
+msgid_plural "Taskbar: {n} apps point to their version on this system"
+msgstr[0] "Barra delle applicazioni: {n} app punta alla sua versione su questo sistema"
+msgstr[1] "Barra delle applicazioni: {n} app puntano alla loro versione su questo sistema"
+
+msgid "Taskbar: left out the apps that are not on this system: {names}"
+msgstr "Barra delle applicazioni: tolte le app che non sono su questo sistema: {names}"
+
+msgid "Without it this system keeps its own look, while panels, shortcuts and the other settings come from the copy. The themes of the old system are copied anyway: you can choose them later in the system settings."
+msgstr "Senza questa voce il sistema mantiene il suo aspetto, mentre pannelli, scorciatoie e le altre impostazioni arrivano dalla copia. I temi del vecchio sistema vengono copiati comunque: potrai sceglierli in seguito dalle impostazioni di sistema."
+
+msgid "The look of this system was not kept: {error}"
+msgstr "L'aspetto di questo sistema non è stato mantenuto: {error}"
+
+msgid "Taskbar and menu button not checked: {error}"
+msgstr "Barra delle applicazioni e pulsante del menu non controllati: {error}"
+
+msgid "{what}: the icon {old} is not on this system, it gets the one of this system ({new})"
+msgstr "{what}: l'icona {old} non c'è su questo sistema, viene usata quella di questo sistema ({new})"
+
+msgid "{what}: the icon {old} is not on this system, it gets its standard icon"
+msgstr "{what}: l'icona {old} non c'è su questo sistema, viene usata l'icona predefinita"
+
+msgid "The copy comes from another computer: with the same identity, the two computers take each other's connection, and the names of the network (MagicDNS) stop resolving. Choose it only if the old computer no longer uses Tailscale."
+msgstr "La copia viene da un altro computer: con la stessa identità i due computer si rubano la connessione a vicenda e i nomi della rete (MagicDNS) smettono di risolversi. Sceglila solo se il vecchio computer non usa più Tailscale."
+
+msgid "The copy comes from another computer: choose it only if this one replaces it, otherwise the two would have the same SSH identity."
+msgstr "La copia viene da un altro computer: sceglila solo se questo lo sostituisce, altrimenti i due avrebbero la stessa identità SSH."

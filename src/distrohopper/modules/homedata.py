@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import Any
 
 from distrohopper.core import fmt
-from distrohopper.core.i18n import _
+from distrohopper.core.i18n import _, ngettext
 from distrohopper.core.model import Default, Item, Section
 from distrohopper.core.patterns import Matcher
 from distrohopper.engine.context import RunContext
+from distrohopper.modules import look, plasma
 from distrohopper.modules.base import Module, record, report_tree
 from distrohopper.modules.common import LARGE_ITEM, STEAM_BASES, matches_any, progress, sizes, steam_dirs
 from distrohopper.modules.session import (
@@ -256,6 +257,18 @@ class ConfigModule(TreeModule):
                     note=_("Some desktop settings apply at the next login: restart when the restore is done."),
                 )
             )
+            section.add(
+                Item(
+                    "_look",
+                    _("Look of the old system: theme, colors, icons, cursor, window borders"),
+                    None,
+                    note=_(
+                        "Without it this system keeps its own look, while panels, shortcuts and the other settings "
+                        "come from the copy. The themes of the old system are copied anyway: you can choose them "
+                        "later in the system settings."
+                    ),
+                )
+            )
         merged_there = shell_files_to_merge(ctx, copy)  # offered by the "Terminal and shell" section instead
         for root in roots:
             if root in (".config", ".local") or root in merged_there:
@@ -266,8 +279,14 @@ class ConfigModule(TreeModule):
     def restore_roots(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
         out = []
         for i in items:
-            out += [".config", ".local"] if i == "_base" else [i]
+            if i != "_look":
+                out += [".config", ".local"] if i == "_base" else [i]
         return out
+
+    def restore_item_excludes(self, ctx: RunContext, items: list[str], copy: CopyReader) -> list[str]:
+        if "_base" in items and "_look" not in items:
+            return [f"/{p}" for p in look.LOOK_PATHS]  # files that hold only the look: this system keeps its own
+        return []
 
     def restore_excludes(self, ctx: RunContext) -> list[str]:
         out = super().restore_excludes(ctx)
@@ -285,19 +304,90 @@ class ConfigModule(TreeModule):
     def before_restore(self, ctx: RunContext, items: list[str]) -> None:
         stop_plasma(ctx)
         stop_desktop_services(ctx)
+        # The icons this system gives its menu button and other applets, before the old layout replaces them.
+        ctx.state["plasma_icons_here"] = plasma.icons_in_layout(ctx.home)
+        if "_base" in items and "_look" not in items:
+            ctx.state["look_here"] = look.snapshot(ctx.home)
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
         try:
             super().restore_run(ctx, items, copy)
+            if "_base" in items and not ctx.dry_run:
+                if "_look" not in items:
+                    keep_look(ctx)
+                fit_plasma_layout(ctx, copy)
         finally:
             # Back right away, even after a failure: the rest of the restore can take long, with a black screen.
             restart_plasma(ctx)
         dconf = ctx.lists / "dconf.ini"
         if dconf.is_file() and ctx.runner.which("dconf") and "_base" in items:
-            if ctx.dry_run or ctx.runner.run(["dconf", "load", "/"], input=dconf.read_text(encoding="utf-8")).ok:
+            text = dconf.read_text(encoding="utf-8")
+            if "_look" not in items:
+                text = look.without_dconf_look(text)
+            if ctx.dry_run or ctx.runner.run(["dconf", "load", "/"], input=text).ok:
                 ctx.events.ok(_("GNOME and GTK app settings (dconf)"))
             else:
                 ctx.events.warning(_("GNOME and GTK app settings (dconf) were not loaded"))
+
+
+def keep_look(ctx: RunContext) -> None:
+    """Theme, colors, icons and cursor of this system written back over the restored settings."""
+    saved = ctx.state.pop("look_here", None)
+    if saved is None:
+        return
+    try:
+        look.put_back(ctx.home, saved)
+    except OSError as e:
+        ctx.events.warning(_("The look of this system was not kept: {error}").format(error=e))
+        return
+    ctx.events.ok(_("Look of this system kept: theme, colors, icons and cursor"))
+
+
+def fit_plasma_layout(ctx: RunContext, copy: CopyReader) -> None:
+    """Taskbar and menu button of the old layout, made to point to what this system has.
+
+    Runs after the apps are installed and before Plasma starts again: Plasma would drop the
+    launchers it cannot find and save the shorter list.
+    """
+    from distrohopper.modules.system import old_home_paths
+
+    try:
+        changes = plasma.fit_layout(
+            ctx.home,
+            ctx.runner.env,
+            old_home_paths(copy, ctx.system.home),
+            ctx.state.get("plasma_icons_here") or {},
+            ctx.dry_run,
+        )
+    except OSError as e:
+        ctx.events.warning(_("Taskbar and menu button not checked: {error}").format(error=e))
+        return
+    if changes.renamed:
+        ctx.events.info(
+            ngettext(
+                "Taskbar: {n} app points to its version on this system",
+                "Taskbar: {n} apps point to their version on this system",
+                len(changes.renamed),
+            ).format(n=len(changes.renamed))
+        )
+    if changes.dropped:
+        ctx.events.info(
+            _("Taskbar: left out the apps that are not on this system: {names}").format(
+                names=", ".join(changes.dropped)
+            )
+        )
+    for plugin, old, new in changes.icons:
+        what = _("Menu button") if plugin in plasma.MENU_PLUGINS else plugin
+        if new:
+            ctx.events.info(
+                _("{what}: the icon {old} is not on this system, it gets the one of this system ({new})").format(
+                    what=what, old=old, new=new
+                )
+            )
+        else:
+            ctx.events.info(
+                _("{what}: the icon {old} is not on this system, it gets its standard icon").format(what=what, old=old)
+            )
 
 
 # ---------------------------------------------------------------- Flatpak app data

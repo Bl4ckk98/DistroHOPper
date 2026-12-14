@@ -118,7 +118,7 @@ def test_shell_files_are_offered_in_one_place(tmp_path, make_context):
     config = ConfigModule().restore_inventory(ctx, copy)
     inv = Inventory("restore", sections=[config, shell])
     # Each file that can be merged appears only in "Terminal and shell": merged, or the old one as it was.
-    assert {i.id for i in config.items} == {"_base", ".zshrc", ".gitconfig"}
+    assert {i.id for i in config.items} == {"_base", "_look", ".zshrc", ".gitconfig"}
     merge, old = shell.item("merge:.bashrc"), shell.item("old:.bashrc")
     assert merge.default == Default.ON and old.default == Default.OFF
     assert merge.alternative == ("shell", "old:.bashrc") and old.alternative == ("shell", "merge:.bashrc")

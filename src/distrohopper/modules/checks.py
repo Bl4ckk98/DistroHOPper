@@ -14,7 +14,9 @@ from distrohopper.core.i18n import _, ngettext
 from distrohopper.core.model import Default, Group, Item, Section
 from distrohopper.core.runner import read_text
 from distrohopper.engine.context import RunContext
+from distrohopper.modules import plasma
 from distrohopper.modules.base import Module
+from distrohopper.modules.session import restart_plasma, stop_plasma
 from distrohopper.modules.system import old_home_paths
 from distrohopper.storage.base import CopyReader
 from distrohopper.system import flatpak
@@ -101,21 +103,91 @@ def _exec_tokens(line: str) -> list[str]:
         return line.split()
 
 
-def _command_of(desktop: Path) -> tuple[str, str]:
-    """(executable, flatpak app id or "") of a .desktop file."""
+def _command_of(desktop: Path) -> tuple[str, list[str]]:
+    """(executable, its arguments) of a .desktop file, past ``env`` and its variables."""
     exec_line = next((line[5:] for line in read_text(desktop).splitlines() if line.startswith("Exec=")), "")
     tokens = _exec_tokens(exec_line)
     i = 0
     while i < len(tokens) and (tokens[i] == "env" or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", tokens[i])):
         i += 1
     if i >= len(tokens):
-        return "", ""
-    exe = tokens[i]
-    app = ""
-    if os.path.basename(exe) == "flatpak" and "run" in tokens[i:]:
-        rest = tokens[tokens.index("run", i) + 1 :]
-        app = next((t for t in rest if not t.startswith("-")), "")
-    return exe, app
+        return "", []
+    return tokens[i], tokens[i + 1 :]
+
+
+def flatpak_app(exe: str, args: list[str]) -> str:
+    """The app of ``flatpak run [options] APP``."""
+    if os.path.basename(exe) != "flatpak" or "run" not in args:
+        return ""
+    return next((t for t in args[args.index("run") + 1 :] if not t.startswith("-")), "")
+
+
+_DISTROBOX_VALUE_FLAGS = ("-a", "--additional-flags", "-e", "--exec")
+
+
+def distrobox_container(exe: str, args: list[str]) -> str | None:
+    """The container of ``distrobox enter``: "" if the entry does not use distrobox, None if it cannot be told.
+
+    Containers of the administrator (--root) are not listed by the user: their entries are left alone.
+    """
+    name = os.path.basename(exe)
+    if name == "distrobox" and args[:1] == ["enter"]:
+        args = args[1:]
+    elif name != "distrobox-enter":
+        return ""
+    i = 0
+    while i < len(args):
+        t = args[i]
+        if t == "--":
+            break
+        if t in ("-r", "--root"):
+            return None
+        if t in ("-n", "--name"):
+            return args[i + 1] if i + 1 < len(args) else None
+        if t.startswith("--name="):
+            return t.split("=", 1)[1]
+        if t in _DISTROBOX_VALUE_FLAGS:
+            i += 2
+            continue
+        if not t.startswith("-"):
+            return t
+        i += 1
+    return "my-distrobox"  # what distrobox uses without a name
+
+
+def steam_game_id(args: list[str]) -> int | None:
+    for a in args:
+        m = re.match(r"^steam://(?:rungameid|run)/(\d+)", a)
+        if m:
+            return int(m.group(1))
+    return None
+
+
+STEAM_ROOTS = (
+    ".local/share/Steam",
+    ".steam/steam",
+    ".steam/debian-installation",
+    ".var/app/com.valvesoftware.Steam/.local/share/Steam",
+    ".var/app/com.valvesoftware.Steam/data/Steam",
+)
+
+
+def steam_libraries(home: Path) -> list[Path]:
+    """The steamapps folders of every Steam library known here."""
+    out: list[Path] = []
+    for root in STEAM_ROOTS:
+        apps = home / root / "steamapps"
+        if not apps.is_dir():
+            continue
+        for lib in [apps] + [
+            Path(p) / "steamapps" for p in re.findall(r'"path"\s+"([^"]+)"', read_text(apps / "libraryfolders.vdf"))
+        ]:
+            if lib.is_dir() and lib.resolve() not in {x.resolve() for x in out}:
+                out.append(lib)
+    return out
+
+
+WAYDROID_DATA = Path("/var/lib/waydroid")
 
 
 class ChecksModule(Module):
@@ -208,40 +280,61 @@ class ChecksModule(Module):
             self._local_bin(ctx)
 
     def _entries(self, ctx: RunContext) -> None:
-        moved, adapted = 0, 0
+        moved: list[Path] = []
+        adapted = 0
         src_id = (ctx.copy.manifest.get("source") or {}).get("distro_id", "") if ctx.copy else ""
         has_flatpak = bool(ctx.runner.which("flatpak"))
         installed = {a for a, _i in flatpak.installed_refs(ctx.runner)} if has_flatpak else set()
-        for folder in (ctx.home / ".config/autostart", ctx.home / ".local/share/applications"):
-            for f in sorted(folder.glob("*.desktop")):
-                exe, app = _command_of(f)
+        containers: set[str] | None = None
+        libraries: list[Path] | None = None
+        apps_dir = ctx.home / ".local/share/applications"
+        for folder in (ctx.home / ".config/autostart", apps_dir):
+            entries = sorted(folder.rglob("*.desktop") if folder == apps_dir else folder.glob("*.desktop"))
+            for f in entries:
+                if f.is_symlink() or not f.is_file():
+                    continue
+                exe, args = _command_of(f)
                 if not exe:
                     continue
-                present = os.access(exe, os.X_OK) if exe.startswith("/") else bool(ctx.runner.which(exe))
-                if present and (not app or app in installed):
-                    continue
-                if not present:
-                    base = os.path.basename(exe)
+                base = os.path.basename(exe)
+                substitute = ""
+                if not (os.access(exe, os.X_OK) if exe.startswith("/") else ctx.runner.which(exe)):
+                    # The same command elsewhere: /usr/bin/foo of the old system is /usr/local/bin/foo here.
                     substitute = next(
                         (c for c in (base, base.removeprefix(f"{src_id}-")) if c != exe and ctx.runner.which(c)), ""
                     )
-                    if substitute:
-                        adapted += 1
-                        if not ctx.dry_run:
-                            text = read_text(f)
-                            text = re.sub(
-                                rf"^(Exec|TryExec)={re.escape(exe)}",
-                                lambda m, sub=substitute: f"{m.group(1)}={sub}",
-                                text,
-                                flags=re.M,
-                            )
-                            f.write_text(text, encoding="utf-8")
+                    if not substitute:
+                        moved.append(f)
+                        self._move_entry(ctx, f)
                         continue
-                moved += 1
-                if not ctx.dry_run:
-                    dest = ctx.backup_dir / "disabled-entries" / folder.relative_to(ctx.home)
-                    dest.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(f), str(dest / f.name))
+                app = flatpak_app(exe, args)
+                usable = not app or app in installed
+                box = distrobox_container(exe, args)
+                if usable and box:
+                    if containers is None:
+                        from distrohopper.modules.containers import list_containers
+
+                        containers = {c["name"] for c in list_containers(ctx)}
+                    usable = box in containers
+                game = steam_game_id(args) if base in ("steam", "xdg-open") else None
+                if usable and game is not None and game < 2**32:  # larger ids are games added to Steam by hand
+                    if libraries is None:
+                        libraries = steam_libraries(ctx.home)
+                    usable = any((lib / f"appmanifest_{game}.acf").is_file() for lib in libraries)
+                if usable and base == "waydroid":
+                    usable = WAYDROID_DATA.is_dir()
+                if not usable:
+                    moved.append(f)
+                    self._move_entry(ctx, f)
+                    continue
+                if substitute:
+                    adapted += 1
+                    if not ctx.dry_run:
+                        lines = read_text(f).splitlines(keepends=True)
+                        for n, line in enumerate(lines):
+                            if line.startswith(("Exec=", "TryExec=")):
+                                lines[n] = line.replace(exe, substitute, 1)
+                        f.write_text("".join(lines), encoding="utf-8")
         if adapted:
             ctx.events.ok(
                 ngettext(
@@ -253,13 +346,42 @@ class ChecksModule(Module):
         if moved:
             ctx.events.warning(
                 ngettext(
-                    "{n} menu or autostart entry pointed to a missing program: it was moved to {path}",
-                    "{n} menu or autostart entries pointed to missing programs: they were moved to {path}",
-                    moved,
-                ).format(n=moved, path=ctx.backup_dir / "disabled-entries")
+                    "{n} menu or autostart entry pointed to a missing program, container or game: "
+                    "it was moved to {path}",
+                    "{n} menu or autostart entries pointed to missing programs, containers or games: "
+                    "they were moved to {path}",
+                    len(moved),
+                ).format(n=len(moved), path=ctx.backup_dir / "disabled-entries")
             )
+            self._entries_gone(ctx, [f for f in moved if f.is_relative_to(apps_dir)], apps_dir)
         if not moved and not adapted:
             ctx.events.info(_("No entry to fix"))
+
+    @staticmethod
+    def _move_entry(ctx: RunContext, f: Path) -> None:
+        if ctx.dry_run:
+            return
+        dest = ctx.backup_dir / "disabled-entries" / f.parent.relative_to(ctx.home)
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(f), str(dest / f.name))
+
+    def _entries_gone(self, ctx: RunContext, gone: list[Path], apps_dir: Path) -> None:
+        """The menu forgets the moved entries; a taskbar launcher pointing to one goes too."""
+        if not gone:
+            return
+        if not ctx.dry_run and ctx.runner.which("update-desktop-database"):
+            ctx.runner.run(["update-desktop-database", "-q", str(apps_dir)])
+        names = {"-".join(f.relative_to(apps_dir).parts) for f in gone} | {str(f) for f in gone}
+        if not plasma.drop_launchers(ctx.home, names, dry_run=True):
+            return
+        stop_plasma(ctx)  # Plasma keeps the launchers in memory and would write them back
+        try:
+            dropped = plasma.drop_launchers(ctx.home, names, ctx.dry_run)
+        finally:
+            restart_plasma(ctx)
+        ctx.events.info(
+            _("Taskbar: left out the apps whose menu entry was moved: {names}").format(names=", ".join(dropped))
+        )
 
     def _wallpapers(self, ctx: RunContext) -> None:
         try:

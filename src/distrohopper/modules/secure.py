@@ -273,6 +273,36 @@ def machine_fingerprint() -> str:
     return hashlib.sha256(mid.encode()).hexdigest()[:16] if mid else ""
 
 
+def hardware_ids(net: Path = Path("/sys/class/net")) -> list[str]:
+    """Digests of the factory addresses of the network cards: they stay when the system is reinstalled.
+
+    Virtual interfaces have no ``device`` link; an address chosen by software (random Wi-Fi
+    addresses) has an assign type other than 0 and says nothing about the computer.
+    """
+    out = []
+    for iface in sorted(net.glob("*")) if net.is_dir() else []:
+        if not (iface / "device").exists() or read_text(iface / "addr_assign_type").strip() != "0":
+            continue
+        mac = read_text(iface / "address").strip().lower()
+        if mac and mac != "00:00:00:00:00:00":
+            out.append(hashlib.sha256(mac.encode()).hexdigest()[:16])
+    return out
+
+
+def same_computer(info: dict[str, Any], bluetooth_here: str = "", net: Path = Path("/sys/class/net")) -> bool:
+    """Whether the copy comes from this computer: the same installation, or the same hardware reinstalled.
+
+    The identity of a computer (Tailscale, SSH server) moved to another computer that is still on
+    makes two devices with one identity: Tailscale then sends the replies to only one of them.
+    """
+    if info.get("machine") and info.get("machine") == machine_fingerprint():
+        return True
+    if set(info.get("hardware") or []) & set(hardware_ids(net)):
+        return True
+    old_bt = (info.get("bluetooth_adapter") or "").upper()
+    return bool(old_bt) and old_bt == bluetooth_here.upper()
+
+
 class SystemDataModule(Module):
     id = "network"
     group = Group.SYSTEM
@@ -389,6 +419,7 @@ class SystemDataModule(Module):
             vpn_types=sorted(set(vpn)),
             etc_files=res.get("members", []),
             machine=machine_fingerprint(),
+            hardware=hardware_ids(),
         )
         ctx.events.ok(self.title())
 
@@ -439,9 +470,25 @@ class SystemDataModule(Module):
                     )
                 continue
             label, note = labels.get(item_id, (item_id, ""))
+            default = Default.ON
+            if item_id in ("tailscale", "sshhost") and not same_computer(info, here):
+                # Two computers with one identity: Tailscale answers only one of them (DNS included).
+                default = Default.OFF
+                note = {
+                    "tailscale": _(
+                        "The copy comes from another computer: with the same identity, the two computers "
+                        "take each other's connection, and the names of the network (MagicDNS) stop "
+                        "resolving. Choose it only if the old computer no longer uses Tailscale."
+                    ),
+                    "sshhost": _(
+                        "The copy comes from another computer: choose it only if this one replaces it, "
+                        "otherwise the two would have the same SSH identity."
+                    ),
+                }[item_id]
             if locked:
+                default = Default.INFO
                 note = _("Encrypted: type the copy password to restore it.")
-            section.add(Item(item_id, label, None, Default.INFO if locked else Default.ON, note))
+            section.add(Item(item_id, label, None, default, note))
         return section
 
     def restore_run(self, ctx: RunContext, items: list[str], copy: CopyReader) -> None:
